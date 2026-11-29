@@ -18,7 +18,7 @@ async function abrir(vw, relogio, lingua = 'pt') {
   // plano de 10 km montado hoje, sem cuidado de saúde
   await p.evaluate(() => { const pr = JSON.parse(localStorage.getItem('demo:perfil') || 'null'); const d = new Date(); const hoje = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; localStorage.setItem('demo:corridaLib', '1'); return hoje; });
   await p.click('[data-go="lib"]'); await p.waitForTimeout(500); await p.click('.grid2 [data-go="corrida"]'); await p.waitForTimeout(700);
-  if (await p.$('#cGerar')) { await p.click('[data-k="meta"][data-v="10k"]'); await p.click('[data-k="dias"][data-v="3"]'); await p.fill('#cTempo', '30:00'); await p.click('#cGerar'); await p.waitForTimeout(900); }
+  if (await p.$('#cGerar')) { await p.click('[data-k="meta"][data-v="10k"]'); await p.fill('#cTempo', '30:00'); await p.click('#cGerar'); await p.waitForTimeout(900); }
   return { ctx, p };
 }
 const larg = async (p, vw, n) => ok(!(await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)), `${vw} sem estouro de largura em ${n}`);
@@ -36,7 +36,7 @@ for (const vw of [375, 360]) {
   await p.$eval('.relogio', e => e.scrollIntoView()); await larg(p, vw, 'plano com relógio');
   await p.locator('.relogio').screenshot({ path: `${D}/relogio-card-${vw}.png` });
   // o que vai pro relógio: blocos com tempo e faixa de ritmo
-  const env = await p.evaluate(async () => { const C = await import('./js/corrida.js'); const c = JSON.parse(localStorage.getItem('demo:corridaPlano')); const P = C.gerarPlano(c); const s = P.semanas[0].sessoes[0]; return { n: s.blocos.length, r: C.ritmo(c.vdot, 'limiar', 10) }; });
+  const env = await p.evaluate(async () => { const C = await import('./js/corrida.js'); const c = JSON.parse(localStorage.getItem('demo:corridaPlano')); const P = C.gerarPlano(c); const s = P.semanas.flatMap(w => w.sessoes).sort((a, b) => b.blocos.length - a.blocos.length)[0]; return { n: s.blocos.length, r: C.ritmo(c.vdot, 'limiar', 10) }; });
   ok(env.n > 2 && env.r && env.r[0] < env.r[1], `${vw} treino tem blocos e faixa de ritmo pro relógio`);
   await p.click('#rwProx'); await p.waitForTimeout(500);
   ok(/Treino no relógio/.test(await p.innerText('body')), `${vw} mandar o próximo treino avisa que foi`);

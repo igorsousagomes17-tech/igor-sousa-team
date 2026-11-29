@@ -98,6 +98,15 @@ export async function comunidade() {
   const ranking = [['Marcela D.', 16], ['Ludimila M.', 15], ['Ana P.', meus, true], ['Patrícia M.', 11], ['Lorena S.', 9], ['Camila T.', 8], ['Fabiana R.', 6]].map(([nome, n, eu]) => ({ nome, n, eu: !!eu })).sort((a, b) => b.n - a.n).map((r, i) => ({ ...r, pos: i + 1 })); // igual ao banco (027): empate desempatado por quem chegou primeiro
   return { hoje: 5, mes: 214, time: 38, ativas_mes: 24, feed: feed.filter(f => Date.now() - new Date(f.finalizada_em) < 10 * 3600000), ranking };
 }
+// Planilha de corrida no demo: aprova na hora, a não ser que o teste ligue "demo:corridaRevisar" (aí espera o "Igor" do demo)
+const pedC = () => LS.get('corridaPed', []);
+export const corridaPedidos = {
+  async pedir(cfg, resumo) { const l = pedC().map(x => x.status === 'aguardando' ? { ...x, status: 'cancelado' } : x); const r = { id: 'pc' + Date.now(), aluna_id: state.perfil?.id, cfg, resumo, status: LS.get('corridaRevisar') ? 'aguardando' : 'aprovado', criado_em: iso(new Date()), profiles: { nome: state.perfil?.nome || 'Aluna' } }; LS.set('corridaPed', [...l, r]); return { id: r.id, status: r.status }; },
+  async meu(id) { return pedC().find(x => x.id === id) || null; },
+  async cancelar(id) { LS.set('corridaPed', pedC().map(x => x.id === id && x.status === 'aguardando' ? { ...x, status: 'cancelado' } : x)); },
+  async pendentes() { return pedC().filter(x => x.status === 'aguardando'); },
+  async decidir(id, status, nota = null, cfg = null) { LS.set('corridaPed', pedC().map(x => x.id === id ? { ...x, status, nota_igor: nota, decidido_em: iso(new Date()), ...(cfg ? { cfg } : {}) } : x)); }
+};
 export const garmin = { async status() { return { configurado: true, conectado: !!LS.get('garmin_demo'), permissoes: ['ACTIVITY_EXPORT', 'WORKOUT_IMPORT'] }; }, async url() { LS.set('garmin_demo', true); return { url: location.pathname + location.search.replace(/&?garmin=[^&]*/, '') + (location.search ? '&' : '?') + 'garmin=ok' }; }, async desconectar() { LS.del('garmin_demo'); }, async enviar() { window.__garminEnviado = (window.__garminEnviado || 0) + 1; return { ok: true, agendado: true }; },
   async corridas() { const d = n => new Date(Date.now() - n * 86400000); return { corridas: [{ id: 'g1', inicio: d(2).toISOString(), fim: new Date(d(2).getTime() + 2100000).toISOString(), seg: 2100, km: 5.2, kcal: 330, fc: 155, origem: 'Forerunner 265' }] }; } };
 export const strava = { async status() { return { conectado: !!LS.get('stv_demo'), atleta: 'Ana (demo)', configurado: true }; }, async url() { LS.set('stv_demo', true); return { url: location.pathname + '?strava=ok' }; }, async desconectar() { LS.del('stv_demo'); }, async enviar() { window.__stravaEnviado = (window.__stravaEnviado || 0) + 1; return { ok: true }; } };

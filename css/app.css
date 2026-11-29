@@ -647,3 +647,27 @@ body:has(#rest-layer .ov:not(.mini)) .toast.topo{top:auto;bottom:calc(16px + env
 .relogio-corrida{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line,rgba(255,255,255,.08))}
 .relogio-corrida:first-child{border-top:0}
 .relogio-corrida .btn.sm{flex:0 0 auto}
+/* Planilha de corrida (v2) */
+.pl-semana{display:flex;flex-direction:column;gap:10px}
+.pl-dia{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.pl-dia.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.pl-dia.feito{opacity:.78}
+.pl-dia.off{padding:8px 14px;background:transparent;border-style:dashed}
+.pl-dia-cab{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.pl-dia-cab b{text-transform:uppercase;letter-spacing:.04em;font-size:.82rem;color:var(--accent)}
+.pl-dia-cab .pill{margin-left:auto}
+.pl-desc{font-weight:700;font-size:1.02rem;line-height:1.35;margin:0}
+.pl-dia .btn.sm{align-self:flex-start;margin-top:2px}
+.pl-perna{margin:-4px 0 0 6px;font-size:.85rem;color:var(--muted)}
+.pl-lista{margin:10px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:8px;line-height:1.4}
+.pl-tab{width:100%;border-collapse:collapse;margin-top:8px;font-size:.92rem}
+.pl-tab th{text-align:left;font-size:.75rem;color:var(--muted);font-weight:700;padding:4px 4px 6px}
+.pl-tab td{padding:6px 4px 0;vertical-align:top}
+.pl-tab td:not(:first-child){white-space:nowrap;font-weight:700}
+.pl-tab tr.pl-sente td{padding:0 4px 8px;color:var(--muted);font-size:.8rem;font-weight:500;white-space:normal;border-bottom:1px solid var(--line)}
+.pl-todas{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+.pl-sem{display:flex;flex-direction:column;gap:3px}
+.pl-sem.atual{border-left:3px solid var(--accent);padding-left:8px}
+.pl-sem-cab{margin:0 0 2px;font-size:.88rem}
+.pl-sem p.small{margin:0;line-height:1.35}
+.pl-dias button{min-width:52px}

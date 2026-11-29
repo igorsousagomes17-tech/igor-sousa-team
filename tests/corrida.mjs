@@ -69,22 +69,24 @@ for (const vw of [375, 360]) {
   await p.click('.grid2 [data-go="corrida"]'); await p.waitForTimeout(700);
   ok(await p.isVisible('#cGerar'), `${vw} abre a montagem do plano`); await larg(p, vw, 'montagem'); await p.screenshot({ path: `${D}/corrida-montar-${vw}.png`, fullPage: true });
   // tempo errado avisa e não monta
-  await p.click('[data-k="meta"][data-v="10k"]'); await p.click('[data-k="dias"][data-v="3"]'); await p.fill('#cTempo', '0:40'); await p.click('#cGerar'); await p.waitForTimeout(300);
+  await p.click('[data-k="meta"][data-v="10k"]'); await p.fill('#cTempo', '0:40'); await p.click('#cGerar'); await p.waitForTimeout(300);
   ok(await p.isVisible('#cGerar'), `${vw} tempo absurdo não monta o plano`);
   // data da prova daqui a 10 semanas
   const prova = await p.evaluate(() => { const d = new Date(Date.now() + 70 * 86400000); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
   await p.fill('#cTempo', '30:00'); await p.fill('#cProva', prova); await p.click('#cGerar'); await p.waitForTimeout(800);
   const txt = (await p.innerText('.view')).replace(/\s+/g, ' ');
-  ok(/Semana 1 de 1[01]/i.test(txt), `${vw} plano até a prova (${txt.match(/Semana \d+ de \d+/i)?.[0]})`);
-  ok(/Limiar .*\/km/.test(txt) && /Previsão|previsão/.test(txt), `${vw} mostra ritmos e previsão`);
-  ok((await p.$$eval('.spin-lista [data-cs]', x => x.length)) === 3, `${vw} 3 treinos na semana`);
+  ok(/(Semana 1 de (9|10|11))|Começa em/i.test(txt) && /Resumo do plano/.test(txt), `${vw} planilha até a prova (${txt.match(/Semana \d+ de \d+|Começa em [^ ]+/i)?.[0]})`);
+  ok(/Limiar/.test(txt) && /\/km/.test(txt) && /previsão/i.test(txt), `${vw} mostra ritmos e previsão`);
+  ok((await p.$$eval('.pl-semana .pl-dia:not(.off)', x => x.length)) === 3 && (await p.$$eval('.pl-semana .pl-dia.off', x => x.length)) === 4, `${vw} semana com 3 treinos e 4 descansos`);
+  ok(/\d+(,\d)? km/.test(await p.innerText('.pl-semana')) && !!(await p.$('.pl-semana .pl-desc')), `${vw} cada dia descrito em km`);
+  ok((await p.$$('.pl-todas .pl-sem')).length >= 9, `${vw} planilha completa com todas as semanas`);
   await larg(p, vw, 'plano'); await p.screenshot({ path: `${D}/corrida-plano-${vw}.png`, fullPage: true });
   // treino guiado
-  await p.click('.btn[data-cs]'); await p.waitForTimeout(700);
+  await p.click('.pl-dia.on .btn[data-cs]'); await p.waitForTimeout(700);
   ok(await p.isVisible('#cGo'), `${vw} abre o treino guiado`); await larg(p, vw, 'treino');
   await p.click('#cGo'); await p.waitForTimeout(1500);
   const z = await p.innerText('#cZona'), alvo = await p.innerText('#cAlvo'), t1 = await p.innerText('#cTot');
-  ok(/Leve/i.test(z) && /\/km/.test(alvo), `${vw} bloco mostra a zona e o ritmo alvo (${z} · ${alvo})`);
+  ok(z.trim().length > 0 && /\/km/.test(alvo), `${vw} bloco mostra a zona e o ritmo alvo (${z} · ${alvo})`);
   ok(t1 !== '0:00', `${vw} cronômetro andando (${t1})`);
   await p.screenshot({ path: `${D}/corrida-treino-${vw}.png` });
   // voltar do celular no meio pergunta (não perde o treino)
@@ -100,11 +102,11 @@ for (const vw of [375, 360]) {
   await p.screenshot({ path: `${D}/corrida-fim-${vw}.png` });
   await p.waitForTimeout(2200); // a fila sincroniza em 1,5 s (no demo vai pro estado do demo)
   const reg = await p.evaluate(() => { const st = JSON.parse(localStorage.getItem('demo:state') || '{}'), f = JSON.parse(localStorage.getItem('demo:fila') || '[]'); return [...(st.sessoes || []).map(x => x.titulo + '|' + x.exercicios_feitos), ...f.map(x => x.s?.titulo + '|fila')].filter(x => /Corrida/.test(x)); });
-  ok(reg.some(x => /^Corrida · Leve \+ acelerações\|(0|fila)$/.test(x)), `${vw} treino incompleto vai pro histórico sem pontuar (${reg.join(' | ')})`);
+  ok(reg.some(x => /^Corrida · .+\|(0|fila)$/.test(x)), `${vw} treino incompleto vai pro histórico sem pontuar (${reg.join(' | ')})`);
   // corrida inteira (sem pular): marca feito no plano
-  await p.evaluate(() => { const k = Object.keys(localStorage).find(x => /corridaPlano/.test(x)); const c = JSON.parse(localStorage.getItem(k)); c.feitos = { 'c0-0': true }; localStorage.setItem(k, JSON.stringify(c)); });
+  await p.evaluate(() => { const k = Object.keys(localStorage).find(x => /corridaPlano/.test(x)); const c = JSON.parse(localStorage.getItem(k)); const id0 = document.querySelector('.pl-dia.on [data-cs]')?.dataset.cs || 'r0-1'; c.feitos = { [id0]: true }; localStorage.setItem(k, JSON.stringify(c)); });
   await p.click('[data-go="corrida"]'); await p.waitForTimeout(600);
-  ok(/✓/.test(await p.innerText('.spin-lista')), `${vw} treino feito aparece com ✓ e o próximo avança`);
+  ok(/✓/.test(await p.innerText('.pl-semana')), `${vw} treino feito aparece com ✓ e o próximo avança`);
   // atualizar ritmo com tempo melhor → ritmos mais rápidos
   const antes = await p.innerText('.view');
   await p.click('#cRit'); await p.waitForTimeout(300); await p.click('#m [data-o="1"]'); await p.waitForTimeout(300); await p.fill('#cT', '27:00'); await p.click('#cOk'); await p.waitForTimeout(700);

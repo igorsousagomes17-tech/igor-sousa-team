@@ -276,6 +276,16 @@ export const strava = {
   enviar(d) { return this._post({ acao: 'enviar', ...d }); }
 };
 // Garmin: a função "garmin" guarda os tokens e recebe as corridas da Garmin; o celular só pede login, manda o treino e lê as corridas.
+// Planilha de corrida passa pelo Igor (migração 031): a aluna pede, ele aprova ou pede ajuste. O aviso sai pela função "push".
+const avisoCorrida = async id => { try { const { data: { session } } = await sb.auth.getSession(); await fetch(C.SUPABASE_URL + '/functions/v1/push', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json', apikey: C.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + (session?.access_token || '') }, body: JSON.stringify({ acao: 'corrida', id }) }); } catch { /* o cron de 10 min manda */ } };
+export const corridaPedidos = {
+  async pedir(cfg, resumo) { const { data: { user } } = await sb.auth.getUser(); const { data, error } = await sb.from('planos_corrida').insert({ aluna_id: user.id, cfg, resumo }).select('id,status').single(); if (error) throw error; avisoCorrida(data.id); return data; },
+  async meu(id) { const { data, error } = await sb.from('planos_corrida').select('id,status,cfg,nota_igor,decidido_em').eq('id', id).maybeSingle(); if (error) throw error; return data; },
+  async cancelar(id) { await sb.from('planos_corrida').update({ status: 'cancelado' }).eq('id', id).eq('status', 'aguardando'); },
+  // Igor
+  async pendentes() { const { data, error } = await sb.from('planos_corrida').select('id,aluna_id,cfg,resumo,criado_em,profiles!planos_corrida_aluna_id_fkey(*)').eq('status', 'aguardando').order('criado_em'); if (error) throw error; return data || []; },
+  async decidir(id, status, nota = null, cfg = null) { const patch = { status, nota_igor: nota || null, decidido_em: new Date().toISOString(), ...(cfg ? { cfg } : {}) }; const { error } = await sb.from('planos_corrida').update(patch).eq('id', id); if (error) throw error; avisoCorrida(id); }
+};
 export const garmin = {
   async _post(corpo) { const { data: { session } } = await sb.auth.getSession(); const r = await fetch(C.SUPABASE_URL + '/functions/v1/garmin', { method: 'POST', headers: { 'content-type': 'application/json', apikey: C.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + (session?.access_token || '') }, body: JSON.stringify(corpo) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.erro || 'garmin ' + r.status), { codigo: j.erro }); return j; },
   status() { return this._post({ acao: 'status' }); },

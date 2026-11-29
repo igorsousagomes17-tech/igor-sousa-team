@@ -5,6 +5,7 @@
 // Lembrete hoje: treino iniciado há 1h30 e não finalizado → "Terminou o treino?" (1 vez por treino, até 8h depois).
 // - POST {acao:'descanso', id, em, titulo, corpo} → alarme do fim do descanso (espera e manda; migração 016)
 // - POST {acao:'cancelar_descanso', id}            → ela pulou o descanso: não manda
+// - POST {acao:'corrida', id} → planilha de corrida (migração 031): pedido novo avisa o Igor; aprovada/refazer avisa a aluna. O cron repete o que faltou.
 // Deploy: painel do Supabase › Edge Functions › push (Verify JWT desligado: a função confere sozinha).
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import webpush from 'npm:web-push@3.6.7';
@@ -83,6 +84,45 @@ Deno.serve(async (req) => {
     return json({ ok: true });
   }
 
+  // Manda o aviso pra todos os celulares de uma pessoa (apaga inscrição vencida)
+  const manda = async (pessoa: string, msg: Record<string, string>) => {
+    let n = 0; const { data: subs } = await db.from('push_inscricoes').select('endpoint,p256dh,auth').eq('aluna_id', pessoa);
+    for (const sub of subs || []) {
+      try { await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify(msg), { TTL: 86400 }); n++; }
+      catch (e: any) { if (e?.statusCode === 404 || e?.statusCode === 410) await db.from('push_inscricoes').delete().eq('endpoint', sub.endpoint); }
+    }
+    return n;
+  };
+  // Planilha de corrida: "posso subir?" pro Igor e "chegou" pra aluna. Marca antes de mandar: nunca vai 2x.
+  const avisaCorrida = async (p: any) => {
+    const { data: al } = await db.from('profiles').select('nome').eq('id', p.aluna_id).maybeSingle();
+    const nome = String(al?.nome || 'Aluna').trim().split(' ')[0];
+    if (p.status === 'aguardando' && !p.avisado_igor_em) {
+      await db.from('planos_corrida').update({ avisado_igor_em: new Date().toISOString() }).eq('id', p.id);
+      const { data: igor } = await db.from('profiles').select('id').eq('role', 'admin');
+      let n = 0; for (const a of igor || []) n += await manda(a.id, { title: `🏃 Planilha de corrida da ${nome}`, body: `Organizei a planilha dela${p.resumo ? ' (' + p.resumo + ')' : ''}. Posso subir? Toca pra conferir.`, url: './#admin', tag: 'corrida-' + p.id });
+      return n;
+    }
+    if ((p.status === 'aprovado' || p.status === 'refazer') && !p.avisada_aluna_em) {
+      await db.from('planos_corrida').update({ avisada_aluna_em: new Date().toISOString() }).eq('id', p.id);
+      return await manda(p.aluna_id, p.status === 'aprovado'
+        ? { title: `Sua planilha de corrida chegou, ${nome}! 🏃‍♀️`, body: 'O Igor conferiu e liberou. Toca pra ver a sua semana.', url: './#corrida', tag: 'corrida-ok' }
+        : { title: 'O Igor deixou um recado na sua planilha', body: 'Ele pediu um ajuste antes de liberar. Toca pra ver.', url: './#corrida', tag: 'corrida-ok' });
+    }
+    return 0;
+  };
+
+  if (body.acao === 'corrida') {
+    const jwt = (req.headers.get('Authorization') || '').replace('Bearer ', '');
+    const { data: { user } } = await createClient(url, anon, { global: { headers: { Authorization: `Bearer ${jwt}` } } }).auth.getUser();
+    if (!user) return json({ erro: 'nao_autenticado' }, 401);
+    const { data: p } = await db.from('planos_corrida').select('*').eq('id', String(body.id || '')).maybeSingle();
+    if (!p) return json({ erro: 'nao_achei' }, 404);
+    const { data: eu } = await db.from('profiles').select('role').eq('id', user.id).maybeSingle();
+    if (p.aluna_id !== user.id && eu?.role !== 'admin') return json({ erro: 'proibido' }, 403);
+    return json({ ok: true, enviados: await avisaCorrida(p) });
+  }
+
   if (body.acao === 'cron') {
     const segredo = await ler('cron');
     if (!segredo || req.headers.get('x-cron') !== segredo) return json({ erro: 'proibido' }, 403);
@@ -103,6 +143,9 @@ Deno.serve(async (req) => {
         catch (e: any) { if (e?.statusCode === 404 || e?.statusCode === 410) await db.from('push_inscricoes').delete().eq('endpoint', sub.endpoint); }
       }
     }
+    // Planilhas de corrida cujo aviso não saiu na hora (sem sinal, app fechou)
+    const { data: pend } = await db.from('planos_corrida').select('*').or('and(status.eq.aguardando,avisado_igor_em.is.null),and(status.in.(aprovado,refazer),avisada_aluna_em.is.null)').gt('criado_em', new Date(agora - 7 * 86400000).toISOString()).limit(50);
+    for (const p of pend || []) enviados += await avisaCorrida(p);
     return json({ ok: true, abertas: (abertas || []).length, enviados });
   }
   return json({ erro: 'acao' }, 400);

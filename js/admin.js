@@ -55,6 +55,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
   let novos = []; // cadastros pelo convite esperando liberar (migração 026)
   try { [alunas, fb, anam, venc] = await Promise.all([db.admin.alunas(), db.admin.feedbacks(), db.admin.anamneses().catch(() => []), db.admin.vencimentos().catch(() => { vencOk = false; return []; }), db.admin.presenciais?.().catch(() => []) || []]).then(r => { pres = r.pop() || []; return r; }); } catch (e) { toast(e.message, true); }
   novos = await db.admin.aguardando?.().catch(() => []) || [];
+  const corridas = await db.corridaPedidos?.pendentes().catch(() => []) || []; // planilhas de corrida esperando o Igor (migração 031)
   const fichas = new Map(anam.filter(temFicha).map(x => [x.id, x])); // sem resposta nenhuma = sem ficha (não mostra os valores padrão do banco)
   const ativas = alunas.filter(a => a.ativa);
   const dia = d => { d = new Date(d); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; }; // dia no fuso do celular
@@ -94,6 +95,10 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
       <p class="muted small">Se cadastraram sozinhas pelo link. Só entram no time quando você liberar.</p>
       ${novos.map(n => `<div class="linhacard" style="flex-wrap:wrap;gap:8px"><span style="flex:1;min-width:150px"><b>${esc(n.nome)}</b><span class="muted small" style="display:block">${esc(n.whatsapp || '')} · ${n.anamnese_em ? 'anamnese ✓' : 'ainda sem anamnese'}</span></span>
         <span class="row" style="gap:6px;width:auto">${n.anamnese_em && fichas.get(n.id) ? `<button class="btn ghost sm" style="width:auto" data-ficha="${n.id}">ficha</button>` : ''}<button class="btn ghost sm" style="width:auto" data-dispensa="${n.id}">não é aluna</button><button class="btn sm" style="width:auto" data-libera="${n.id}">Liberar</button></span></div>`).join('')}
+    </section>` : ''}
+    ${corridas.length ? `<section class="bloco" id="corridasPed"><h3>🏃 Planilhas de corrida pra conferir <span class="pill warn">${corridas.length}</span></h3>
+      <p class="muted small">Montei a planilha de cada uma. Confere e libera (ou ajusta) que ela recebe o aviso na hora.</p>
+      ${corridas.map(c => `<div class="linhacard" style="gap:8px"><span style="flex:1;min-width:0"><b>${esc(c.profiles?.nome || 'Aluna')}</b><span class="muted small" style="display:block">${esc(c.resumo || '')} · pediu ${fmtData(c.criado_em)}</span></span><button class="btn sm" style="width:auto" data-go="corridaRevisar" data-arg="${esc(c.id)}">Conferir</button></div>`).join('')}
     </section>` : ''}
     <section class="bloco"><h3>Suas alunas</h3>
       <div class="grid2"><button class="tile cheio" id="nova">${svg('add')}<b>Cadastrar aluna</b></button><button class="tile cheio" id="lote">${svg('lote')}<b>Cadastro em lote</b></button></div>

@@ -1374,6 +1374,14 @@ function lancarNoStrava(s, patch) {
   const inicio = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`;
   db.strava.enviar({ chave: String(s.chave || s.id), titulo: nomeTreino(s.titulo), inicio, duracao_s: patch.duracao_s, descricao: `${patch.exercicios_feitos}/${patch.exercicios_total} exercícios · Igor Sousa Team 💪` }).catch(e => { if (e?.codigo === 'reconectar' || e?.codigo === 'nao_conectado') db.LS.set('strava_on', false); });
 }
+// Corrida feita só com o celular (treino guiado) também vai pro Strava, como corrida com tempo e km (sem mapa).
+// Corrida que veio do relógio não vai: o Garmin/Apple já manda pro Strava pela ligação da própria aluna (e evita duplicar).
+function lancarCorridaNoStrava(s, seg, quando, km, nomePt) {
+  if (!db.strava || !db.LS.get('strava_on', false) || !db.LS.get('strava_auto', true)) return;
+  const fim = quando ? new Date(quando) : new Date(), d = new Date(fim.getTime() - seg * 1000), z = n => String(n).padStart(2, '0');
+  const inicio = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`;
+  db.strava.enviar({ chave: 'corrida-' + s.id + '-' + d.toISOString().slice(0, 16), tipo: 'corrida', titulo: 'Corrida · ' + nomePt, inicio, duracao_s: seg, distancia_m: Math.round((km || 0) * 1000), descricao: (s.desc ? s.desc + '\n' : '') + 'Planilha de corrida · Igor Sousa Team 🏃' }).catch(e => { if (e?.codigo === 'reconectar' || e?.codigo === 'nao_conectado') db.LS.set('strava_on', false); });
+}
 async function enviarSessao(s, fb) {
   s.enviada = true; salvaSessao();
   const fim = s.fimEm || s.pausadoEm || s.ult || Date.now();
@@ -1657,8 +1665,17 @@ function pedirTempo(titulo, texto, ph = '28:30') {
 
 routes.corrida = async (modo) => {
   const R = await importaCorrida(); if (!R) { if (rotaAtual === 'corrida') go('lib', null, { hist: false }); return; } if (rotaAtual !== 'corrida') return;
+  // Pedido com o Igor: aprovado vira a planilha dela; esperando mostra a espera; recado mostra o recado
+  const ped = modo === 'novo' ? null : pedidoCorrida();
+  if (ped && modo !== 'atual') {
+    const r = await db.corridaPedidos?.meu(ped.id).catch(() => undefined); if (rotaAtual !== 'corrida') return;
+    if (r?.status === 'aprovado') { const ant = cfgCorrida(); salvaCorrida({ ...ajustaInicio(R, r.cfg || ped.cfg), feitos: {} }); db.LS.del('corridaPedido'); toast(t('O Igor liberou sua planilha ✓')); if (ant) db.LS.set('corridaAnterior', ant); }
+    else if (r === null || r?.status === 'cancelado') db.LS.del('corridaPedido');
+    else return telaEsperaCorrida(R, ped, !!cfgCorrida(), r?.status === 'refazer' ? r.nota_igor || '' : '');
+  }
   const c = modo === 'novo' ? null : cfgCorrida();
   if (!c) return montarCorrida(R);
+  if (c.v === 2) return telaPlanilha(R, c);
   const plano = R.gerarPlano(c), M = R.METAS[c.meta], wRaw = R.semanaAtual(c.inicio), w = Math.max(0, Math.min(plano.n - 1, wRaw)), sem = plano.semanas[w], fz = R.FASES[sem.fase];
   const prox = R.proxima(plano, c.inicio, c.feitos || {}), antes = wRaw < 0, acabou = !prox || wRaw >= plano.n;
   const prev = c.vdot ? R.previsao(c.vdot, M.km) : null, feitos = c.feitos || {};
@@ -1721,7 +1738,7 @@ const htmlRelogio = () => {
 // Treino do plano → formato do relógio (nome, segundos e faixa de ritmo de cada bloco)
 const corridaPraRelogio = (R, c, s, data) => {
   const km = R.METAS[c.meta]?.km;
-  return { titulo: R.nomeT(s), data, blocos: s.blocos.map(b => { const r = R.ritmo(c.vdot, b.zona, km); return { nome: R.nomePt(b), seg: b.seg, zona: b.zona, ...(r ? { paceRapido: r[0], paceLento: r[1] } : {}) }; }) };
+  return { titulo: R.nomeT(s), data, blocos: s.blocos.map(b => { const r = b.pace || R.ritmo(c.vdot, b.zona, km); return { nome: R.nomePt(b), seg: b.seg, zona: b.zona, ...(b.km ? { metros: Math.round(b.km * 1000) } : {}), ...(r ? { paceRapido: r[0], paceLento: r[1] } : {}) }; }) };
 };
 const erroRelogio = e => {
   const cod = e?.code || '';
@@ -1768,7 +1785,7 @@ function mostraCorridas(box, lista, R, prox, origem = '') {
   box.querySelectorAll('[data-rw]').forEach(b => b.onclick = async () => {
     const x = lista.find(y => y.id === b.dataset.rw); if (!x) return;
     const ok = await perguntar(t('Contar essa corrida?'), t('Ela entra como "{x}" no seu plano e no seu histórico.', { x: R.nomeT(prox) }), t('Contar'), t('Voltar')); if (!ok) return;
-    if (!registraCorrida(prox, x.seg, total, R.nomePt(prox), x.fim, origem)) return toast(t('Corrida muito curta pra contar.'), true);
+    if (!registraCorrida(prox, x.seg, total, R.nomePt(prox), x.fim, origem, x.km || 0)) return toast(t('Corrida muito curta pra contar.'), true);
     db.LS.set('relogioUsadas', { ...db.LS.get('relogioUsadas', {}), [x.id]: 1 }); toast(t('Corrida registrada ✓')); routes.corrida();
   });
 }
@@ -1818,36 +1835,192 @@ async function ligaGarmin(R, c, sem, prox) {
     try { await db.garmin.desconectar(); toast(t('Garmin desconectado.')); ligaGarmin(R, c, sem, prox); } catch { toast(t('Não deu pra desconectar agora. Tenta de novo.'), true); }
   };
 }
-function montarCorrida(R) {
-  const ant = cfgCorrida(), st = { meta: ant?.meta || '5k', dias: ant?.dias || 3, comeco: false, dist: 5 };
+// Pernas na semana (quem faz musculação): pesada ~3 dias antes do longão, leve no dia seguinte a ele (planilha do Igor)
+function diasPerna(pap, perna) {
+  const L = +Object.keys(pap).find(d => pap[d] === 'longao'), r = {}; if (!perna || isNaN(L)) return r;
+  let pes = (L + 4) % 7; if (pap[pes] === 'qualidade') pes = (pes + 6) % 7; r[pes] = 'pesada';
+  if (perna >= 2) { const lv = (L + 1) % 7; if (lv !== pes) r[lv] = 'leve'; }
+  return r;
+}
+const linhaDiaPlanilha = (R, s, feitos, destaque) => `<div class="pl-dia ${destaque ? 'on' : ''} ${feitos[s.id] ? 'feito' : ''}">
+  <div class="pl-dia-cab"><b>${t(R.DIAS_SEM[s.dia])}</b><span class="muted small">${fmtData(s.data)}${s.km ? ' · ' + dec(String(s.km)) + ' km' : ''}${s.min ? ' · ~' + t('{n} min', { n: s.min }) : ''}</span>${feitos[s.id] ? `<span class="pill">✓ ${t('feito')}</span>` : ''}</div>
+  <p class="pl-desc">${esc(s.desc || R.nomeT(s))}</p>${s.nota ? `<p class="muted small">💡 ${esc(s.nota)}</p>` : ''}
+  <button class="btn sm ${feitos[s.id] ? 'ghost' : ''}" data-cs="${s.id}">▶ ${feitos[s.id] ? t('Fazer de novo') : t('Começar treino guiado')}</button></div>`;
+
+function telaPlanilha(R, c, rev = null) {
+  const plano = R.gerarPlano(c), M = R.METAS[c.meta], wRaw = R.semanaAtual(c.inicio), w = Math.max(0, Math.min(plano.n - 1, wRaw)), sem = plano.semanas[w], fz = R.FASES2[sem.fase];
+  const prox = R.proxima(plano, c.inicio, c.feitos || {}), antes = wRaw < 0, acabou = !prox || wRaw >= plano.n, feitos = c.feitos || {};
+  const fc = R.fcMaxDe(c, rev ? rev.perfil || {} : S.perfil), cf = { ...c, fcMax: fc?.v || null }, rp = R.ritmoProva(c), av = R.avaliaMeta(c), prev = c.vdot ? R.previsao(c.vdot, M.km) : null;
+  const pernas = diasPerna(plano.pap, c.perna || 0), papelNome = { longao: t('longão'), qualidade: t('qualidade'), ritmo: t('ritmo/rodagem'), leve: t('leve') };
+  const alvoTempo = c.metaSeg || prev, testeKm = c.meta === '5k' ? 3 : 5, alvoTeste = alvoTempo && c.vdot ? R.fmtTempo(R.previsao(R.vdotDe(M.km, alvoTempo) || c.vdot, testeKm) * 1.02) : null;
+  const semanaHtml = (sx, aberta) => {
+    const porDia = Object.fromEntries(sx.sessoes.map(x => [x.dia, x]));
+    return [0, 1, 2, 3, 4, 5, 6].map(d => porDia[d] ? linhaDiaPlanilha(R, porDia[d], feitos, prox && porDia[d].id === prox.id) + (pernas[d] && sx.fase !== 'prova' ? `<p class="pl-perna">🏋️ ${pernas[d] === 'pesada' ? t('Perna pesada na academia (corre primeiro, musculação depois)') : t('Perna leve na academia')}</p>` : '')
+      : aberta ? `<div class="pl-dia off"><div class="pl-dia-cab"><b>${t(R.DIAS_SEM[d])}</b><span class="muted small">${t('descanso')}${pernas[d] && sx.fase !== 'prova' ? ' · 🏋️ ' + (pernas[d] === 'pesada' ? t('perna pesada') : t('perna leve')) : ''}</span></div></div>` : '').join('');
+  };
+  const ritmos = Object.keys(R.SIGLAS).map(k => { const p = R.paceSigla(k, cf), f = R.fcSigla(k, cf); return `<tr><td><b>${k}</b> – ${t(R.SIGLAS[k].nome)}</td><td>${p ? R.fmtPace(p[0]) + '–' + R.fmtPace(p[1]) : '—'}</td>${fc ? `<td>${f || '—'}</td>` : ''}</tr><tr class="pl-sente"><td colspan="${fc ? 3 : 2}">${t(R.SIGLAS[k].sente)}</td></tr>`; }).join('');
+  const dias = Object.keys(plano.pap).map(Number).sort((a, b) => a - b).map(d => `${t(R.DIAS_CURTO[d])} ${papelNome[plano.pap[d]]}`).join(', ');
+  render(`<div class="view fx">${rev ? topoRevisao(rev) : topoCorrida()}
+  <div class="card hero" style="color:#1a0d00"><span class="pill" style="background:rgba(0,0,0,.18);color:#1a0d00">${t('Meta')}: ${esc(t(M.nome))}${c.metaSeg ? ' · ' + R.fmtTempo(c.metaSeg) : ''}</span>
+    <div class="logo" style="font-size:1.8rem;margin:8px 0 2px;color:#1a0d00">${antes ? t('Começa em {d}', { d: fmtData(c.inicio) }) : t('Semana {a} de {b}', { a: w + 1, b: plano.n })}</div>
+    <p style="font-weight:700">${t(fz.nome)} · ${dec(String(sem.km))} km</p><p style="font-weight:500">${t(fz.txt)}</p>
+    ${c.prova ? `<p style="font-weight:600;margin-top:6px">🏁 ${t('Prova: {d}', { d: fmtData(c.prova) })}</p>` : ''}</div>
+  ${acabou ? `<div class="card"><b>${t('Plano concluído! 🏁')}</b><p class="muted">${t('Monta um plano novo com a próxima meta.')}</p><button class="btn mt" data-go="corrida" data-arg="novo" style="width:100%">${t('Novo plano')}</button></div>` : ''}
+  <h3>${t('Sua semana')} <span class="muted small">${fmtData(sem.inicio)} ${t('a')} ${fmtData(sem.fim)}</span></h3>
+  <div class="pl-semana">${semanaHtml(sem, true)}</div>
+  <details class="card pl-resumo" ${w === 0 && !Object.keys(feitos).length ? 'open' : ''}><summary><b>${t('Resumo do plano')}</b></summary><ul class="pl-lista">
+    ${rp ? `<li><b>${t('Meta')}:</b> ${c.metaSeg ? R.fmtTempo(c.metaSeg) + ', ' : ''}${t('no ritmo de prova de {p}/km', { p: R.fmtPace(rp) })}.${prev ? ' ' + (av?.nivel === 'alta' ? t('Hoje você correria em {x}. Essa meta é ousada: o plano usa o ritmo mais forte possível e a gente revê no teste.', { x: R.fmtTempo(prev) }) : av?.nivel === 'puxada' ? t('Hoje você correria em {x}; o plano é feito pra puxar essa diferença.', { x: R.fmtTempo(prev) }) : t('Pelo seu tempo de hoje, a previsão é {x}.', { x: R.fmtTempo(prev) })) : ''}</li>` : `<li>${t('Sem um tempo seu, os treinos vão pela sensação. O teste do meio do plano acerta os ritmos.')}</li>`}
+    ${plano.testeW != null ? `<li><b>${t('Checagem no meio do caminho')}:</b> ${t('teste de {k} km na semana {n}', { k: testeKm, n: plano.testeW + 1 })}${alvoTeste ? '. ' + t('Até ~{x}, a meta segue firme. Se passar disso, os ritmos se ajustam sozinhos.', { x: alvoTeste }) : '.'}</li>` : ''}
+    <li><b>${t('Estrutura')}:</b> ${t('{n} semanas, {d} corridas por semana', { n: plano.n, d: plano.dias })}: ${dias}.${c.perna ? ' ' + t('Perna pesada uns 3 dias antes do longão e leve no dia seguinte a ele.') : ''} ${t('Semana mais leve a cada 4 e polimento no fim.')}</li>
+    <li><b>${t('Longão máximo')}:</b> ${plano.maxLg} km.</li>
+    <li><b>${t('Volume')}:</b> ${t('de {a} km na 1ª semana até o pico de {b} km. Total do plano: {c} km.', { a: plano.semanas[0].km, b: Math.max(...plano.semanas.map(x => x.km)), c: plano.total })}</li>
+    <li><b>${t('Atenção às rodagens')}:</b> ${t('leve de verdade é {p}/km. É isso que deixa você inteira pro longão e pros tiros.', { p: (R.paceSigla('L', cf) || []).map(R.fmtPace).join('–') || t('dá pra conversar') })}</li></ul></details>
+  <div class="card"><div class="row between"><b>${t('Seus ritmos')}</b><button class="back" style="color:var(--accent)" id="cRit">${t('atualizar')}</button></div>
+    <table class="pl-tab"><thead><tr><th>${t('Treino')}</th><th>${t('Ritmo (/km)')}</th>${fc ? `<th>${t('FC')}</th>` : ''}</tr></thead><tbody>${ritmos}</tbody></table>
+    ${fc ? `<p class="muted small mt">${fc.est ? t('FC máxima estimada pela idade ({n} bpm). Se você souber a sua, coloca no plano pra ficar exata.', { n: fc.v }) : t('Pela sua FC máxima de {n} bpm.', { n: fc.v })} ${t('Use como guia e confie também na sensação.')}</p>` : ''}</div>
+  <details class="card"><summary><b>${t('Planilha completa')}</b> <span class="muted small">${t('{n} semanas · {k} km', { n: plano.n, k: plano.total })}</span></summary>
+    <div class="pl-todas">${plano.semanas.map(sx => `<div class="pl-sem ${sx.n === w ? 'atual' : ''}"><p class="pl-sem-cab"><b>${t('Semana {n}', { n: sx.n + 1 })}</b> · ${fmtData(sx.inicio)} ${t('a')} ${fmtData(sx.fim)} · ${t(R.FASES2[sx.fase].nome)}${sx.teste ? ' + ' + t('teste') : ''} · <b>${dec(String(sx.km))} km</b></p>
+      ${sx.sessoes.map(x => `<p class="small"><b>${feitos[x.id] ? '✓ ' : ''}${t(R.DIAS_CURTO[x.dia])}</b> ${esc(x.desc || R.nomeT(x))}</p>`).join('')}</div>`).join('')}</div></details>
+  <details class="card"><summary><b>${t('Recadinhos do Igor')}</b></summary><ul class="pl-lista">
+    <li>${t('Leve é leve de verdade: se não der pra conversar, diminui.')}</li>
+    <li>${t('Descanso entre os tiros é sempre caminhando, no tempo que está escrito. Ele não entra na conta dos km.')}</li>
+    <li>${t('Progressivo: começa leve e vai soltando até o ritmo de prova nos últimos km.')}</li>
+    <li>${t('Dia muito quente ou com subida: vai pela sensação, não pelo relógio.')}</li>
+    <li>${t('As semanas mais leves são de propósito, pra recuperar. Não precisa compensar.')}</li>
+    <li>${t('Perdeu um treino? Sem drama, só segue a planilha. Não junta dois treinos fortes na mesma semana.')}</li>
+    ${c.meta !== '5k' ? `<li>${t('Gel sempre com água! Tudo que vai usar na prova (gel, café, tênis) é testado antes, nos longões.')}</li>` : ''}</ul></details>
+  ${c.meta !== '5k' ? `<details class="card"><summary><b>🏁 ${t('Dia da prova')}</b></summary><ul class="pl-lista">
+    <li><b>${t('Véspera')}:</b> ${t('mais carboidrato nos 2 dias antes (arroz, massa, pão, banana) e menos fibra e gordura no dia anterior. Separa kit, número e tênis e dorme cedo.')}</li>
+    <li><b>${t('Café da manhã')}:</b> ${t('2h30 a 3h antes da largada, o que você já testou nos longões. Nada novo.')}</li>
+    <li><b>${t('Durante')}:</b> ${c.meta === '21k' ? t('gel aos 40 min e 1h20, sempre num posto de água. Pega água desde o começo, mesmo sem sede.') : t('água nos postos, em goles. Gel só se você já testou nos treinos.')}</li>
+    <li><b>${t('Ritmo')}:</b> ${rp ? t('os primeiros 2 a 3 km a ~{a}/km, depois o ritmo de prova de {b}/km. Subida sem brigar com o relógio.', { a: R.fmtPace(rp + 15), b: R.fmtPace(rp) }) : t('começa contida e acelera aos poucos.')}</li>
+    <li><b>${t('Depois')}:</b> ${t('carboidrato e proteína em até 1 hora e bastante água.')}</li></ul></details>` : ''}
+  ${rev ? '' : RELOGIO() && !acabou ? htmlRelogio() : `<div class="card"><b>📍 ${t('Distância e GPS')}</b><p class="muted">${t('O treino guiado avisa cada trecho pelo tempo, calculado pelo seu ritmo. Pra ver a distância certinha na hora, usa o relógio ou o Strava junto.')}</p></div>`}
+  ${!acabou && db.garmin && !rev ? htmlGarmin() : ''}
+  <div class="card" style="border:1px solid var(--accent)"><b>⚠ ${t('Cuidado com a canela e o joelho')}</b><p class="muted">${t('Dor que piora correndo ou que dura mais de 2 dias: para e chama o Igor. Treino perdido não se recupera dobrando: segue o plano de onde está.')}</p></div>
+  ${rev ? '' : `<button class="link-fim" data-go="corrida" data-arg="novo">${t('Trocar meta / refazer plano')}</button>`}</div>`, rev ? 'admin' : 'home');
+  if (rev) $$('[data-cs], #cRit').forEach(b => b.remove()); // o Igor só confere: sem começar treino nem mexer no ritmo dela
+  $$('[data-cs]').forEach(b => b.onclick = async () => {
+    if (cuidadoSaude(S.perfil || {}) && !db.LS.get('corridaLib')) { const ok = await perguntar(t('Liberação do médico'), t('Na sua ficha você marcou um cuidado de saúde. Corrida forte só com a liberação do seu médico. Se sentir dor no peito, tontura ou falta de ar fora do normal, para na hora.'), t('Tenho liberação'), t('Voltar')); if (!ok) return; db.LS.set('corridaLib', 1); }
+    go('corridaTreino', b.dataset.cs);
+  });
+  if (rev) return ligaRevisao(R, c, rev);
+  $('#cRit').onclick = () => atualizaRitmo(R, c);
+  if (prox && RELOGIO() && !acabou) ligaRelogio(R, c, plano, sem, prox);
+  if (prox && !acabou && db.garmin) ligaGarmin(R, c, sem, prox);
+}
+
+// Resumo curto da planilha (vai no aviso pro Igor e na lista dele): "21k · 14 semanas · 3x/semana"
+const resumoCorrida = (R, c) => { try { const P = R.gerarPlano(c); return `${R.METAS[c.meta].nome} · ${P.n} semanas · ${c.v === 2 ? c.diasSem.length : c.dias}x/semana${c.comeco ? ' · do zero' : ''}`; } catch { return c.meta; } };
+const pedidoCorrida = () => { const p = db.LS.get('corridaPedido', null); return p && p.dono === S.perfil?.id ? p : null; };
+// Aprovada dias depois e sem prova marcada: a planilha começa na semana de agora, não numa segunda que já passou
+function ajustaInicio(R, c) {
+  if (c.prova || R.semanaAtual(c.inicio) <= 0) return c;
+  let ini = R.segundaDe(); if (!c.comeco && [5, 6, 0].includes(new Date().getDay())) ini = new Date(ini.getTime() + 7 * 86400000);
+  return { ...c, inicio: diaLocal(ini) };
+}
+// Espera do Igor: ela vê que chegou e o que pediu, sem a planilha ainda
+function telaEsperaCorrida(R, ped, atual, recado) {
+  const c = ped.cfg, M = R.METAS[c.meta];
+  render(`<div class="view fx">${topoCorrida()}
+  <div class="card hero" style="color:#1a0d00"><span class="pill" style="background:rgba(0,0,0,.18);color:#1a0d00">${t('Meta')}: ${esc(t(M.nome))}</span>
+    <div class="logo" style="font-size:1.6rem;margin:8px 0 2px;color:#1a0d00">${recado ? t('O Igor deixou um recado') : t('O Igor está conferindo sua planilha')}</div>
+    <p style="font-weight:600">${recado ? t('Ele pediu um ajuste antes de liberar.') : t('Chega já já. Você recebe um aviso quando ele liberar.')}</p></div>
+  ${recado ? `<div class="card" style="border:1px solid var(--accent)"><b>💬 ${t('Recado do Igor')}</b><p style="white-space:pre-wrap">${esc(recado)}</p><button class="btn mt" data-go="corrida" data-arg="novo" style="width:100%">${t('Ajustar meu pedido')}</button></div>` : ''}
+  <div class="card"><b>${t('O que você pediu')}</b><ul class="pl-lista">
+    <li>${esc(t(M.nome))}${c.metaSeg ? ' · ' + R.fmtTempo(c.metaSeg) : ''}${c.prova ? ' · 🏁 ' + fmtData(c.prova) : ''}</li>
+    <li>${c.v === 2 ? c.diasSem.map(d => t(R.DIAS_CURTO[d])).join(', ') + ' · ' + t('longão') + ': ' + t(R.DIAS_SEM[c.longao]) : tp(c.dias, '{n} dia', '{n} dias')}</li>
+    ${c.teste ? `<li>${t('Tempo recente')}: ${c.teste.km} km ${t('em')} ${R.fmtTempo(c.teste.seg)}</li>` : ''}</ul>
+    ${recado ? '' : `<button class="btn ghost sm mt" id="cMuda" style="width:100%">${t('Mudar meu pedido')}</button>`}</div>
+  ${atual ? `<button class="btn ghost" data-go="corrida" data-arg="atual" style="width:100%">${t('Enquanto isso, ver minha planilha atual')}</button>` : ''}</div>`, 'home');
+  const m = $('#cMuda'); if (m) m.onclick = async () => { if (!(await perguntar(t('Mudar o pedido?'), t('O pedido que está com o Igor sai da fila e você monta de novo.'), t('Mudar'), t('Voltar')))) return; db.corridaPedidos.cancelar(ped.id).catch(() => {}); db.LS.del('corridaPedido'); go('corrida', 'novo', { hist: false }); };
+}
+// Igor confere a planilha que montei pra aluna: igual ela vai ver, com Liberar / Ajustar / Recado
+const topoRevisao = rev => `<div class="topbar"><button class="back" data-go="admin">‹ Painel</button><h2>Conferir planilha</h2></div>
+  <div class="card" style="border:2px solid var(--accent)"><b style="font-size:1.05rem">🏃 Planilha da ${esc(rev.nome)}</b><p class="muted small">${esc(rev.ped.resumo || '')}${rev.ped.ajustada ? ' · <b>ajustada por você</b>' : ''}. É exatamente assim que ela vai ver.</p>
+  <button class="btn mt" id="rvOk" style="width:100%">✓ Pode subir</button><div class="row mt" style="gap:8px"><button class="btn ghost sm" id="rvAj" style="flex:1">Ajustar</button><button class="btn ghost sm" id="rvRec" style="flex:1">Pedir pra ela mudar</button></div></div>`;
+function ligaRevisao(R, c, rev) {
+  const fim = () => { toast('Pronto ✓'); go('admin', null, { hist: false }); };
+  $('#rvOk').onclick = async () => { $('#rvOk').disabled = true; try { await db.corridaPedidos.decidir(rev.ped.id, 'aprovado', null, rev.ped.ajustada ? c : null); toast(`Liberada ✓ A ${rev.nome} recebe o aviso agora.`); go('admin', null, { hist: false }); } catch (e) { $('#rvOk').disabled = false; toast(traduzErro(e), true); } };
+  $('#rvAj').onclick = () => montarCorrida(R, rev);
+  $('#rvRec').onclick = () => {
+    overlay(`<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:10px"><h2>Recado pra ${esc(rev.nome)}</h2><p class="muted small">Ela vê o recado e monta o pedido de novo. Ex.: "Com 15 km por semana, 21k em 8 semanas é arriscado. Coloca a prova de março."</p><textarea class="input" id="rvT" rows="4"></textarea><div class="row"><button class="btn ghost sm" id="rvC" style="flex:1">Cancelar</button><button class="btn sm" id="rvS" style="flex:1">Enviar</button></div></div></div>`);
+    $('#rvC').onclick = closeOverlay;
+    $('#rvS').onclick = async () => { const tx = $('#rvT').value.trim(); if (!tx) return toast('Escreve o recado antes.', true); $('#rvS').disabled = true; try { await db.corridaPedidos.decidir(rev.ped.id, 'refazer', tx); closeOverlay(); fim(); } catch (e) { $('#rvS').disabled = false; toast(traduzErro(e), true); } };
+  };
+}
+routes.corridaRevisar = async (id, pedEditado = null) => {
+  const R = await importaCorrida(); if (!R) return;
+  let ped = pedEditado; if (!ped) { const l = await db.corridaPedidos.pendentes().catch(() => []); ped = l.find(x => x.id === id); }
+  if (!ped) { toast('Essa planilha já foi conferida.'); return go('admin', null, { hist: false }); }
+  const rev = { ped, nome: String(ped.profiles?.nome || 'aluna').split(' ')[0], perfil: ped.profiles || {} };
+  const c = ajustaInicio(R, ped.cfg);
+  if (c.v === 2) return telaPlanilha(R, c, rev);
+  // Plano do zero (corre/caminha): mostra as semanas em lista
+  const P = R.gerarPlano(c);
+  render(`<div class="view fx">${topoRevisao(rev)}<div class="card"><b>${esc(t(R.METAS[c.meta].nome))} do zero · ${P.n} semanas</b><div class="pl-todas">${P.semanas.map((w, i) => `<div class="pl-sem"><div class="pl-sem-cab"><b>Semana ${i + 1}</b></div><p class="muted small">${w.sessoes.map(x => esc(R.nomePt(x))).join(' · ')}</p></div>`).join('')}</div></div></div>`, 'admin');
+  ligaRevisao(R, c, rev);
+};
+function montarCorrida(R, rev = null) {
+  const ant = rev ? rev.ped.cfg : cfgCorrida(), st = { meta: ant?.meta || '21k', comeco: false, dist: 5, diasSem: ant?.diasSem || [1, 3, 6], longao: ant?.longao ?? 6, kmAtual: ant?.kmAtual || null, perna: ant?.perna ?? 0, fcMax: ant?.fcMax || '' };
   const opt = (k, v, rot, on) => `<button class="${on ? 'on' : ''}" data-k="${k}" data-v="${v}">${rot}</button>`;
+  const lerCampos = () => { st.tempo = $('#cTempo')?.value ?? st.tempo; st.prova = $('#cProva')?.value ?? st.prova; st.alvo = $('#cAlvoT')?.value ?? st.alvo; st.fcMax = $('#cFc')?.value ?? st.fcMax; };
   const desenha = () => {
-    render(`<div class="view fx">${topoCorrida()}
-    <div class="lib" style="aspect-ratio:16/9;background-image:url(icons/corrida_s.jpg), linear-gradient(160deg,#5c2a08,#1a1a1d 70%)"><b style="font-size:26px">${t('Plano de corrida')}</b><span>${t('Montado pra sua meta, com o ritmo certo de cada treino')}</span></div>
-    <p class="muted">${t('Você escolhe a meta e quantos dias corre. O app monta as semanas até a prova e diz o ritmo de cada treino. Quando você evolui, os ritmos sobem junto.')}</p>
+    const ds = [...st.diasSem].sort((a, b) => a - b); if (!ds.includes(st.longao)) st.longao = ds[ds.length - 1];
+    render(`<div class="view fx">${rev ? `<div class="topbar"><button class="back" data-go="corridaRevisar" data-arg="${esc(rev.ped.id)}">‹ Voltar</button><h2>Ajustar planilha</h2></div><div class="card" style="border:1px solid var(--accent)"><b>Ajustando a planilha da ${esc(rev.nome)}</b><p class="muted small">Muda o que precisar e toca em "Montar minha planilha" pra ver de novo antes de liberar.</p></div>` : topoCorrida()}
+    <div class="lib" style="aspect-ratio:16/9;background-image:url(icons/corrida_s.jpg), linear-gradient(160deg,#5c2a08,#1a1a1d 70%)"><b style="font-size:26px">${t('Planilha de corrida')}</b><span>${t('Montada pra sua meta, dia a dia, com o ritmo certo de cada treino')}</span></div>
+    <p class="muted">${t('Do mesmo jeito que o Igor monta: cada treino descrito em km, nos dias que você corre, com semanas leves, teste no meio, simulado e polimento até a prova.')}</p>
     <h3>${t('Qual a meta?')}</h3><div class="spin-filtro" role="group">${['5k', '10k', '21k'].map(m => opt('meta', m, t(R.METAS[m].nome), st.meta === m)).join('')}</div>
     ${st.meta === '5k' ? `<div class="spin-filtro" role="group">${opt('comeco', '0', t('Já corro 20 min seguidos'), !st.comeco)}${opt('comeco', '1', t('Ainda não'), st.comeco)}</div>` : ''}
-    <h3>${t('Quantos dias por semana?')}</h3><div class="spin-filtro" role="group">${[2, 3, 4].map(d => opt('dias', d, tp(d, '{n} dia', '{n} dias'), st.dias === d)).join('')}</div>
-    ${st.comeco ? '' : `<h3>${t('Um tempo recente seu')}</h3><p class="muted small">${t('O melhor que você fez nos últimos 2 meses. Não sabe? Deixa em branco: os treinos vão pela sensação e o teste da semana 4 acerta o ritmo.')}</p>
+    ${st.comeco ? `<h3>${t('Quantos dias por semana?')}</h3><div class="spin-filtro" role="group">${[2, 3, 4].map(d => opt('qtd', d, tp(d, '{n} dia', '{n} dias'), ds.length === d)).join('')}</div>` : `
+    <h3>${t('Em quais dias você corre?')}</h3><div class="spin-filtro pl-dias" role="group">${R.DIAS_CURTO.map((n, d) => opt('dia', d, t(n), ds.includes(d))).join('')}</div>
+    <p class="muted small">${t('De 2 a 5 dias. Escolhe dias com pelo menos um de folga entre eles, se der.')}</p>
+    <h3>${t('Qual dia é o longão?')}</h3><div class="spin-filtro" role="group">${ds.map(d => opt('longao', d, t(R.DIAS_CURTO[d]), st.longao === d)).join('')}</div>
+    <h3>${t('Quanto você corre por semana hoje?')}</h3><div class="spin-filtro" role="group">${[[8, t('até 10 km')], [15, '10–20 km'], [25, '20–30 km'], [35, '30–40 km'], [45, t('40 km ou mais')]].map(([v, r]) => opt('kmAtual', v, r, st.kmAtual === v)).join('')}</div>
+    <h3>${t('Um tempo recente seu')}</h3><p class="muted small">${t('O melhor que você fez nos últimos 2 meses. Não sabe? Deixa em branco: os treinos vão pela sensação e o teste do meio do plano acerta o ritmo.')}</p>
     <div class="spin-filtro" role="group">${[3, 5, 10, 21.0975].map(k => opt('dist', k, k > 21 ? '21 km' : k + ' km', st.dist === k)).join('')}</div>
-    <input class="input" id="cTempo" inputmode="numeric" placeholder="${t('ex.: 32:00')}" aria-label="${t('Tempo')}" autocomplete="off" value="${esc(st.tempo || '')}">`}
+    <input class="input" id="cTempo" inputmode="numeric" placeholder="${t('ex.: 32:00')}" aria-label="${t('Tempo')}" autocomplete="off" value="${esc(st.tempo || '')}">
+    <h3>${t('Tem um tempo-meta? (opcional)')}</h3><input class="input" id="cAlvoT" inputmode="numeric" placeholder="${st.meta === '21k' ? t('ex.: 2:00:00') : st.meta === '10k' ? t('ex.: 55:00') : t('ex.: 27:00')}" aria-label="${t('Tempo-meta')}" autocomplete="off" value="${esc(st.alvo || '')}">
+    <h3>${t('Faz musculação de perna?')}</h3><div class="spin-filtro" role="group">${opt('perna', 0, t('Não'), !st.perna)}${opt('perna', 1, t('1x por semana'), st.perna === 1)}${opt('perna', 2, t('2x por semana'), st.perna === 2)}</div>
+    <h3>${t('Sua FC máxima (opcional)')}</h3><input class="input" id="cFc" inputmode="numeric" placeholder="${t('ex.: 190 (do seu relógio)')}" aria-label="${t('FC máxima')}" autocomplete="off" value="${esc(String(st.fcMax || ''))}">`}
     <h3>${t('Data da prova (opcional)')}</h3><input class="input" id="cProva" type="date" min="${diaLocal()}" value="${esc(st.prova || '')}" aria-label="${t('Data da prova')}">
-    <p class="muted small">${t('Sem data: o plano tem {n} semanas.', { n: st.comeco ? R.SEMANAS_COMECO : R.METAS[st.meta].padrao })}</p>
-    <button class="btn" id="cGerar">${t('Montar meu plano')}</button></div>`, 'home');
-    $$('[data-k]').forEach(b => b.onclick = () => { st.tempo = $('#cTempo')?.value ?? st.tempo; st.prova = $('#cProva').value; const k = b.dataset.k, v = b.dataset.v; st[k] = k === 'meta' ? v : k === 'comeco' ? v === '1' : +v; if (k === 'meta' && v !== '5k') st.comeco = false; desenha(); });
+    <p class="muted small">${t('Sem data: o plano tem {n} semanas.', { n: st.comeco ? R.SEMANAS_COMECO : R.PADRAO2[st.meta] })}</p>
+    <button class="btn" id="cGerar">${t('Montar minha planilha')}</button></div>`, 'home');
+    $$('[data-k]').forEach(b => b.onclick = () => {
+      lerCampos(); const k = b.dataset.k, v = b.dataset.v;
+      if (k === 'dia') { const d = +v, i = st.diasSem.indexOf(d); if (i >= 0) { if (st.diasSem.length <= 2) return toast(t('Escolhe pelo menos 2 dias.'), true); st.diasSem.splice(i, 1); } else { if (st.diasSem.length >= 5) return toast(t('No máximo 5 dias: descanso também é treino.'), true); st.diasSem.push(d); } }
+      else if (k === 'qtd') st.diasSem = [[1, 4], [1, 3, 6], [1, 3, 5, 6]][+v - 2];
+      else st[k] = k === 'meta' ? v : k === 'comeco' ? v === '1' : +v;
+      if (k === 'meta' && v !== '5k') st.comeco = false; desenha();
+    });
     $('#cGerar').onclick = async () => {
-      st.tempo = $('#cTempo')?.value || ''; st.prova = $('#cProva').value || '';
+      lerCampos(); st.tempo = st.tempo || ''; st.prova = st.prova || '';
       let vdot = null;
       if (!st.comeco && st.tempo.trim()) { const seg = R.lerTempo(st.tempo); vdot = seg && R.vdotDe(st.dist, seg); if (!vdot) return toast(t('Esse tempo não parece certo. Confere e tenta de novo.'), true); }
-      let semanas = null, inicio = R.segundaDe();
+      const metaSeg = !st.comeco && String(st.alvo || '').trim() ? R.lerTempo(st.alvo) : null;
+      if (metaSeg && !R.vdotDe(R.METAS[st.meta].km, metaSeg)) return toast(t('Esse tempo-meta não parece certo. Confere e tenta de novo.'), true);
+      const fcMax = +st.fcMax || null; if (fcMax && (fcMax < 140 || fcMax > 230)) return toast(t('Essa FC máxima não parece certa. Deixa em branco se não souber.'), true);
+      const MAX = st.comeco ? R.MAX_SEMANAS : 20;
+      // De sexta a domingo, a planilha começa na segunda que vem (a semana já foi quase toda)
+      let semanas = null, inicio = R.segundaDe(); if (!st.comeco && [5, 6, 0].includes(new Date().getDay())) inicio = new Date(inicio.getTime() + 7 * 86400000);
       if (st.prova) {
         semanas = R.semanasAte(st.prova); const minimo = R.METAS[st.meta].min;
-        if (semanas == null || semanas < 4) return toast(t('A prova tá perto demais pra um plano. Escolhe outra data ou deixa sem data.'), true);
+        if (semanas == null || semanas < (st.comeco ? 4 : 6)) return toast(t('A prova tá perto demais pra um plano. Escolhe outra data ou deixa sem data.'), true);
         if (semanas < minimo && !(await perguntar(t('Prazo curto'), t('Pra {k} o ideal são {n} semanas ou mais. Dá pra fazer um plano mais curto, focado em chegar bem. Seguir?', { k: t(R.METAS[st.meta].nome), n: minimo }), t('Seguir'), t('Trocar data')))) return;
-        if (semanas > R.MAX_SEMANAS) { inicio = new Date(inicio.getTime() + (semanas - R.MAX_SEMANAS) * 7 * 86400000); semanas = R.MAX_SEMANAS; }
+        if (semanas > MAX) { inicio = new Date(inicio.getTime() + (semanas - MAX) * 7 * 86400000); semanas = MAX; }
       }
-      salvaCorrida({ meta: st.meta, dias: st.dias, comeco: st.comeco, vdot, teste: vdot ? { km: st.dist, seg: R.lerTempo(st.tempo), em: diaLocal() } : null, prova: st.prova || null, inicio: diaLocal(inicio), semanas, feitos: {} });
-      toast(t('Plano montado ✓')); go('corrida', null, { hist: false });
+      const base = { meta: st.meta, comeco: st.comeco, vdot, teste: vdot ? { km: st.dist, seg: R.lerTempo(st.tempo), em: diaLocal() } : null, prova: st.prova || null, inicio: diaLocal(inicio), semanas, feitos: {} };
+      const cfg = st.comeco ? { ...base, dias: st.diasSem.length } : { ...base, v: 2, diasSem: [...st.diasSem].sort((a, b) => a - b), longao: st.longao, kmAtual: st.kmAtual || null, metaSeg, perna: st.perna || 0, fcMax };
+      if (rev) { rev.ped.cfg = cfg; rev.ped.ajustada = true; return routes.corridaRevisar(rev.ped.id, rev.ped); } // o Igor ajustou: volta pra conferir antes de liberar
+      if (S.perfil?.role === 'admin' || !db.corridaPedidos) { salvaCorrida(cfg); toast(t('Planilha montada ✓')); return go('corrida', null, { hist: false }); } // a do próprio Igor não espera
+      // Aluna: a planilha vai pro Igor conferir antes de aparecer pra ela
+      $('#cGerar').disabled = true;
+      try {
+        const r = await db.corridaPedidos.pedir(cfg, resumoCorrida(R, cfg));
+        if (r.status === 'aprovado') { salvaCorrida(cfg); db.LS.del('corridaPedido'); toast(t('Planilha montada ✓')); }
+        else db.LS.set('corridaPedido', { id: r.id, dono: S.perfil?.id, cfg, em: Date.now() });
+        go('corrida', null, { hist: false });
+      } catch (e) { $('#cGerar').disabled = false; toast(t('Sem internet pra mandar pro Igor agora. Tenta de novo daqui a pouco.'), true); }
     };
   };
   desenha();
@@ -1855,9 +2028,10 @@ function montarCorrida(R) {
 
 // TREINO DE CORRIDA GUIADO ----------------------------------------------------------------------
 const corridaGuardada = id => { const g = db.LS.get('corridaAberta', null); return g && g.dono === S.perfil?.id && g.id === id && Date.now() - g.em < 12 * 3600000 ? g : null; };
-function registraCorrida(s, seg, total, nomePt, quando = null, origem = '') {
+function registraCorrida(s, seg, total, nomePt, quando = null, origem = '', km = 0) {
   if (seg < 60) return false;
-  const completa = seg >= total * 0.9;
+  const completa = seg >= total * 0.9 || (s.km > 0 && km >= s.km * 0.9); // planilha em km: vale a distância que o relógio mediu
+  if (origem === 'celular') lancarCorridaNoStrava(s, seg, quando, completa ? s.km : (s.km || 0) * seg / Math.max(1, total), nomePt);
   novaFila({ s: { titulo: `Corrida · ${nomePt}${origem === 'garmin' ? ' · Garmin' : ''}`, total: 1 }, sid: null, seriesOk: true, series: [], patch: { duracao_s: seg, exercicios_feitos: completa ? 1 : 0, exercicios_total: 1, finalizada_em: quando || new Date().toISOString() } }); // " · Garmin": o tira-dúvidas (IA) pula esse treino (contrato da Garmin)
   S.sessoes = null;
   if (completa) { const c = cfgCorrida(); if (c) salvaCorrida({ ...c, feitos: { ...(c.feitos || {}), [s.id]: true } }); }
@@ -1889,13 +2063,13 @@ routes.corridaTreino = async (id) => {
   pararSpin = R.iniciarPlayer(s, c, {
     manterTela: manterTelaAcesa, soltarTela, retomar: g,
     salvar: st => st ? db.LS.set('corridaAberta', { ...st, dono: S.perfil?.id }) : db.LS.del('corridaAberta'),
-    aoTerminar: ({ seg, total }) => { pararSpin = null; db.LS.del('corridaAberta'); const ok = registraCorrida(s, seg, total, R.nomePt(s)); feitoTela(seg, total, ok); beep('fim'); },
+    aoTerminar: ({ seg, total }) => { pararSpin = null; db.LS.del('corridaAberta'); const ok = registraCorrida(s, seg, total, R.nomePt(s), null, 'celular'); feitoTela(seg, total, ok); beep('fim'); },
     aoSair: async ({ seg, total, comecou, voltar }) => {
       if (!comecou) { pararSpin?.(); pararSpin = null; db.LS.del('corridaAberta'); return go('corrida'); }
       const o = await escolher(t('Sair do treino?'), seg >= 60 ? t('Você correu {n} min desse treino.', { n: Math.round(seg / 60) }) : t('Menos de 1 min não conta como treino.'), seg >= 60 ? [t('Continuar correndo'), t('Registrar e sair'), t('Sair sem registrar')] : [t('Continuar correndo'), t('Sair')]);
       if (o <= 0 || rotaAtual !== 'corridaTreino') return voltar();
       pararSpin?.(); pararSpin = null; db.LS.del('corridaAberta');
-      if (o === 1 && seg >= 60) { const ok = registraCorrida(s, seg, total, R.nomePt(s)); return feitoTela(seg, total, ok); }
+      if (o === 1 && seg >= 60) { const ok = registraCorrida(s, seg, total, R.nomePt(s), null, 'celular'); return feitoTela(seg, total, ok); }
       go('corrida');
     },
   });

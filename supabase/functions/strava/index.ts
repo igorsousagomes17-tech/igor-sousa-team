@@ -4,7 +4,7 @@
 // - POST {acao:'url'}          → devolve o endereço de autorização do Strava (com estado de uso único)
 // - POST {acao:'status'}       → {conectado, atleta}
 // - POST {acao:'desconectar'}  → revoga no Strava e apaga os tokens
-// - POST {acao:'enviar', chave, titulo, inicio, duracao_s, descricao} → cria a atividade (1 vez por chave)
+// - POST {acao:'enviar', chave, titulo, inicio, duracao_s, descricao, tipo?, distancia_m?} → cria a atividade (1 vez por chave); tipo 'corrida' vira Run com distância
 // Deploy: painel do Supabase › Edge Functions › strava (Verify JWT DESLIGADO: a função confere sozinha).
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 
@@ -71,7 +71,7 @@ Deno.serve(async (req) => {
       await db.from('strava_conexoes').update({ access_token: t.access_token, refresh_token: t.refresh_token, expira_em: new Date(t.expires_at * 1000).toISOString() }).eq('aluna_id', user.id);
     }
     const ini = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(body.inicio || '') ? String(body.inicio).slice(0, 19) + 'Z' : new Date().toISOString().slice(0, 19) + 'Z'; // horário local da aluna, como o Strava pede
-    const r = await fetch('https://www.strava.com/api/v3/activities', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ name: String(body.titulo || 'Treino').slice(0, 100), sport_type: 'WeightTraining', start_date_local: ini, elapsed_time: String(Math.max(60, Math.floor(+body.duracao_s || 0))), description: String(body.descricao || 'Treino feito no app Igor Sousa Team 💪').slice(0, 500) }) });
+    const r = await fetch('https://www.strava.com/api/v3/activities', { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ name: String(body.titulo || 'Treino').slice(0, 100), sport_type: body.tipo === 'corrida' ? 'Run' : 'WeightTraining', start_date_local: ini, elapsed_time: String(Math.max(60, Math.floor(+body.duracao_s || 0))), description: String(body.descricao || 'Treino feito no app Igor Sousa Team 💪').slice(0, 500), ...(body.tipo === 'corrida' && +body.distancia_m > 0 ? { distance: String(Math.min(100000, Math.round(+body.distancia_m))) } : {}) }) });
     if (!r.ok) return json({ erro: 'strava_' + r.status }, 502);
     const a = await r.json();
     await db.from('strava_envios').insert({ aluna_id: user.id, chave, atividade_id: a.id });
