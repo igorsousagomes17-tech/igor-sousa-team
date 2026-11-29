@@ -13,6 +13,11 @@ Deno.serve(async (req) => {
   const email = String(cust.email || '').trim().toLowerCase();
   const nome = cust.full_name || cust.first_name || email;
   const whatsapp = String(cust.mobile || cust.phone || '').replace(/\D/g, '');
+  // Plano de planilha (R$ 29,90): pelo nome do produto/oferta ou pelo valor (até R$ 39,90). Esse recebe a planilha sozinho no app (migração 031).
+  const prod = body.Product || body.product || {}, sub = body.Subscription || body.subscription || {}, com = body.Commissions || body.commissions || {};
+  const nomeProduto = [prod.product_name, prod.name, sub.plan?.name, body.offer_name].filter(Boolean).join(' ');
+  const centavos = Number(com.product_base_price ?? com.charge_amount ?? 0);
+  const ehPlanilha = /planilha|treino mensal|essencial/i.test(nomeProduto) || (centavos > 0 && centavos <= 3990);
   if (!email) return new Response('sem email', { status: 400 });
 
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
@@ -31,7 +36,7 @@ Deno.serve(async (req) => {
       const senha = whatsapp.length >= 8 ? whatsapp : Math.random().toString(36).slice(2, 10);
       const { data: nu, error } = await admin.auth.admin.createUser({ email, password: senha, email_confirm: true, user_metadata: { nome } });
       if (error) return new Response(error.message, { status: 500 });
-      await admin.from('profiles').insert({ id: nu.user.id, nome, whatsapp, role: 'aluna' });
+      await admin.from('profiles').insert({ id: nu.user.id, nome, whatsapp, role: 'aluna', plano: 'basico', planilha_auto: ehPlanilha });
       // TODO fase 2: disparar WhatsApp automático com o acesso. Por ora, aparece no painel do Igor em "acesso".
     }
   } else if (cancelado && existente) {

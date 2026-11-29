@@ -71,6 +71,10 @@ export async function planoAtual(alunaId) {
   comAnimacoes(p); LS.set('plano', p); return p;
 }
 
+// Plano de planilha (R$ 29,90, migração 031): pede pro servidor entregar o modelo certo. Devolve 'entregue', 'tem_treino', 'sem_modelo'...
+// O rpc do Supabase não tem .catch: usa await com try (antes da migração rodar, a função não existe e devolve erro → ignora)
+export async function entregarPlanilha() { try { const { data, error } = await sb.rpc('entregar_planilha'); return error ? null : data; } catch { return null; } }
+
 export async function programas() {
   const { data } = await sb.from('programas').select('*,programa_treinos(id,nome,duracao_min,ordem,exercicios)').eq('ativo', true).order('ordem');
   if (data) { data.forEach(p => p.programa_treinos?.sort((a, b) => a.ordem - b.ordem)); LS.set('programas', data); return data; }
@@ -309,7 +313,10 @@ export const admin = {
   },
   // Cadastros novos pelo convite, esperando o Igor liberar (migração 026)
   async aguardando() { const { data, error } = await sb.from('profiles').select('id,nome,whatsapp,created_at,anamnese_em').eq('aguardando', true).order('created_at'); if (error) { if (/aguardando/.test(error.message || '')) return []; throw error; } return data || []; },
-  async liberarCadastro(id, plano) { const { error } = await sb.from('profiles').update({ ativa: true, aguardando: false, plano }).eq('id', id); if (error) throw error; },
+  async liberarCadastro(id, plano, planilhaAuto = false) { const { error } = await sb.from('profiles').update({ ativa: true, aguardando: false, plano, ...(planilhaAuto ? { planilha_auto: true } : {}) }).eq('id', id); if (error) throw error; },
+  async setPlanilhaAuto(id, liga) { const { error } = await sb.from('profiles').update({ planilha_auto: !!liga, ...(liga ? { plano: 'basico' } : {}) }).eq('id', id); if (error) throw error; },
+  // Só um modelo por "Planilha Nx · local": antes de marcar este, desmarca o que estava com a mesma marca
+  async liberaMarcaPlanilha(dias, local, id) { let q = sb.from('modelos_treino').update({ planilha_dias: null }).eq('planilha_dias', dias).eq('planilha_local', local); if (id) q = q.neq('id', id); const { error } = await q; if (error) throw error; },
   async dispensarCadastro(id) { const { error } = await sb.from('profiles').update({ aguardando: false }).eq('id', id); if (error) throw error; },
   async alunas() { const { data, error } = await sb.from('v_alunas_status').select('*').order('nome'); if (error) throw error; return data; },
   // Treinos com comentário dela OU nota baixa (≤ 4) / esforço no limite (≥ 9) sem texto: sem tempo de escrever,
