@@ -64,6 +64,15 @@ for (const vw of [375, 360]) {
   tx = await texto(p);
   ok(/O Igor deixou um recado/i.test(tx) && /Coloca a data da prova/i.test(tx) && /Ajustar meu pedido/i.test(tx), `${vw} aluna vê o recado do Igor`);
   await larg(p, vw, 'recado'); await p.screenshot({ path: `${D}/corrida-recado-${vw}.png`, fullPage: true });
+  // triagem de saúde: dor agora → não monta, vai URGENTE pro Igor
+  await p.click('[data-go="corrida"][data-arg="novo"]'); await p.waitForTimeout(600);
+  await p.click('[data-k="saude"][data-v="dor"]'); await p.waitForTimeout(200); await p.click('#cGerar'); await p.waitForTimeout(800);
+  ok(/O Igor vai falar com você antes/i.test(await texto(p)), `${vw} alerta de saúde: não monta e avisa que o Igor fala antes`);
+  const urg = await p.evaluate(() => JSON.parse(localStorage.getItem('demo:corridaPed')).find(x => x.status === 'aguardando'));
+  ok(/^🚨 URGENTE/.test(urg?.resumo || ''), `${vw} pedido vai como URGENTE (${urg?.resumo?.slice(0, 40)})`);
+  await papel(p, 'admin'); await p.click('#corridasPed [data-go="corridaRevisar"]'); await p.waitForTimeout(800);
+  ok(/URGENTE: fala com ela antes/.test(await texto(p)), `${vw} Igor vê o alerta na conferência`);
+  await p.screenshot({ path: `${D}/corrida-urgente-${vw}.png` });
   await ctx.close();
 }
 console.log('\nerros:', errs); await b.close(); if (errs.length) process.exit(1);

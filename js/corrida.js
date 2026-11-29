@@ -265,32 +265,36 @@ export function iniciarPlayer(s, cfg, { aoTerminar, aoSair, manterTela, soltarTe
 // =============================================================================================
 export const DIAS_SEM = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 export const DIAS_CURTO = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
-// Siglas da planilha: ritmo pela fração do VDOT (Daniels), FC em % da FC máxima
+// Siglas da planilha (roteiro do treinador do Igor Sousa Team): ritmo pela fração do VDOT (Daniels), FC em % da FC máxima
 export const SIGLAS = {
-  L: { nome: 'Leve', zona: 'leve', f: [0.62, 0.70], fc: [null, 0.77], sente: 'Conversa fácil, respiração tranquila' },
-  LG: { nome: 'Longão', zona: 'longao', f: [0.66, 0.72], fc: [0.74, 0.80], sente: 'Confortável, dá pra falar frases' },
-  RP: { nome: 'Ritmo de prova', zona: 'prova', fc: { '5k': [0.90, 0.95], '10k': [0.86, 0.90], '21k': [0.81, 0.85] }, sente: 'Forte mas controlado: o ritmo que você vai segurar na prova' },
-  LM: { nome: 'Limiar', zona: 'limiar', f: [0.86, 0.89], fc: [0.85, 0.90], sente: 'Fala só 3 ou 4 palavras; dá pra sustentar uns 25 min' },
-  T1: { nome: 'Tiro de 1 km', zona: 'intervalo', f: [0.95, 0.99], fc: [0.90, null], sente: 'Forte, termina querendo parar' },
-  TC: { nome: 'Tiro curto (400/800 m)', zona: 'tiro', f: [1.0, 1.05], fc: null, sente: 'Bem forte, mas sem sprintar' }
+  RG: { nome: 'Regenerativo', zona: 'trote', f: [0.58, 0.63], fc: [0.60, 0.70], sente: 'Bem solto, só pra soltar a perna' },
+  L: { nome: 'Leve', zona: 'leve', f: [0.62, 0.70], fc: [0.65, 0.78], sente: 'Conversando: se não der pra falar, diminui' },
+  LG: { nome: 'Longão', zona: 'longao', f: [0.63, 0.71], fc: [0.65, 0.80], sente: 'Leve; pode terminar progressivo' },
+  RP: { nome: 'Ritmo de prova', zona: 'prova', fc: { '5k': [0.90, 0.95], '10k': [0.88, 0.92], '21k': [0.82, 0.88] }, sente: 'O ritmo da sua meta: forte mas controlado' },
+  LI: { nome: 'Limiar', zona: 'limiar', f: [0.86, 0.89], fc: [0.85, 0.90], sente: 'Confortavelmente difícil: só 3 ou 4 palavras' },
+  T: { nome: 'Tiro', zona: 'intervalo', f: [0.95, 1.0], fc: [0.92, 0.97], sente: 'Forte, de 3 a 5 min: termina querendo parar' },
+  RE: { nome: 'Repetição curta', zona: 'tiro', f: [1.03, 1.08], fc: null, sente: 'Rápido e solto, foco na técnica, sem sprintar' }
 };
-ZONAS.longao = { nome: 'Longão', f: [0.66, 0.72], sens: 'Confortável, dá pra falar frases.' };
-const r1 = x => Math.round(x * 10) / 10, rI = x => Math.max(1, Math.round(x));
-const kmTxt = x => { const v = r1(x); return Number.isInteger(v) ? String(v) : String(v); };
-// Ritmo de prova (s/km): a meta dela, se for possível pelo que ela corre hoje; senão, a previsão
+ZONAS.longao = { nome: 'Longão', f: [0.63, 0.71], sens: 'Leve; pode terminar progressivo.' };
+const r1 = x => Math.round(x * 10) / 10, arr5 = x => Math.round(x * 2) / 2;
+const kmTxt = x => String(r1(x));
+// Nível: iniciante faz 1 treino de qualidade por semana; intermediária no máximo 2 (Seiler; Stöggl & Sperlich 2014)
+export const nivelDe = cfg => !cfg.vdot || (cfg.kmAtual || 0) <= 15 || cfg.lesaoRecente ? 'iniciante' : 'intermediaria';
+// Ritmo de prova (s/km): a meta, se for possível pelo que ela corre hoje (até 5% mais rápida que a previsão); senão, a previsão
 export function ritmoProva(cfg) {
   const km = METAS[cfg.meta].km, prev = cfg.vdot ? previsao(cfg.vdot, km) : null;
-  if (cfg.metaSeg && prev) return Math.round(Math.max(cfg.metaSeg, prev * 0.95) / km); // no máximo 5% abaixo do que ela corre hoje
+  if (cfg.objetivo === 'terminar' && prev) return Math.round(prev * 1.03 / km); // terminar bem: um pouco mais tranquilo que a previsão
+  if (cfg.metaSeg && prev) return Math.round(Math.max(cfg.metaSeg, prev * 0.95) / km);
   if (cfg.metaSeg) return Math.round(cfg.metaSeg / km);
   return prev ? Math.round(prev / km) : null;
 }
-// A meta é realista? 'ok' | 'puxada' (até 5% mais rápida que hoje) | 'alta' (mais que isso: o plano usa o limite)
+// A meta é realista? 'ok' | 'puxada' (até 5% mais rápida que hoje) | 'alta' (irreal agora: propõe a possível)
 export function avaliaMeta(cfg) {
   const km = METAS[cfg.meta].km; if (!cfg.metaSeg || !cfg.vdot) return null;
-  const prev = previsao(cfg.vdot, km), d = cfg.metaSeg / prev;
-  return { prev, diff: prev - cfg.metaSeg, nivel: d >= 1 ? 'ok' : d >= 0.95 ? 'puxada' : 'alta' };
+  const prev = previsao(cfg.vdot, km), d = cfg.metaSeg / prev, sem = cfg.semanas || PADRAO2[cfg.meta];
+  const ganho = Math.min(0.06, 0.004 * sem); // ~0,4% por semana de treino bem feito, no máximo 6%
+  return { prev, possivel: Math.round(prev * (1 - ganho) / 5) * 5, diff: prev - cfg.metaSeg, nivel: d >= 1 ? 'ok' : d >= 1 - ganho ? 'puxada' : 'alta' };
 }
-// Faixa de ritmo [rápido, lento] s/km de uma sigla
 export function paceSigla(sig, cfg) {
   if (sig === 'RP') { const rp = ritmoProva(cfg); return rp ? [rp - 5, rp + 5] : null; }
   const s = SIGLAS[sig]; if (!cfg.vdot || !s?.f) return null;
@@ -298,8 +302,7 @@ export function paceSigla(sig, cfg) {
 }
 export function fcSigla(sig, cfg) {
   const s = SIGLAS[sig], fc = s?.fc && (Array.isArray(s.fc) ? s.fc : s.fc[cfg.meta]); if (!fc || !cfg.fcMax) return null;
-  const a = fc[0] ? Math.round(cfg.fcMax * fc[0]) : null, b = fc[1] ? Math.round(cfg.fcMax * fc[1]) : null;
-  return a && b ? `${a}–${b}` : a ? `${a}+` : `${t('até')} ~${b}`;
+  return `${Math.round(cfg.fcMax * fc[0])}–${Math.round(cfg.fcMax * fc[1])}`;
 }
 // FC máxima: a que ela informou, ou estimada pela idade (Tanaka: 208 − 0,7 × idade)
 export function fcMaxDe(cfg, perfil) {
@@ -307,185 +310,221 @@ export function fcMaxDe(cfg, perfil) {
   const n = perfil?.nascimento && new Date(perfil.nascimento), id = n && !isNaN(n) ? Math.floor((Date.now() - n) / 31557600000) : null;
   return id >= 14 && id <= 90 ? { v: Math.round(208 - 0.7 * id), est: true } : null;
 }
+// Triagem de saúde: alerta = não monta, o Igor fala com ela antes (URGENTE)
+export const TRIAGEM = [
+  { k: 'dor', txt: 'Estou com dor ou lesão agora', alerta: true },
+  { k: 'lesao6', txt: 'Tive lesão nos últimos 6 meses' },
+  { k: 'coracao', txt: 'Tenho problema no coração ou pressão alta', alerta: true },
+  { k: 'peito', txt: 'Já senti dor no peito, tontura ou desmaio fazendo esforço', alerta: true },
+  { k: 'gestante', txt: 'Estou grávida', alerta: true }
+];
+export const alertaSaude = s => TRIAGEM.filter(x => x.alerta && s?.[x.k]).map(x => x.k);
 
 // Volume ------------------------------------------------------------------------------------
-const VOL = { '5k': { ini: 12, pico: [18, 35], lg: [6, 10] }, '10k': { ini: 18, pico: [28, 50], lg: [8, 14] }, '21k': { ini: 25, pico: [34, 60], lg: [10, 18] } };
+const VOL = { '5k': { ini: 12, pico: [18, 35], lg: [5, 10] }, '10k': { ini: 16, pico: [24, 45], lg: [7, 14] }, '21k': { ini: 22, pico: [30, 55], lg: [10, 18] } };
 export const PADRAO2 = { '5k': 8, '10k': 10, '21k': 14 };
-// Fase de cada semana, como na planilha
+// Fases (roteiro): base → construção → específica → simulado (2–3 semanas antes) → polimento (1–2 sem; 21k: 2) → prova; alívio a cada 4
 export function fase2(w, n, meta) {
   if (w === n - 1) return 'prova';
-  if (w === n - 2) return 'polimento';
-  if (w === n - 3 && n >= 8) return 'pico';
+  if (w === n - 2 && (meta === '21k' || n >= 10)) return 'polimento';
+  const sim = meta === '21k' ? n - 3 : n - 2; if (w === sim && n >= 7) return 'pico';
   if ((w + 1) % 4 === 0) return 'leve';
-  if (w < Math.round(n * 0.35)) return 'base';
-  if (w < Math.round(n * 0.65)) return 'construcao';
+  if (w < Math.round(n * 0.3)) return 'base';
+  if (w < Math.round(n * 0.6)) return 'construcao';
   return 'especifico';
 }
 export const FASES2 = {
-  base: { nome: 'Base', txt: 'Construir o fôlego: muito leve e tiros curtos pra acordar a perna.' },
-  construcao: { nome: 'Construção', txt: 'Entram o limiar e os tiros de 1 km. O volume sobe aos poucos.' },
+  base: { nome: 'Base', txt: 'Construir o fôlego: só leve e longão, com umas repetições curtas pra acordar a perna.' },
+  construcao: { nome: 'Construção', txt: 'Entram o limiar e os tiros. O volume sobe aos poucos, uns 10% por semana.' },
   leve: { nome: 'Semana leve', txt: 'Menos volume de propósito, pra o corpo absorver o treino. Não precisa compensar.' },
-  especifico: { nome: 'Específico', txt: 'Treinos no ritmo da prova e longões mais longos.' },
-  pico: { nome: 'Pico', txt: 'A semana mais forte do plano, com o maior longão (ou o simulado).' },
-  polimento: { nome: 'Polimento', txt: 'O volume cai pra você chegar descansada e afiada. Mantém um pouco de ritmo de prova.' },
-  prova: { nome: 'Semana da prova', txt: 'Treino curto, sono em dia e confiança. Agora é aproveitar.' }
+  especifico: { nome: 'Específica', txt: 'Blocos no ritmo da prova dentro do longão e qualidade mais perto do ritmo da meta.' },
+  pico: { nome: 'Simulado', txt: 'O ensaio geral: longão com o final no ritmo de prova.' },
+  polimento: { nome: 'Polimento', txt: 'O volume cai pela metade, a intensidade fica: você chega descansada e afiada.' },
+  prova: { nome: 'Semana da prova', txt: 'Treinos curtos, sono em dia e confiança. Agora é aproveitar.' }
 };
 
 // Peças de um treino: trechos em km (ou tempo) com sigla; descrição montada igual à planilha
-const T = (km, sig, extra = {}) => ({ km, sig, ...extra });                 // trecho em km
-const TT = (seg, sig, extra = {}) => ({ seg, sig, ...extra });              // trecho em tempo
-const DESC = (seg, txt) => ({ seg, sig: 'CAM', descanso: txt });            // descanso caminhando
+const T = (km, sig, extra = {}) => ({ km, sig, ...extra });
+const TT = (seg, sig, extra = {}) => ({ seg, sig, ...extra });
+const DESC = (seg, txt) => ({ seg, sig: 'CAM', descanso: txt });       // descanso caminhando (não entra nos km)
+const TROTE = seg => ({ seg, sig: 'TR', descanso: 'trotando' });        // descanso trotando
 function blocosDe(trechos, cfg) {
-  const ZS = { L: 'leve', LG: 'longao', RP: 'prova', LM: 'limiar', T1: 'intervalo', TC: 'tiro', CAM: 'caminhada', TR: 'trote' };
-  const VEL = { L: 135, LG: 140, RP: 160, LM: 165, T1: 180, TC: 195, CAM: 95, TR: 125 };
+  const ZS = { RG: 'trote', L: 'leve', LG: 'longao', RP: 'prova', LI: 'limiar', T: 'intervalo', RE: 'tiro', SUB: 'intervalo', CAM: 'caminhada', TR: 'trote' };
+  const VEL = { RG: 125, L: 135, LG: 140, RP: 160, LI: 165, T: 180, RE: 195, SUB: 150, CAM: 95, TR: 125 };
   return trechos.map(x => {
-    const pace = x.sig === 'CAM' ? null : x.sig === 'TR' ? paceSigla('L', cfg)?.map(v => v + 20) : paceSigla(x.sig, cfg);
+    const pace = x.sig === 'CAM' || x.sig === 'SUB' ? null : x.sig === 'TR' ? paceSigla('L', cfg)?.map(v => v + 20) : paceSigla(x.sig, cfg);
     const sPorKm = pace ? (pace[0] + pace[1]) / 2 : 60000 / VEL[x.sig];
     const seg = x.seg ?? Math.round(x.km * sPorKm);
-    return { nome: x.nome || (x.sig === 'CAM' ? 'Descanso caminhando' : SIGLAS[x.sig]?.nome || 'Trote'), ...(x.nv ? { nv: x.nv } : {}), seg, zona: ZS[x.sig] || 'leve', sig: x.sig, ...(x.km ? { km: r1(x.km) } : {}), ...(pace ? { pace } : {}), dica: x.dica || SIGLAS[x.sig]?.sente || ZONAS[ZS[x.sig]]?.sens || '' };
+    const nome = x.nome || (x.sig === 'CAM' ? 'Descanso caminhando' : x.sig === 'TR' ? 'Trote' : SIGLAS[x.sig]?.nome || 'Trote');
+    return { nome, ...(x.nv ? { nv: x.nv } : {}), seg, zona: ZS[x.sig] || 'leve', sig: x.sig, ...(x.km ? { km: r1(x.km) } : {}), ...(pace ? { pace } : {}), dica: x.dica || SIGLAS[x.sig]?.sente || ZONAS[ZS[x.sig]]?.sens || '' };
   });
 }
-// Descrição curta de um trecho repetido: "6×400 m forte (descanso 1'30 caminhando)"
 const mmss = s => s >= 60 ? `${Math.floor(s / 60)}'${s % 60 ? String(s % 60).padStart(2, '0') : ''}` : `${s}"`;
 const distTxt = km => km < 1 ? `${Math.round(km * 1000)} m` : `${dec(kmTxt(km))} km`;
+const minDe = (km, sig, cfg) => { const p = paceSigla(sig, cfg); return p ? km * (p[0] + p[1]) / 2 / 60 : km * 60000 / ({ L: 135, LI: 165, T: 180, RP: 160 }[sig] || 140) / 60; };
 
-// Monta um treino de qualidade com Q km no total
-function qualidade2(tipo, Q, cfg, w) {
+// Treino de qualidade com Q km no total (aquecimento e desaquecimento em L; descanso caminhando fora dos km)
+function qualidade2(tipo, Q, cfg, vol) {
   const aq = Q >= 7 ? 2 : 1.5, trechos = [T(aq, 'L', { nome: 'Aquecimento' })]; let meio = '', nome = '';
-  const fecha = (feitoKm) => { const des = r1(Math.max(1, Q - aq - feitoKm)); trechos.push(T(des, 'L', { nome: 'Desaquecimento' })); return des; };
-  const reps = (n, km, sig, desc, rot) => { for (let i = 0; i < n; i++) { trechos.push(T(km, sig, { nome: `${rot} {i}/{n}`, nv: { i: i + 1, n } })); if (i < n - 1) trechos.push(DESC(desc, '')); } };
-  if (tipo === 'tc400' || tipo === 'tc800') {
-    const d = tipo === 'tc400' ? 0.4 : 0.8, n = Math.max(4, Math.min(tipo === 'tc400' ? 10 : 6, Math.round((Q - aq - 1.5) * (tipo === 'tc400' ? 1.6 : 0.85)))), desc = tipo === 'tc400' ? 90 : 120;
-    reps(n, d, 'TC', desc, 'Tiro'); const des = fecha(n * d); nome = 'Tiro curto';
-    meio = t('{q} km: {a} km aquec + {n}×{d} forte (descanso {r} caminhando) + {b} km desaq', { q: dec(kmTxt(Q)), a: dec(kmTxt(aq)), n, d: distTxt(d), r: mmss(desc), b: dec(kmTxt(des)) });
-  } else if (tipo === 't1k') {
-    const n = Math.max(3, Math.min(6, Math.round(Q - aq - 2))); reps(n, 1, 'T1', 150, 'Tiro'); const des = fecha(n); nome = 'Tiro de 1 km';
-    meio = t('{q} km: {a} km aquec + {n}×1 km forte (descanso {r} caminhando) + {b} km desaq', { q: dec(kmTxt(Q)), a: dec(kmTxt(aq)), n, r: mmss(150), b: dec(kmTxt(des)) });
-  } else if (tipo === 'lm15' || tipo === 'lm2') {
-    const d = tipo === 'lm15' ? 1.5 : Math.min(3, Math.max(2, r1((Q - aq - 2) / 2 * 2) / 2)), n = tipo === 'lm15' ? Math.max(2, Math.min(4, Math.floor((Q - aq - 1.5) / 1.5))) : 2, desc = d >= 2.5 ? 180 : 120;
-    reps(n, d, 'LM', desc, 'Limiar'); const des = fecha(n * d); nome = 'Limiar';
-    meio = t('{q} km: {a} km aquec + {n}×{d} limiar (descanso {r} caminhando) + {b} km desaq', { q: dec(kmTxt(Q)), a: dec(kmTxt(aq)), n, d: distTxt(d), r: mmss(desc), b: dec(kmTxt(des)) });
-  } else if (tipo === 'lmcont') {
-    const d = Math.max(3, Math.min(6, Math.round(Q - aq - 1.5))); trechos.push(T(d, 'LM', { nome: 'Limiar contínuo' })); const des = fecha(d); nome = 'Limiar contínuo';
-    meio = t('{q} km: {a} km aquec + {d} km contínuos no limiar + {b} km solto', { q: dec(kmTxt(Q)), a: dec(kmTxt(aq)), d, b: dec(kmTxt(des)) });
+  const fecha = feito => { const des = arr5(Math.max(1, Q - aq - feito)); trechos.push(T(des, 'L', { nome: 'Desaquecimento' })); return des; };
+  const reps = (n, km, sig, desc, rot, tipoDesc = 'CAM') => { for (let i = 0; i < n; i++) { trechos.push(T(km, sig, { nome: `${rot} {i}/{n}`, nv: { i: i + 1, n } })); if (i < n - 1) trechos.push(tipoDesc === 'CAM' ? DESC(desc, '') : TROTE(desc)); } };
+  const txt = (n, d, sig, r, b, como = 'caminhando') => t('{q} km: {a} km aquec L + {n}×{d} {s} (descanso {r} {c}) + {b} km desaq L', { q: dec(kmTxt(Q)), a: dec(kmTxt(aq)), n, d: distTxt(d), s: sig, r: mmss(r), c: t(como), b: dec(kmTxt(b)) });
+  if (tipo === 'tiro') {
+    // T: 3–5 min fortes, total ≤ 8% do volume da semana (Daniels)
+    const teto = Math.max(1.2, vol * 0.08), d = teto >= 4 ? 1 : teto >= 2.4 ? 0.8 : 0.4, n = Math.max(3, Math.min(d === 0.4 ? 5 : 6, Math.floor(teto / d + 0.01)));
+    const desc = d === 1 ? 150 : d === 0.8 ? 120 : 90; reps(n, d, 'T', desc, 'Tiro'); const des = fecha(n * d); nome = d === 1 ? 'Tiro de 1 km' : 'Tiro';
+    meio = txt(n, d, 'T', desc, des);
+  } else if (tipo === 'tiro12') {
+    const n = Math.max(3, Math.min(5, Math.floor(Math.max(3.6, vol * 0.08) / 1.2))); reps(n, 1.2, 'T', 180, 'Tiro'); const des = fecha(n * 1.2); nome = 'Tiro de 1200 m';
+    meio = txt(n, 1.2, 'T', 180, des);
+  } else if (tipo === 'limiar') {
+    // LI: 20–30 min no total, em blocos
+    const alvo = Math.min(30, 20 + (vol >= 35 ? 10 : vol >= 25 ? 5 : 0)), kmLi = arr5(alvo / Math.max(4.5, minDe(1, 'LI', cfg)));
+    const d = kmLi >= 4.5 ? 1.5 : 1, n = Math.max(3, Math.min(5, Math.round(kmLi / d))); reps(n, d, 'LI', 60, 'Limiar'); const des = fecha(n * d); nome = 'Limiar';
+    meio = txt(n, d, 'LI', 60, des);
+  } else if (tipo === 'limiarcont') {
+    const d = Math.max(3, Math.min(6, arr5(25 / Math.max(4.5, minDe(1, 'LI', cfg))))); trechos.push(T(d, 'LI', { nome: 'Limiar contínuo' })); const des = fecha(d); nome = 'Limiar contínuo';
+    meio = t('{q} km: {a} km aquec L + {d} km contínuos em LI + {b} km desaq L', { q: dec(kmTxt(Q)), a: dec(kmTxt(aq)), d: dec(kmTxt(d)), b: dec(kmTxt(des)) });
   } else if (tipo === 'rp') {
-    const n = Math.max(3, Math.min(5, Math.round(Q - aq - 2))); reps(n, 1, 'RP', 60, 'Ritmo de prova'); const des = fecha(n); nome = 'Ritmo de prova';
-    meio = t('{q} km: {a} km aquec + {n}×1 km no ritmo de prova (descanso 1\' caminhando) + {b} km desaq', { q: dec(kmTxt(Q)), a: dec(kmTxt(aq)), n, b: dec(kmTxt(des)) });
+    const n = Math.max(3, Math.min(cfg.meta === '21k' ? 6 : 5, Math.round(Q - aq - 2))); reps(n, 1, 'RP', 60, 'Ritmo de prova'); const des = fecha(n); nome = 'Ritmo de prova';
+    meio = txt(n, 1, 'RP', 60, des);
   } else if (tipo === 'fartlek') {
     trechos.length = 0; trechos.push(T(aq, 'L', { nome: 'Aquecimento' }));
-    for (let i = 0; i < 8; i++) { trechos.push(TT(60, 'T1', { nome: 'Forte {i}/{n}', nv: { i: i + 1, n: 8 } })); trechos.push(TT(60, 'TR', { nome: 'Trote' })); }
-    const feito = 8 * (60 / 300 + 60 / 450); const des = fecha(feito); nome = 'Fartlek';
-    meio = t('{q} km: {a} km aquec + 8×(1\' forte + 1\' trote) + leve até fechar {q} km', { q: dec(kmTxt(Q)), a: dec(kmTxt(aq)) }); void des;
+    for (let i = 0; i < 8; i++) { trechos.push(TT(60, 'T', { nome: 'Forte {i}/{n}', nv: { i: i + 1, n: 8 } })); trechos.push(TROTE(60)); }
+    fecha(8 * (60 / 300 + 60 / 450)); nome = 'Fartlek';
+    meio = t('{q} km: {a} km aquec L + 8×(1\' forte + 1\' trote) + leve até fechar {q} km', { q: dec(kmTxt(Q)), a: dec(kmTxt(aq)) });
+  } else if (tipo === 'subida') {
+    trechos.length = 0; trechos.push(T(aq, 'L', { nome: 'Aquecimento' }));
+    for (let i = 0; i < 8; i++) { trechos.push(TT(60, 'SUB', { nome: 'Subida {i}/{n}', nv: { i: i + 1, n: 8 }, dica: 'Subida forte, passada curta e braço ativo. Desce trotando.' })); trechos.push(TROTE(90)); }
+    fecha(8 * (60 / 330 + 90 / 450)); nome = 'Subida';
+    meio = t('{q} km: {a} km aquec L + 8×1\' subida forte (desce trotando) + leve até fechar {q} km', { q: dec(kmTxt(Q)), a: dec(kmTxt(aq)) });
   } else if (tipo === 'teste') {
-    const d = cfg.meta === '5k' ? 3 : 5; trechos.length = 0; trechos.push(T(2, 'L', { nome: 'Aquecimento' }), T(d, 'T1', { nome: 'Teste de {k} km', nv: { k: d }, dica: 'O máximo que você consegue manter até o fim. Marca o tempo.' }), T(1, 'L', { nome: 'Solto' })); nome = 'Teste de {k} km';
-    meio = t('{q} km: 2 km aquec + teste de {d} km no seu máximo + 1 km solto', { q: d + 3, d });
+    const d = cfg.meta === '5k' ? 3 : 5; trechos.length = 0; trechos.push(T(2, 'L', { nome: 'Aquecimento' }), T(d, 'T', { nome: 'Teste de {k} km', nv: { k: d }, dica: 'O máximo que você consegue manter até o fim. Marca o tempo.' }), T(1, 'L', { nome: 'Solto' })); nome = 'Teste de {k} km';
+    meio = t('{q} km: 2 km aquec L + teste de {d} km no seu máximo + 1 km solto', { q: d + 3, d });
     return { tipo: 'teste', nome, nv: { k: d }, desc: meio, km: d + 3, blocos: blocosDe(trechos, cfg), testeKm: d };
   }
   return { tipo: 'qualidade', nome, desc: meio, km: Q, blocos: blocosDe(trechos, cfg) };
 }
-// Treino do meio da semana (3+ dias): rodagem com um trecho de ritmo
-function ritmo2(f, M, cfg, w) {
-  const tr = []; let desc, nome = 'Rodagem';
-  if (f === 'base' || f === 'leve') {
-    if (f === 'base' && w % 2 === 1 && M >= 6) { tr.push(T(M - 1, 'L'), T(1, 'RP', { nome: 'Ritmo de prova' })); desc = t('{m} km: {a} leve + 1 em ritmo de prova', { m: M, a: M - 1 }); nome = 'Rodagem + ritmo'; }
-    else { tr.push(T(M, 'L', { nome: 'Rodagem leve' })); desc = t('{m} km leve', { m: M }); nome = 'Rodagem leve'; }
-  } else if (f === 'construcao') {
-    const lm = Math.min(4, Math.max(2, M - 5)); tr.push(T(2, 'L'), T(lm, 'LM', { nome: 'Limiar' }), T(M - 2 - lm, 'L')); desc = t('{m} km: 2 leve + {b} limiar + {c} leve', { m: M, b: lm, c: M - 2 - lm }); nome = 'Rodagem + limiar';
-  } else if (f === 'polimento' || f === 'prova') {
-    const l = Math.max(2, M - 2); tr.push(T(l, 'L'), T(1, 'RP', { nome: 'Ritmo de prova' }), T(1, 'L')); desc = t('{m} km: {a} leve + 1 em ritmo de prova + 1 leve', { m: l + 2, a: l }); nome = 'Rodagem + ritmo';
-    return { tipo: 'ritmo', nome, desc, km: l + 2, blocos: blocosDe(tr, cfg) };
-  } else {
-    const rp = Math.min(6, Math.max(3, M - 3)); tr.push(T(2, 'L'), T(rp, 'RP', { nome: 'Ritmo de prova' }), T(M - 2 - rp, 'L')); desc = t('{m} km: 2 leve + {b} ritmo de prova + {c} leve', { m: M, b: rp, c: M - 2 - rp }); nome = 'Rodagem + ritmo de prova';
-  }
+// Leve com repetições curtas (RE) no fim: a "qualidade" da base
+function leveRE(E, cfg) {
+  const n = 6, tr = [T(E, 'L', { nome: 'Rodagem leve' })];
+  for (let i = 0; i < n; i++) { tr.push(T(0.2, 'RE', { nome: 'Repetição {i}/{n}', nv: { i: i + 1, n } })); if (i < n - 1) tr.push(DESC(60, '')); }
+  return { tipo: 'qualidade', nome: 'Leve + repetições', desc: t('{m} km: {e} km L + 6×200 m RE (descanso 1\' caminhando)', { m: dec(kmTxt(E + 1.2)), e: dec(kmTxt(E)) }), km: r1(E + 1.2), blocos: blocosDe(tr, cfg) };
+}
+// Rodagem do meio da semana (só intermediária): leve com um bloco moderado
+function ritmo2(f, M, cfg) {
+  const tr = []; let desc, nome;
+  if (f === 'construcao') { const li = Math.min(3, Math.max(2, M - 5)); tr.push(T(2, 'L'), T(li, 'LI', { nome: 'Limiar' }), T(M - 2 - li, 'L')); desc = t('{m} km: 2 L + {b} LI + {c} L', { m: M, b: li, c: M - 2 - li }); nome = 'Rodagem + limiar'; }
+  else { const rp = Math.min(cfg.meta === '21k' ? 5 : 3, Math.max(2, M - 4)); tr.push(T(2, 'L'), T(rp, 'RP', { nome: 'Ritmo de prova' }), T(M - 2 - rp, 'L')); desc = t('{m} km: 2 L + {b} RP + {c} L', { m: M, b: rp, c: M - 2 - rp }); nome = 'Rodagem + ritmo de prova'; }
   return { tipo: 'ritmo', nome, desc, km: M, blocos: blocosDe(tr, cfg) };
 }
-function leve2(E, cfg, acel = false) {
-  const tr = [T(E, 'L', { nome: 'Rodagem leve' })];
-  if (acel) { for (let i = 0; i < 6; i++) { tr.push(TT(15, 'TC', { nome: `Aceleração ${i + 1}/6`, dica: 'Acelera solto uns 80 m, sem travar.' }), TT(45, 'TR', { nome: 'Trote' })); } }
-  return { tipo: 'leve', nome: acel ? 'Leve + acelerações' : 'Rodagem leve', desc: acel ? t('{m} km leve + 6 acelerações de 80 m', { m: E }) : t('{m} km leve', { m: E }), km: E, blocos: blocosDe(tr, cfg) };
+function leve2(E, cfg, sig = 'L') {
+  return { tipo: sig === 'RG' ? 'regenerativo' : 'leve', nome: sig === 'RG' ? 'Regenerativo' : 'Rodagem leve', desc: t(sig === 'RG' ? '{m} km RG (bem solto)' : '{m} km L', { m: dec(kmTxt(E)) }), km: E, blocos: blocosDe([T(E, sig, { nome: sig === 'RG' ? 'Regenerativo' : 'Rodagem leve' })], cfg) };
 }
-function longao2(f, L, cfg, w, n) {
+const NUTRI = 'Ensaio de nutrição: 30 a 60 g de carboidrato por hora (1 gel a cada 30–40 min), sempre com água, no horário da prova. Se for usar cafeína na prova, testa hoje.';
+function longao2(f, L, cfg, w, ensaio) {
   const meta = cfg.meta, tr = []; let desc, nome = 'Longão', nota = '';
-  if (f === 'pico' && meta !== '5k') {
-    const rp = meta === '21k' ? Math.min(12, L - 6) : Math.min(6, L - 4), ini = meta === '21k' ? 4 : 2, fim = r1(L - ini - rp);
-    tr.push(T(ini, 'LG'), T(rp, 'RP', { nome: 'Ritmo de prova' }), T(fim, 'L', { nome: 'Solto' })); nome = 'Simulado';
-    desc = t('Simulado de {l} km: {a} leve + {b} no ritmo de prova + {c} solto', { l: L, a: ini, b: rp, c: dec(kmTxt(fim)) });
+  if (f === 'pico') {
+    // Simulado: 21k 16–18 km com os últimos 5–8 em RP; 10k 6–8 km em RP; 5k 3 km em RP
+    const rp = meta === '21k' ? Math.max(5, Math.min(8, Math.round(L * 0.4))) : meta === '10k' ? Math.max(5, Math.min(8, L - 3)) : 3;
+    const ini = r1(L - rp); tr.push(T(ini, 'LG'), T(rp, 'RP', { nome: 'Ritmo de prova' })); nome = 'Simulado';
+    desc = t('Simulado de {l} km: {a} km LG + os últimos {b} km em RP', { l: dec(kmTxt(L)), a: dec(kmTxt(ini)), b: rp });
     nota = t('Ensaio geral: mesmo horário, tênis, roupa e o que você vai comer e tomar na prova.');
-  } else if (f === 'especifico' && meta !== '5k' && w % 2 === 0) {
-    const rp = meta === '21k' ? Math.min(5, Math.max(3, Math.round(L / 4))) : Math.min(3, Math.max(2, Math.round(L / 5)));
-    tr.push(T(L - rp, 'LG'), T(rp, 'RP', { nome: 'Final no ritmo de prova' })); nome = 'Longão com final forte';
-    desc = t('{l} km, últimos {b} em ritmo de prova', { l: L, b: rp });
-  } else { tr.push(T(L, f === 'leve' || f === 'polimento' ? 'L' : 'LG', { nome: 'Longão' })); desc = t('{l} km longão', { l: L }); }
-  if (meta === '21k' && L >= 15 && !nota) nota = t('Ensaio de nutrição: gel aos 40 min (sempre com água). Leva água se passar de 1 hora.');
-  else if (!nota && L >= 14) nota = t('Leva água e toma em goles a cada 15–20 min.');
-  return { tipo: 'longao', nome, desc, nota, km: L, blocos: blocosDe(tr, cfg) };
+  } else if (f === 'especifico' && w % 2 === 0) {
+    const rp = meta === '21k' ? Math.min(6, Math.max(3, Math.round(L / 3.5))) : Math.min(4, Math.max(2, Math.round(L / 4)));
+    tr.push(T(L - rp, 'LG'), T(rp, 'RP', { nome: 'Final no ritmo de prova' })); nome = 'Longão com bloco em RP';
+    desc = t('{l} km: {a} km LG + {b} km em RP no final', { l: dec(kmTxt(L)), a: dec(kmTxt(L - rp)), b: rp });
+  } else { tr.push(T(L, f === 'leve' || f === 'polimento' ? 'L' : 'LG', { nome: 'Longão' })); desc = t('{l} km LG', { l: dec(kmTxt(L)) }); }
+  if (ensaio) nota = (nota ? nota + ' ' : '') + t(NUTRI);
+  else if (!nota && minDe(L, 'LG', cfg) > 60) nota = t('Leva água e toma em goles a cada 15–20 min.');
+  return { tipo: 'longao', nome, desc, nota, km: L, rpBloco: f === 'pico' || (f === 'especifico' && w % 2 === 0), blocos: blocosDe(tr, cfg) };
 }
 const corridaProva = cfg => {
-  const M = METAS[cfg.meta], rp = ritmoProva(cfg);
-  return { tipo: 'prova', nome: 'Prova: {k}', nv: { k: M.nome }, desc: t('PROVA {k}', { k: M.nome }), km: r1(M.km), nota: t('Começa os primeiros 2 a 3 km uns 10 s/km mais devagar que o ritmo de prova. Depois segura o ritmo. Se sobrar, acelera no fim.'),
-    blocos: blocosDe([T(1, 'L', { nome: 'Aquecimento leve', dica: 'Trote leve e 3 acelerações curtas. Nada de cansar antes da largada.' }), T(M.km, 'RP', { nome: 'Prova: {k}', nv: { k: M.nome } })], cfg), ...(rp ? {} : {}) };
+  const M = METAS[cfg.meta];
+  return { tipo: 'prova', nome: 'Prova: {k}', nv: { k: M.nome }, desc: t('PROVA {k}', { k: M.nome }), km: r1(M.km), nota: t('Começa os primeiros km uns 5 a 10 s/km mais devagar que o RP. Depois segura o ritmo e ajusta subida e descida pela FC. Se sobrar, acelera no fim.'),
+    blocos: blocosDe([T(1, 'L', { nome: 'Aquecimento leve', dica: 'Trote leve e 3 acelerações curtas. Nada de cansar antes da largada.' }), T(M.km, 'RP', { nome: 'Prova: {k}', nv: { k: M.nome } })], cfg) };
 };
-// Ordem dos treinos na semana: longão no dia escolhido; qualidade o mais longe possível dele; ritmo longe dos dois
-function papeis(dias, longao) {
+const dist7 = (a, b) => Math.min(Math.abs(a - b), 7 - Math.abs(a - b));
+// Papel de cada dia: longão no dia dela; qualidade o mais longe dele; rodagem com bloco (só intermediária, 3+ dias) sem encostar
+// em dia forte; o dia seguinte ao longão vira regenerativo. Nunca dois fortes seguidos.
+function papeis(dias, longao, nivel) {
   const ds = [...new Set(dias)].sort((a, b) => a - b), L = ds.includes(longao) ? longao : ds[ds.length - 1], outros = ds.filter(d => d !== L);
-  const dist = (a, b) => Math.min(Math.abs(a - b), 7 - Math.abs(a - b));
   const p = {}; p[L] = 'longao'; if (!outros.length) return p;
-  // qualidade: maior distância do longão (e não no dia seguinte a ele)
-  const q = [...outros].sort((a, b) => dist(b, L) - dist(a, L) || a - b)[0]; p[q] = 'qualidade';
-  const resto = outros.filter(d => d !== q);
-  if (resto.length && ds.length >= 3) { const m = [...resto].sort((a, b) => Math.min(dist(b, L), dist(b, q)) - Math.min(dist(a, L), dist(a, q)) || b - a)[0]; p[m] = ds.length >= 4 ? 'ritmo' : 'ritmo'; }
-  resto.forEach(d => { if (!p[d]) p[d] = 'leve'; });
+  const q = [...outros].sort((a, b) => dist7(b, L) - dist7(a, L) || a - b)[0]; p[q] = 'qualidade';
+  outros.filter(d => d !== q).forEach(d => { p[d] = (d + 6) % 7 === L ? 'regen' : 'leve'; });
+  if (nivel !== 'iniciante' && ds.length >= 4) {
+    const cand = outros.filter(d => p[d] === 'leve' && dist7(d, L) >= 2 && dist7(d, q) >= 2).sort((a, b) => Math.min(dist7(b, L), dist7(b, q)) - Math.min(dist7(a, L), dist7(a, q)))[0];
+    if (cand != null) p[cand] = 'ritmo';
+  }
   return p;
 }
-// Rodízio da qualidade (ondulatório): muda o estímulo toda semana dentro da fase
+// Rodízio da qualidade: muda o estímulo toda semana dentro da fase (tiro, limiar, RP, fartlek, subida)
 const RODIZIO = {
-  base: { '5k': ['tc400', 'fartlek', 'tc800'], '10k': ['tc400', 'tc800', 'fartlek'], '21k': ['tc400', 'tc800', 'fartlek'] },
-  construcao: { '5k': ['t1k', 'tc800', 'lm15', 'tc400'], '10k': ['tc800', 'lm15', 't1k', 'lm2'], '21k': ['tc800', 'lm15', 't1k', 'lm2'] },
-  especifico: { '5k': ['t1k', 'tc400', 'lmcont', 'tc800'], '10k': ['t1k', 'lm2', 'tc400', 'lmcont'], '21k': ['t1k', 'lm2', 'tc400', 'lmcont'] },
-  pico: { '5k': ['t1k'], '10k': ['lm2'], '21k': ['lmcont'] }
+  construcao: { '5k': ['tiro', 'subida', 'limiar', 'fartlek'], '10k': ['limiar', 'tiro', 'subida', 'fartlek'], '21k': ['limiar', 'subida', 'tiro', 'fartlek'] },
+  especifico: { '5k': ['tiro', 'rp', 'tiro12', 'limiar'], '10k': ['tiro', 'rp', 'limiarcont', 'tiro12'], '21k': ['limiarcont', 'rp', 'tiro12', 'limiar'] }
 };
 export function gerarPlano2(cfg) {
-  const meta = METAS[cfg.meta] ? cfg.meta : '21k', V = VOL[meta], n = Math.max(6, Math.min(20, cfg.semanas || PADRAO2[meta]));
-  const ini = Math.max(V.ini * 0.7, Math.min(V.pico[1] * 0.8, cfg.kmAtual || V.ini)), pico = Math.max(V.pico[0], Math.min(V.pico[1], ini * 1.5));
-  const lgMax = meta === '21k' ? (pico >= 40 ? 20 : V.lg[1]) : V.lg[1], lgIni = Math.max(V.lg[0], Math.round(ini * 0.38));
-  const dias = (cfg.diasSem?.length ? cfg.diasSem : [1, 3, 6]).slice(0, 5), pap = papeis(dias, cfg.longao ?? dias[dias.length - 1]);
-  const ordem = Object.keys(pap).map(Number).sort((a, b) => a - b), build = Math.max(1, n - 3);
-  const testeW = n >= 8 ? [...Array(n).keys()].filter(w => fase2(w, n, meta) === 'leve').sort((a, b) => Math.abs(a - n * 0.55) - Math.abs(b - n * 0.55))[0] : null;
+  const meta = METAS[cfg.meta] ? cfg.meta : '21k', V = VOL[meta], n = Math.max(6, Math.min(20, cfg.semanas || PADRAO2[meta])), nivel = nivelDe(cfg);
+  const dias = (cfg.diasSem?.length ? cfg.diasSem : [1, 3, 6]).slice(0, 5), pap = papeis(dias, cfg.longao ?? dias[dias.length - 1], nivel);
+  const ordem = Object.keys(pap).map(Number).sort((a, b) => a - b), nCorr = ordem.length;
+  const ini = Math.max(V.ini * 0.7, Math.min(V.pico[1] * 0.85, cfg.kmAtual || V.ini));
+  const passo = cfg.lesaoRecente ? 0.06 : 0.10;                       // ~10% por semana (Nielsen 2014: nunca saltos > 20–30%)
+  const capDia = cfg.kmDiaMax || 99, capLg = Math.min(meta === '21k' ? 18 : V.lg[1], cfg.lgMax || 99);
+  const lg0 = Math.max(V.lg[0], Math.min(Math.round(ini * 0.35), cfg.maiorRecente ? cfg.maiorRecente + 1 : 99));
+  const testeW = n >= 8 ? [...Array(n).keys()].filter(w => fase2(w, n, meta) === 'leve').sort((a, b) => Math.abs(a - n * 0.5) - Math.abs(b - n * 0.5))[0] ?? null : null;
   const inicio = segundaDe(cfg.inicio ? new Date(cfg.inicio + 'T12:00:00') : new Date());
-  const provaDia = cfg.prova ? (new Date(cfg.prova + 'T12:00:00').getDay() + 6) % 7 : pap.longao ? null : null;
-  const semanas = []; let volAnt = ini, lgAnt = lgIni;
+  const provaDia = cfg.prova ? (new Date(cfg.prova + 'T12:00:00').getDay() + 6) % 7 : null;
+  const longaoMin = L => minDe(L, 'LG', cfg);
+  const semanas = []; let volAnt = ini, lgAnt = 0, volPico = ini, ensaios = 0;
+  // ensaios de nutrição: nos 2–3 longões acima de 75 min mais perto da prova (antes do polimento)
+  const pre = [];
   for (let w = 0; w < n; w++) {
-    const f = fase2(w, n, meta), k = Math.min(1, w / build);
-    let vol = ini + (pico - ini) * k, lg = lgIni + (lgMax - lgIni) * k;
-    if (f === 'leve') { vol = volAnt * 0.8; lg = lgAnt * 0.8; }
-    if (f === 'polimento') { vol = pico * 0.72; lg = lgMax * 0.6; }
-    if (f === 'prova') { vol = pico * 0.45; }
-    vol = Math.round(vol); lg = Math.round(lg);
-    if (f !== 'leve' && f !== 'polimento' && f !== 'prova') { volAnt = vol; lgAnt = lg; }
-    const Q = Math.max(5, Math.min(10, Math.round(vol * 0.24))), nRitmo = ordem.filter(d => pap[d] === 'ritmo').length, nLeve = ordem.filter(d => pap[d] === 'leve').length;
-    const M = nRitmo ? Math.max(5, Math.min(10, Math.round(vol * 0.22))) : 0, E = nLeve ? Math.max(4, Math.min(10, Math.round((vol - lg - Q - M) / nLeve))) : 0;
-    const segunda = new Date(inicio.getTime() + w * 7 * 86400000), dataDe = d => { const x = new Date(segunda.getTime() + d * 86400000); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`; };
-    const qi = Math.max(0, w - (f === 'base' ? 0 : f === 'construcao' ? Math.round(n * 0.35) : Math.round(n * 0.65)));
+    const f = fase2(w, n, meta);
+    let vol;
+    if (f === 'leve') vol = volAnt * 0.75;                              // alívio: −20 a −30%
+    else if (f === 'polimento') vol = volPico * (meta === '21k' ? 0.6 : 0.65); // polimento: corta 40–60%
+    else if (f === 'prova') vol = volPico * 0.45;
+    else { vol = w === 0 ? ini : Math.min(volAnt * (1 + passo), V.pico[1]); volAnt = vol; volPico = Math.max(volPico, vol); }
+    let lg;
+    if (f === 'leve') lg = lgAnt * 0.8;
+    else if (f === 'polimento') lg = lgAnt * 0.6;
+    else if (f === 'pico') lg = Math.min(capLg, Math.max(lgAnt, meta === '21k' ? 16 : meta === '10k' ? 10 : 7), vol * 0.4);
+    else { lg = Math.min(capLg, w === 0 ? lg0 : lgAnt + 1.5, vol * (nCorr <= 3 ? 0.38 : 0.33)); lgAnt = Math.max(lgAnt, lg); }
+    pre.push({ w, f, vol: Math.round(vol), lg: Math.round(lg) });
+  }
+  pre.filter(x => !['leve', 'polimento', 'prova'].includes(x.f) && longaoMin(x.lg) > 75).slice(-3).forEach(x => { x.ensaio = true; ensaios++; });
+  for (const x of pre) {
+    const { w, f, vol, lg } = x;
+    const nRitmo = ordem.filter(d => pap[d] === 'ritmo').length, outrosD = ordem.filter(d => ['leve', 'regen'].includes(pap[d]));
+    const rpLongao = f === 'pico' || (f === 'especifico' && w % 2 === 0);
+    const Q = Math.max(5, Math.min(capDia, 10, Math.round(vol * 0.25))), M = nRitmo && !rpLongao ? Math.max(5, Math.min(capDia, 9, Math.round(vol * 0.2))) : 0;
+    const resto = Math.max(0, vol - lg - Q - M), E = outrosD.length ? Math.max(3, Math.min(capDia, 10, arr5(resto / outrosD.length))) : 0;
+    const segunda = new Date(inicio.getTime() + w * 7 * 86400000), dataDe = d => { const z = new Date(segunda.getTime() + d * 86400000); return `${z.getFullYear()}-${String(z.getMonth() + 1).padStart(2, '0')}-${String(z.getDate()).padStart(2, '0')}`; };
+    const qi = Math.max(0, w - (f === 'construcao' ? Math.round(n * 0.3) : Math.round(n * 0.6)));
     let sess = [];
     if (f === 'prova') {
+      // semana da prova: mantém a frequência, tudo curto; véspera sem treino forte
       const dProva = provaDia ?? ordem[ordem.length - 1], antes = ordem.filter(d => d < dProva);
-      const qd = antes[0], md = antes.length >= 2 ? antes[antes.length - 1] : null;
-      if (qd != null) sess.push({ dia: qd, ...qualidade2('rp', Math.max(5, Math.round(pico * 0.15)), cfg, w) });
-      if (md != null && md !== qd) sess.push({ dia: md, ...ritmo2('prova', 5, cfg, w) });
+      antes.forEach((d, j) => sess.push({ dia: d, ...(j === 0 && dProva - d >= 3 ? qualidade2('rp', Math.max(5, Math.round(volPico * 0.13)), cfg, vol) : leve2(dProva - d === 1 ? 3 : Math.max(3, Math.min(5, Math.round(volPico * 0.1))), cfg)) }));
       sess.push({ dia: dProva, ...corridaProva(cfg) });
     } else {
       for (const d of ordem) {
         const pp = pap[d]; let s;
-        if (pp === 'longao') s = longao2(f, lg, cfg, w, n);
-        else if (pp === 'qualidade') s = w === testeW ? qualidade2('teste', Q, cfg, w) : f === 'leve' ? (w % 8 === 3 ? { ...ritmo2('base', Q, cfg, 1), nome: 'Progressivo', desc: t('{m} km progressivo: {a} leve + 2 em ritmo de prova', { m: Q, a: Q - 2 }) } : leve2(Q, cfg, true)) : f === 'polimento' ? qualidade2('rp', Q, cfg, w) : qualidade2(RODIZIO[f][meta][qi % RODIZIO[f][meta].length], Q, cfg, w);
-        else if (pp === 'ritmo') s = ritmo2(f, M, cfg, w);
-        else s = leve2(E, cfg);
+        if (pp === 'longao') s = longao2(f, lg, cfg, w, x.ensaio);
+        else if (pp === 'qualidade') s = w === testeW ? qualidade2('teste', Q, cfg, vol)
+          : f === 'base' || f === 'leve' || (nivel === 'iniciante' && rpLongao) ? leveRE(Math.max(3, Q - 1), cfg) // iniciante: 1 treino forte por semana (o longão com RP já é)
+          : f === 'polimento' ? qualidade2('rp', Q, cfg, vol)
+          : f === 'pico' ? qualidade2(meta === '21k' ? 'limiar' : 'tiro', Q, cfg, vol)
+          : qualidade2(RODIZIO[f][meta][qi % RODIZIO[f][meta].length], Q, cfg, vol);
+        else if (pp === 'ritmo') s = M ? ritmo2(f === 'base' || f === 'leve' ? 'especifico' : f, M, cfg) : leve2(E, cfg);
+        else s = leve2(pp === 'regen' ? Math.max(3, Math.min(E, 5)) : E, cfg, pp === 'regen' ? 'RG' : 'L');
+        if (pp === 'ritmo' && (f === 'base' || f === 'leve')) s = leve2(E, cfg);
         sess.push({ dia: d, ...s });
       }
     }
-    sess = sess.map((s, j) => ({ ...s, id: `r${w}-${s.dia}`, sem: w, ordem: j, data: dataDe(s.dia), min: Math.round(s.blocos.reduce((a, b) => a + b.seg, 0) / 60) }));
+    sess = sess.map((s, j) => ({ ...s, id: `r${w}-${s.dia}`, sem: w, ordem: j, data: dataDe(s.dia), min: Math.round(s.blocos.reduce((a, b) => a + (b.sig === 'CAM' ? b.seg : b.seg), 0) / 60) }));
     semanas.push({ n: w, fase: f, alivio: f === 'leve', teste: w === testeW, inicio: dataDe(0), fim: dataDe(6), km: r1(sess.reduce((a, s) => a + (s.km || 0), 0)), sessoes: sess });
   }
-  const total = Math.round(semanas.reduce((a, s) => a + s.km, 0)), maxLg = Math.max(...semanas.flatMap(s => s.sessoes.filter(x => x.tipo === 'longao').map(x => x.km)));
-  return { v: 2, meta, km: METAS[meta].km, n, dias: ordem.length, pap, vdot: cfg.vdot || null, semanas, total, maxLg, testeW, kmIni: Math.round(ini), kmPico: Math.round(pico) };
+  const total = Math.round(semanas.reduce((a, s) => a + s.km, 0)), maxLg = Math.max(...semanas.flatMap(s => s.sessoes.filter(z => z.tipo === 'longao').map(z => z.km)));
+  return { v: 2, meta, km: METAS[meta].km, n, dias: ordem.length, nivel, pap, vdot: cfg.vdot || null, semanas, total, maxLg, testeW, ensaios, kmIni: semanas[0].km, kmPico: Math.max(...semanas.map(s => s.km)) };
 }

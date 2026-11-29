@@ -671,3 +671,7 @@ body:has(#rest-layer .ov:not(.mini)) .toast.topo{top:auto;bottom:calc(16px + env
 .pl-sem-cab{margin:0 0 2px;font-size:.88rem}
 .pl-sem p.small{margin:0;line-height:1.35}
 .pl-dias button{min-width:52px}
+/* Planilha de corrida: triagem de saúde (29/11) */
+.pl-saude{display:flex;flex-direction:column;gap:6px}
+.pl-saude .chk{text-align:left;background:var(--card);border:1px solid var(--line,#333);border-radius:12px;padding:10px 12px;color:var(--fg);font:inherit;font-size:0.875rem}
+.pl-saude .chk.on{border-color:var(--accent);color:var(--accent-t)}

@@ -100,7 +100,9 @@ Deno.serve(async (req) => {
     if (p.status === 'aguardando' && !p.avisado_igor_em) {
       await db.from('planos_corrida').update({ avisado_igor_em: new Date().toISOString() }).eq('id', p.id);
       const { data: igor } = await db.from('profiles').select('id').eq('role', 'admin');
-      let n = 0; for (const a of igor || []) n += await manda(a.id, { title: `🏃 Planilha de corrida da ${nome}`, body: `Organizei a planilha dela${p.resumo ? ' (' + p.resumo + ')' : ''}. Posso subir? Toca pra conferir.`, url: './#admin', tag: 'corrida-' + p.id });
+      let n = 0; for (const a of igor || []) n += await manda(a.id, /^🚨/.test(p.resumo || '')
+        ? { title: `🚨 URGENTE: ${nome} marcou um alerta de saúde`, body: `Não montei a planilha dela. Fala com ela antes: ${String(p.resumo).replace(/^🚨 URGENTE · /, '')}`, url: './#admin', tag: 'corrida-' + p.id }
+        : { title: `🏃 Planilha de corrida da ${nome}`, body: `Organizei a planilha dela${p.resumo ? ' (' + p.resumo + ')' : ''}. Posso subir? Toca pra conferir.`, url: './#admin', tag: 'corrida-' + p.id });
       return n;
     }
     if ((p.status === 'aprovado' || p.status === 'refazer') && !p.avisada_aluna_em) {

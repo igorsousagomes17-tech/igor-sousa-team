@@ -104,7 +104,7 @@ export async function comunidade() {
 // Planilha de corrida no demo: aprova na hora, a não ser que o teste ligue "demo:corridaRevisar" (aí espera o "Igor" do demo)
 const pedC = () => LS.get('corridaPed', []);
 export const corridaPedidos = {
-  async pedir(cfg, resumo) { const l = pedC().map(x => x.status === 'aguardando' ? { ...x, status: 'cancelado' } : x); const r = { id: 'pc' + Date.now(), aluna_id: state.perfil?.id, cfg, resumo, status: LS.get('corridaRevisar') ? 'aguardando' : 'aprovado', criado_em: iso(new Date()), profiles: { nome: state.perfil?.nome || 'Aluna' } }; LS.set('corridaPed', [...l, r]); return { id: r.id, status: r.status }; },
+  async pedir(cfg, resumo) { const l = pedC().map(x => x.status === 'aguardando' ? { ...x, status: 'cancelado' } : x); const r = { id: 'pc' + Date.now(), aluna_id: state.perfil?.id, cfg, resumo, status: LS.get('corridaRevisar') || cfg.alerta ? 'aguardando' : 'aprovado', criado_em: iso(new Date()), profiles: { nome: state.perfil?.nome || 'Aluna' } }; LS.set('corridaPed', [...l, r]); return { id: r.id, status: r.status }; },
   async meu(id) { return pedC().find(x => x.id === id) || null; },
   async cancelar(id) { LS.set('corridaPed', pedC().map(x => x.id === id && x.status === 'aguardando' ? { ...x, status: 'cancelado' } : x)); },
   async pendentes() { return pedC().filter(x => x.status === 'aguardando'); },
