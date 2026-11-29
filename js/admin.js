@@ -102,6 +102,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     </section>` : ''}
     <section class="bloco"><h3>Suas alunas</h3>
       <div class="grid2"><button class="tile cheio" id="nova">${svg('add')}<b>Cadastrar aluna</b></button><button class="tile cheio" id="lote">${svg('lote')}<b>Cadastro em lote</b></button></div>
+      <button class="btn ghost mt" id="linkCad" style="width:100%">🔗 Link pra aluna se cadastrar</button>
       <button class="bigcard" id="ir-alunas">${svg('alunas')}<span><b>Alunas</b><span class="row wrap" style="gap:6px;margin-top:6px"><span class="pill good">Ativas: ${ativas.length}</span><span class="pill warn">Pausadas: ${alunas.length - ativas.length}</span></span></span>${svg('seta')}</button>
       <button class="linhacard" id="ir-atencao"><span>${svg('alerta')}<b>Precisam de atenção</b></span><span class="muted">${atencao.length ? pl(atencao.length, 'aluna', 'alunas') : 'ninguém 🔥'} ${svg('seta')}</span></button>
       <div class="linhacard est"><span><b>Treinaram hoje</b></span><span class="muted">${treinaramHoje} de ${ativas.length} · ${Math.round(treinaramHoje / Math.max(1, ativas.length) * 100)}%</span></div>
@@ -198,7 +199,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     $$('[data-visto]').forEach(b => b.onclick = async () => { try { await db.admin.marcarVisto(b.dataset.visto, b.dataset.v === '1'); const v = venc.find(x => x.id === b.dataset.visto); if (v) v.visto_em = b.dataset.v === '1' ? new Date().toISOString() : null; recalcUpd(); desenhar(); } catch (e) { toast(e.message, true); } });
     on('#ir-alunas', () => { filtroA = 'todas'; abrir('alunas'); }); on('#ir-atencao', () => abrir('atencao'));
     on('#t-treino', () => { filtroA = 'todas'; abrir('alunas', 'treino'); }); on('#t-ficha', () => { filtroA = 'todas'; abrir('alunas', 'ficha'); }); on('#t-postural', () => { filtroA = 'todas'; abrir('alunas', 'postural'); });
-    on('#nova', () => formAluna(null, go)); on('#lote', () => formLote(go)); on('#recado', recado);
+    on('#linkCad', linkCadastro); on('#nova', () => formAluna(null, go)); on('#lote', () => formLote(go)); on('#recado', recado);
     const bu = $('#busca'); if (bu) bu.oninput = () => { const q = bu.value.toLowerCase().trim(); $$('#lista .aluna').forEach(r => r.hidden = !r.dataset.nome.includes(q)); };
     $$('[data-aluna]').forEach(b => b.onclick = () => fichaAluna(alunas.find(x => x.id === b.dataset.aluna)));
     $$('[data-ficha]').forEach(b => b.onclick = () => fichaAnamnese(fichas.get(b.dataset.ficha), desenhar));
@@ -305,6 +306,23 @@ async function criarAlunas(rows) {
   const { data: { session } } = await db.sb.auth.getSession();
   const r = await fetch(`${C.SUPABASE_URL}/functions/v1/criar-aluna`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.access_token}`, apikey: C.SUPABASE_ANON_KEY }, body: JSON.stringify({ alunas: rows }) });
   const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Falha ao cadastrar'); return j;
+}
+// Link do convite (migração 026): a aluna cria a própria conta, faz a ficha e espera o Igor liberar em "Cadastros novos"
+const LINK_CADASTRO = 'https://igorsousagomes17-tech.github.io/igor-sousa-team/#convite';
+const TXT_CADASTRO = `Oi! Segue o link pra você fazer seu cadastro no app do Igor Sousa Team 💪\n\n${LINK_CADASTRO}\n\nLeva 1 minutinho: cria seu login, responde a ficha rápida e eu libero seu treino.`;
+function linkCadastro() {
+  overlay(`<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:10px"><h2>Link de cadastro</h2>
+    <p class="muted small">A aluna abre o link, cria o login dela e responde a ficha. Ela aparece em "Cadastros novos pelo convite" e só entra quando você liberar.</p>
+    <input class="input" id="lcUrl" value="${LINK_CADASTRO}" readonly onclick="this.select()">
+    <textarea class="input" id="lcTxt" rows="5">${esc(TXT_CADASTRO)}</textarea>
+    <button class="btn" id="lcWa">Mandar no WhatsApp</button>
+    <div class="row" style="gap:8px"><button class="btn ghost sm" id="lcCopia" style="flex:1">Copiar mensagem</button>${navigator.share ? '<button class="btn ghost sm" id="lcShare" style="flex:1">Compartilhar</button>' : ''}</div>
+    <button class="btn ghost sm" id="lcC">Fechar</button></div></div>`);
+  const txt = () => $('#lcTxt').value;
+  $('#lcC').onclick = closeOverlay;
+  $('#lcWa').onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(txt()), '_blank'); // abre o WhatsApp dele pra escolher a aluna: quem manda é ele
+  $('#lcCopia').onclick = async () => { try { await navigator.clipboard.writeText(txt()); toast('Mensagem copiada ✓'); } catch { $('#lcTxt').select(); toast('Seleciona e copia a mensagem.'); } };
+  const sh = $('#lcShare'); if (sh) sh.onclick = () => navigator.share({ title: 'Cadastro Igor Sousa Team', text: txt() }).catch(() => {});
 }
 function formAluna(_, go) {
   overlay(`<div class="modal" id="m" style="align-items:flex-start;overflow:auto"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:10px;margin-top:20px"><h2>Nova aluna</h2>
