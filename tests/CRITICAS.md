@@ -762,3 +762,10 @@ Base antes de mexer: fluxo-treino e regressao ok. Foco novo: carga/pirâmide e h
 - [ ] Fotos do registro com 3 dias de diferença viram Antes/Agora e dão +80 de novo (vira o mês): regra de pontos do Igor (sugestão: próximo registro só 25-30 dias depois).
 - [ ] 1ª abertura no 4G fraco: o app inteiro (corrida, spinning, Hyrox, story) baixa junto com o login. Dividir em pedaços é mudança grande; nesta rodada só o aviso de internet lenta ficou mais cedo.
 - [ ] Seguem os de antes: migrações 027 (antes de 30/11!) e 028, publicar a função `assistente`, WhatsApp, vídeos, fotos dos prêmios, link da Kiwify, aviso no celular quando o Igor responde.
+
+## 28/11 (noite) — Decisão do Igor: treino com menos de 10 min não conta ("sim")
+- [x] App: treino de musculação (2+ exercícios) com menos de 10 min não pontua, não vira story e não conta na meta, no desafio, no "🔥" nem no ranking, mesmo com todas as séries marcadas; o feedback avisa. Cardio/spinning/corrida e presencial seguem as regras de antes.
+- [x] `supabase/migracao-029-ranking-so-treino-que-conta.sql` refeita com a regra (pontos, meta, desafio e ranking). Serve com ou sem a 028 (mantém a que estiver valendo); a 028 também ganhou a regra. Testada num Postgres 16 local nos dois casos: 7/7 em 30 s = 0 pts e fora do ranking; 7/7 em 30 min = 50; 3/7 em 12 min = 20; 1 série de 6 s = fora; presencial = 50. Acrescentada no fim do schema.sql.
+- [x] Demo: no modo demo os testes antigos (que terminam o treino em segundos) desligam a regra pela pré-carga `_abre-detalhes.mjs`; `?demo&regra10` liga. Teste no `tests/rodada-2811.mjs` (bloco 11). SW v92.
+- [ ] Igor rodar a migração 029 no SQL Editor (depois da 027). Sem ela o app já mostra "não pontua", mas o banco ainda dá os +50.
+- [ ] Publicar de novo a função `assistente` (a IA ainda diz "treino completo vale +50" sem falar dos 10 min).

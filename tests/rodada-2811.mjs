@@ -107,4 +107,14 @@ const estreita = p => p.evaluate(() => document.documentElement.scrollWidth <= i
   const ch = await p.$$eval('[data-gq]', bs => bs.map(x => x.dataset.gq)).catch(() => []); if (ch.length) ok(ch[1] === 'casa', 'Vídeos: "Em casa" logo depois de "Todos" (' + ch.slice(0, 3).join(',') + ')');
   await ctx.close(); }
 
+// 11. Igor (28/11): treino "completo" em menos de 10 min não pontua, não vira story e não conta no ranking
+{ const { ctx, p } = await nova(); await p.goto('http://app.local/?demo&regra10'); await w(p, 500); await p.click('text=ENTRAR'); await p.fill('#em', 'ana@demo.com'); await p.press('#pw', 'Enter'); await w(p, 1000);
+  const pts0 = await p.evaluate(() => JSON.parse(localStorage.getItem('demo:state')).perfil.pontos);
+  await treino(p, 'B'); await terminarTudo(p); await w(p, 600);
+  ok(/menos de 10 min não pontua nem conta/.test(await txt(p)), 'treino completo em segundos: feedback avisa que não pontua nem conta');
+  await p.click('#esf button >> nth=2'); await p.click('#nota button >> nth=3'); await p.click('#env'); await w(p, 1200);
+  const c = await txt(p); ok(/treino registrado/i.test(c) && !(await p.$('#shareFoto')), 'card: "treino registrado", sem story');
+  ok(await p.evaluate(() => JSON.parse(localStorage.getItem('demo:state')).perfil.pontos) === pts0, 'pontos não mudaram');
+  await ctx.close(); }
+
 console.log('erros:', errs); await b.close(); if (errs.length) process.exit(1);
