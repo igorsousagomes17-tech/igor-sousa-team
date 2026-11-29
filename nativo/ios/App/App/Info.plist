@@ -4,7 +4,11 @@
 <dict>
   <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
-		<key>NSCameraUsageDescription</key>
+		<key>NSHealthShareUsageDescription</key>
+	<string>O app lê as corridas que você fez com o Apple Watch (distância, tempo, ritmo e batimentos) pra comparar com o seu plano de corrida.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>O app não grava nada no Saúde. Este acesso só é usado pra agendar o treino de corrida no seu Apple Watch.</string>
+	<key>NSCameraUsageDescription</key>
 	<string>Pra você tirar as fotos de evolução e do treino direto pelo app.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Pra você escolher fotos de evolução da sua galeria.</string>

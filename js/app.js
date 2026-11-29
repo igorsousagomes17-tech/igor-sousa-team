@@ -1674,7 +1674,7 @@ routes.corrida = async (modo) => {
   <div class="card"><div class="row between"><b>${t('Seus ritmos')}</b><button class="back" style="color:var(--accent)" id="cRit">${t('atualizar')}</button></div>
     ${c.vdot ? `<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${ritmos}</div>` : `<p class="muted">${t('Sem um tempo seu, os treinos vão pela sensação (dá pra conversar, frases curtas, quase sem falar). Faz o teste de 3 km da semana 4 ou coloca um tempo recente.')}</p>`}</div>
   <details class="card"><summary><b>${t('Ver plano completo')}</b></summary><div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">${plano.semanas.map(s => `<div><b class="small">${t('Semana {n}', { n: s.n + 1 })} · ${t(R.FASES[s.fase].nome)}${s.alivio ? ' · ' + t('alívio') : ''}</b><p class="muted small">${s.sessoes.map(x => `${feitos[x.id] ? '✓ ' : ''}${esc(R.nomeT(x))} (${t('{n} min', { n: x.min })})`).join(' · ')}</p></div>`).join('')}</div></details>
-  <div class="card"><b>📍 ${t('Distância e GPS')}</b><p class="muted">${t('O app guia o tempo e o ritmo de cada bloco. Pra ver a distância e o pace na hora, usa o relógio ou o Strava junto.')}</p></div>
+  ${RELOGIO() && !acabou ? htmlRelogio() : `<div class="card"><b>📍 ${t('Distância e GPS')}</b><p class="muted">${t('O app guia o tempo e o ritmo de cada bloco. Pra ver a distância e o pace na hora, usa o relógio ou o Strava junto.')}</p></div>`}
   <div class="card" style="border:1px solid var(--accent)"><b>⚠ ${t('Cuidado com a canela e o joelho')}</b><p class="muted">${t('Dor que piora correndo ou que dura mais de 2 dias: para e chama o Igor. Treino perdido não se recupera dobrando: segue o plano de onde está.')}</p></div>
   <button class="link-fim" data-go="corrida" data-arg="novo">${t('Trocar meta / refazer plano')}</button></div>`, 'home');
   $$('[data-cs]').forEach(b => b.onclick = async () => {
@@ -1682,6 +1682,7 @@ routes.corrida = async (modo) => {
     go('corridaTreino', b.dataset.cs);
   });
   $('#cRit').onclick = () => atualizaRitmo(R, c);
+  if (RELOGIO() && !acabou) ligaRelogio(R, c, plano, sem, prox);
 };
 
 // Novo tempo (teste, prova ou de outra corrida) → recalcula todos os ritmos do plano
@@ -1697,6 +1698,74 @@ async function atualizaRitmo(R, c, km = null, titulo = null) {
   if (rotaAtual === 'corrida') routes.corrida(); return true;
 }
 
+// APPLE WATCH (só no app do iPhone, plugin nativo "Relogio": WorkoutKit pra agendar a corrida, HealthKit pra ler as corridas feitas)
+// No navegador e no Android não aparece nada. Pra testar no modo demo (?demo): localStorage demo:relogioDemo = 1 (plugin de mentira).
+const RELOGIO = () => (NATIVO && window.Capacitor?.getPlatform?.() === 'ios' && window.Capacitor?.Plugins?.Relogio) || (/[?&]demo/.test(location.search) && db.LS.get('relogioDemo') && relogioFake) || null;
+const relogioFake = {
+  disponivel: async () => ({ relogio: true, saude: true }),
+  agendarCorrida: async () => ({ ok: true }),
+  lerCorridas: async () => ({ corridas: [{ id: 'f1', inicio: new Date(Date.now() - 86400000).toISOString(), fim: new Date(Date.now() - 86400000 + 1920000).toISOString(), seg: 1920, km: 4.8, kcal: 310, fc: 152, origem: 'Apple Watch' }, { id: 'f2', inicio: new Date(Date.now() - 3 * 86400000).toISOString(), fim: new Date(Date.now() - 3 * 86400000 + 2700000).toISOString(), seg: 2700, km: 6.1, kcal: 420, fc: 147, origem: 'Apple Watch' }] })
+};
+const htmlRelogio = () => {
+  const env = db.LS.get('relogioEnviados', {});
+  return `<div class="card relogio"><b>⌚ ${t('Apple Watch')}</b><p class="muted">${t('Manda o treino pro relógio: ele avisa cada troca de bloco e se você está acima ou abaixo do ritmo, com distância e GPS de verdade.')}</p>
+  <button class="btn mt" id="rwProx" style="width:100%">${t('Mandar o próximo treino pro relógio')}</button>
+  <button class="btn ghost mt" id="rwSem" style="width:100%">${t('Mandar a semana toda')}</button>
+  <p class="muted small mt" id="rwEnv">${Object.keys(env).length ? t('No relógio: abre o app Exercício e procura "Igor Sousa Team".') : ''}</p>
+  <div class="row between mt"><b>${t('Corridas do relógio')}</b><button class="back" style="color:var(--accent)" id="rwLer">${t('puxar')}</button></div>
+  <div id="rwLista"><p class="muted small">${t('Toca em puxar pra trazer as corridas que você fez com o relógio.')}</p></div></div>`;
+};
+// Treino do plano → formato do relógio (nome, segundos e faixa de ritmo de cada bloco)
+const corridaPraRelogio = (R, c, s, data) => {
+  const km = R.METAS[c.meta]?.km;
+  return { titulo: R.nomeT(s), data, blocos: s.blocos.map(b => { const r = R.ritmo(c.vdot, b.zona, km); return { nome: R.nomePt(b), seg: b.seg, zona: b.zona, ...(r ? { paceRapido: r[0], paceLento: r[1] } : {}) }; }) };
+};
+const erroRelogio = e => {
+  const cod = e?.code || '';
+  if (cod === 'NEGADO') return t('Sem permissão. No iPhone: Ajustes › Privacidade › Saúde › Igor Sousa Team, e libera.');
+  if (cod === 'VERSAO' || cod === 'SEM_SUPORTE') return t('Pra mandar treino pro relógio, o iPhone precisa estar no iOS 17 ou mais novo.');
+  return t('Não deu pra falar com o relógio agora. Tenta de novo.');
+};
+function ligaRelogio(R, c, plano, sem, prox) {
+  const RW = RELOGIO(); if (!RW || !prox) return;
+  const marca = ids => db.LS.set('relogioEnviados', { ...db.LS.get('relogioEnviados', {}), ...Object.fromEntries(ids.map(i => [i, Date.now()])) });
+  const pronto = () => { const e = $('#rwEnv'); if (e) e.textContent = t('No relógio: abre o app Exercício e procura "Igor Sousa Team".'); };
+  $('#rwProx').onclick = async () => {
+    const b = $('#rwProx'); b.disabled = true;
+    try { await RW.agendarCorrida(corridaPraRelogio(R, c, prox, diaLocal())); marca([prox.id]); pronto(); toast(t('Treino no relógio ✓')); }
+    catch (e) { toast(erroRelogio(e), true); } finally { b.disabled = false; }
+  };
+  $('#rwSem').onclick = async () => {
+    const feitos = c.feitos || {}, falta = sem.sessoes.filter(x => !feitos[x.id]); if (!falta.length) return toast(t('Essa semana já está toda feita ✓'));
+    const b = $('#rwSem'); b.disabled = true; let n = 0;
+    try {
+      // Um a cada 2 dias a partir de hoje: é só a data em que aparece no relógio, dá pra fazer em outro dia
+      for (const [k, x] of falta.entries()) { const d = new Date(); d.setDate(d.getDate() + k * 2); await RW.agendarCorrida(corridaPraRelogio(R, c, x, diaLocal(d))); n++; }
+      marca(falta.map(x => x.id)); pronto(); toast(tp(n, '{n} treino no relógio ✓', '{n} treinos no relógio ✓'));
+    } catch (e) { toast(erroRelogio(e), true); } finally { b.disabled = false; }
+  };
+  $('#rwLer').onclick = async () => {
+    const box = $('#rwLista'); box.innerHTML = `<p class="muted small">${t('Buscando no app Saúde...')}</p>`;
+    let lista = [];
+    try { const desde = new Date((c.inicio || diaLocal()) + 'T00:00:00'); desde.setDate(desde.getDate() - 7); lista = (await RW.lerCorridas({ desde: desde.toISOString() }))?.corridas || []; }
+    catch (e) { box.innerHTML = `<p class="muted small">${esc(erroRelogio(e))}</p>`; return; }
+    if (!lista.length) { box.innerHTML = `<p class="muted small">${t('Nenhuma corrida encontrada. Se acabou de correr, espera o relógio sincronizar com o iPhone e puxa de novo.')}</p>`; return; }
+    const usadas = db.LS.get('relogioUsadas', {}), km = R.METAS[c.meta]?.km;
+    const total = prox.blocos.reduce((a, b) => a + b.seg, 0);
+    box.innerHTML = lista.slice(0, 6).map(x => {
+      const pace = x.km > 0.2 ? R.fmtPace(x.seg / x.km) + ' /km' : '—';
+      return `<div class="relogio-corrida"><div style="min-width:0"><b>${fmtData(x.inicio)} · ${x.km ? dec(x.km.toFixed(2)) + ' km' : t('sem distância')}</b>
+        <p class="muted small">${R.fmtTempo(x.seg)} · ${pace}${x.fc ? ' · ' + t('{n} bpm', { n: x.fc }) : ''}${x.kcal ? ' · ' + t('{n} kcal', { n: x.kcal }) : ''}</p></div>
+        ${usadas[x.id] ? `<span class="pill">✓ ${t('contou')}</span>` : `<button class="btn sm ghost" data-rw="${esc(x.id)}">${t('Contar')}</button>`}</div>`;
+    }).join('') + `<p class="muted small mt">${t('"Contar" marca a corrida como o próximo treino do plano: {x}.', { x: R.nomeT(prox) })}</p>`;
+    $$('[data-rw]').forEach(b => b.onclick = async () => {
+      const x = lista.find(y => y.id === b.dataset.rw); if (!x) return;
+      const ok = await perguntar(t('Contar essa corrida?'), t('Ela entra como "{x}" no seu plano e no seu histórico.', { x: R.nomeT(prox) }), t('Contar'), t('Voltar')); if (!ok) return;
+      if (!registraCorrida(prox, x.seg, total, R.nomePt(prox), x.fim)) return toast(t('Corrida muito curta pra contar.'), true);
+      db.LS.set('relogioUsadas', { ...usadas, [x.id]: 1 }); toast(t('Corrida registrada ✓')); routes.corrida();
+    });
+  };
+}
 function montarCorrida(R) {
   const ant = cfgCorrida(), st = { meta: ant?.meta || '5k', dias: ant?.dias || 3, comeco: false, dist: 5 };
   const opt = (k, v, rot, on) => `<button class="${on ? 'on' : ''}" data-k="${k}" data-v="${v}">${rot}</button>`;
@@ -1734,10 +1803,10 @@ function montarCorrida(R) {
 
 // TREINO DE CORRIDA GUIADO ----------------------------------------------------------------------
 const corridaGuardada = id => { const g = db.LS.get('corridaAberta', null); return g && g.dono === S.perfil?.id && g.id === id && Date.now() - g.em < 12 * 3600000 ? g : null; };
-function registraCorrida(s, seg, total, nomePt) {
+function registraCorrida(s, seg, total, nomePt, quando = null) {
   if (seg < 60) return false;
   const completa = seg >= total * 0.9;
-  novaFila({ s: { titulo: `Corrida · ${nomePt}`, total: 1 }, sid: null, seriesOk: true, series: [], patch: { duracao_s: seg, exercicios_feitos: completa ? 1 : 0, exercicios_total: 1, finalizada_em: new Date().toISOString() } });
+  novaFila({ s: { titulo: `Corrida · ${nomePt}`, total: 1 }, sid: null, seriesOk: true, series: [], patch: { duracao_s: seg, exercicios_feitos: completa ? 1 : 0, exercicios_total: 1, finalizada_em: quando || new Date().toISOString() } });
   S.sessoes = null;
   if (completa) { const c = cfgCorrida(); if (c) salvaCorrida({ ...c, feitos: { ...(c.feitos || {}), [s.id]: true } }); }
   return true;

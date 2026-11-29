@@ -72,6 +72,14 @@ def main():
     # 3) perfil App Store
     bid = chamar('GET', f'/bundleIds?filter[identifier]={BUNDLE}')['data']
     bid = [b for b in bid if b['attributes']['identifier'] == BUNDLE][0]['id']
+    # HealthKit no App ID (Apple Watch: agendar corrida e ler corridas). Precisa estar ligado antes de gerar o perfil.
+    caps = chamar('GET', f'/bundleIds/{bid}/bundleIdCapabilities')['data']
+    if not any(c['attributes'].get('capabilityType') == 'HEALTHKIT' for c in caps):
+        chamar('POST', '/bundleIdCapabilities', {'data': {'type': 'bundleIdCapabilities', 'attributes': {
+            'capabilityType': 'HEALTHKIT'}, 'relationships': {'bundleId': {'data': {'type': 'bundleIds', 'id': bid}}}}})
+        print('HealthKit ligado no App ID')
+    else:
+        print('HealthKit já estava ligado no App ID')
     nome_perfil = f'{MARCA}-appstore'
     perfil = chamar('POST', '/profiles', {'data': {'type': 'profiles', 'attributes': {
         'name': nome_perfil, 'profileType': 'IOS_APP_STORE'}, 'relationships': {

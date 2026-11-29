@@ -55,6 +55,13 @@ jobs:
             MARKETING_VERSION=${{ inputs.versao }} CURRENT_PROJECT_VERSION=${{ github.run_number }} \
             archive
 
+      - name: Embutir as permissões (HealthKit) no app do archive
+        # O archive sai sem assinatura; sem isso a assinatura de loja não leva as permissões do App.entitlements.
+        run: |
+          APP=$(ls -d "$RUNNER_TEMP/App.xcarchive/Products/Applications/"*.app | head -1)
+          codesign --force --sign - --entitlements nativo/ios/App/App/App.entitlements "$APP"
+          codesign -d --entitlements - "$APP" 2>/dev/null | grep -i healthkit
+
       - name: Certificado e perfil de loja (pela API)
         env:
           ASC_KEY_PATH: ${{ runner.temp }}/asc/AuthKey_${{ env.ASC_KEY_ID }}.p8

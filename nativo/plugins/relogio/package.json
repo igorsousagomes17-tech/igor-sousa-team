@@ -1,0 +1,10 @@
+{
+  "name": "capacitor-relogio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Plugin local do Igor Sousa Team: manda a corrida do plano pro Apple Watch (WorkoutKit) e lê as corridas feitas no app Saúde (HealthKit).",
+  "main": "index.js",
+  "files": ["ios/Sources", "Package.swift", "index.js"],
+  "capacitor": { "ios": { "src": "ios" } },
+  "peerDependencies": { "@capacitor/core": ">=8.0.0" }
+}
