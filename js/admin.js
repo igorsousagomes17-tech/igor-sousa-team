@@ -178,9 +178,9 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     // Cadastro do convite: Liberar pergunta o plano; "não é aluna" só tira da lista (a conta continua pausada)
     $$('[data-libera]').forEach(b => b.onclick = () => { const n = novos.find(x => x.id === b.dataset.libera); if (!n) return;
       overlay(`<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:10px"><h2>Liberar ${esc(n.nome.split(' ')[0])}</h2><p class="muted small">Qual o plano dela? Depois é só montar o treino em "Montar treino da aluna".</p>
-        <button class="btn" data-pl="basico">Essencial</button><button class="btn" data-pl="personalizado">Personalizado</button><button class="btn ghost sm" id="c">Cancelar</button></div></div>`);
+        <button class="btn" data-pl="planilha">Planilha R$ 29,90 (treino sai sozinho)</button><button class="btn" data-pl="basico">Essencial</button><button class="btn" data-pl="personalizado">Personalizado</button><button class="btn ghost sm" id="c">Cancelar</button></div></div>`);
       $('#c').onclick = closeOverlay;
-      $$('[data-pl]').forEach(x => x.onclick = async () => { $$('[data-pl]').forEach(y => y.disabled = true); try { await db.admin.liberarCadastro(n.id, x.dataset.pl); closeOverlay(); toast(`${n.nome.split(' ')[0]} liberada ✓ Agora monta o treino dela.`); go('admin'); } catch (e) { toast(traduzErro(e), true); $$('[data-pl]').forEach(y => y.disabled = false); } });
+      $$('[data-pl]').forEach(x => x.onclick = async () => { $$('[data-pl]').forEach(y => y.disabled = true); try { const pl = x.dataset.pl; await db.admin.liberarCadastro(n.id, pl === 'planilha' ? 'basico' : pl, pl === 'planilha'); closeOverlay(); toast(pl === 'planilha' ? `${n.nome.split(' ')[0]} liberada ✓ A planilha dela sai sozinha pelos dias da anamnese.` : `${n.nome.split(' ')[0]} liberada ✓ Agora monta o treino dela.`); go('admin'); } catch (e) { toast(traduzErro(e), true); $$('[data-pl]').forEach(y => y.disabled = false); } });
     });
     $$('[data-dispensa]').forEach(b => b.onclick = () => { const n = novos.find(x => x.id === b.dataset.dispensa); if (!n) return;
       overlay(`<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:10px"><h2>Tirar da lista?</h2><p class="muted">${esc(n.nome)} sai dos cadastros novos e a conta fica pausada, sem acesso a nada. Dá pra liberar depois em Alunas.</p>
@@ -261,14 +261,17 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
   }
 
   async function acesso(a) {
-    const { data } = await db.sb.from('profiles').select('nome,whatsapp,ativa,sexo').eq('id', a.id).single();
+    const { data } = await db.sb.from('profiles').select('*').eq('id', a.id).single(); // '*': planilha_auto (031) sem quebrar se a coluna ainda não existir
     const { data: u } = await db.sb.rpc('email_de', { uid: a.id }).then(r => r, () => ({ data: null })); // o rpc do Supabase não tem .catch: travava o "Acesso ao app"
     overlay(`<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:12px"><h2>${esc(data.nome)}</h2>
       <a class="btn wa sm" href="${wa(data.whatsapp, msgAcesso(data.nome, u || '(e-mail dela)', data.sexo))}" target="_blank" rel="noopener">Enviar acesso no WhatsApp</a>
       <div class="card" id="vol"><b>🏋️ Volume por semana</b><p class="muted small">Carregando…</p></div>
       <button class="btn ghost sm" id="zera">Zerar senha (volta a ser o WhatsApp)</button>
+      ${'planilha_auto' in data ? `<button class="btn ghost sm" id="pauto">${data.planilha_auto ? '📋 Planilha automática (R$ 29,90): ligada · desligar' : '📋 Ligar planilha automática (R$ 29,90)'}</button>` : ''}
       <button class="btn ghost sm" id="pausa">${data.ativa ? 'Pausar acesso' : 'Reativar acesso'}</button>
       <button class="btn ghost sm" id="c">Fechar</button></div></div>`);
+    // Plano de planilha: ela recebe sozinha o modelo marcado na Biblioteca (pelos dias e local da anamnese) e, quando vence, o modelo do mês
+    if ($('#pauto')) $('#pauto').onclick = async () => { const b = $('#pauto'), estava = !!data.planilha_auto; b.disabled = true; try { await db.admin.setPlanilhaAuto(a.id, !estava); closeOverlay(); toast(estava ? 'Planilha automática desligada: o treino dela volta a ser montado por você' : 'Planilha automática ligada ✓ Ela recebe a planilha quando abrir o app (se já mandou a anamnese e não tem treino valendo)'); } catch (e) { b.disabled = false; toast(traduzErro(e), true); } };
     $('#zera').onclick = async () => { const b = $('#zera'); if (b.disabled) return; if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Toca de novo pra confirmar'; return; } b.disabled = true; b.textContent = 'Zerando…';
       const { data: w, error } = await db.sb.rpc('zerar_senha', { uid: a.id }); if (error) { b.disabled = false; b.dataset.ok = ''; b.textContent = 'Zerar senha (volta a ser o WhatsApp)'; toast(traduzErro(error), true); return; }
       closeOverlay(); const pn = String(data.nome || '').split(' ')[0];

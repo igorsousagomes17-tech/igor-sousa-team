@@ -110,25 +110,31 @@ export function formExercicio(x, db, onFim, { empilhado = false } = {}) {
 }
 
 // ---------- Biblioteca de treinos (modelos) ----------
+// Planilhas do plano R$ 29,90 (migração 031): "dias:local:tipo"
+const PLANILHAS = [['6:academia:normal', '6x academia'], ['5:academia:normal', '5x academia'], ['4:academia:normal', '4x academia'], ['3:academia:normal', '3x academia'], ['3:academia:fullbody', 'Full Body 3x'], ['4:casa:normal', 'Em casa (4 treinos)']];
+const marcaPlanilha = m => m?.planilha_dias ? `${m.planilha_dias}:${m.planilha_local || 'academia'}:${m.planilha_tipo || 'normal'}` : '';
 export async function montarModelos(el, db, { aoEnviar } = {}) {
   let ms = [];
   try { ms = await db.admin.modelos(); } catch (e) { el.innerHTML = `<p class="muted">Não deu pra abrir a biblioteca (${esc(e.message)}).</p>`; return; }
   function desenha() {
     el.innerHTML = `<p class="muted">Treinos prontos pra reaproveitar. Na hora de montar o treino de uma aluna, toca em "Usar da biblioteca".</p>
       <button class="btn sm" id="novoM">+ Novo treino</button>
-      <div class="lista">${ms.map(m => `<div style="display:flex;flex-direction:column;gap:6px"><button class="aluna" data-m="${m.id}"><span class="av">${(m.treinos || []).length}</span><span class="t"><b>${esc(m.nome)}</b><span>${(m.treinos || []).map(t => t.letra).join(' · ')} · ${(m.treinos || []).reduce((n, t) => n + (t.exercicios || []).length, 0)} exercícios${m.descricao ? ' · ' + esc(m.descricao) : ''}</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 5 7 7-7 7"/></svg></button><button class="btn ghost sm" data-env="${m.id}" style="min-height:44px">Enviar para alunas…</button></div>`).join('') || '<p class="muted">Nenhum treino salvo ainda.</p>'}</div>`;
+      <div class="lista">${ms.map(m => `<div style="display:flex;flex-direction:column;gap:6px"><button class="aluna" data-m="${m.id}"><span class="av">${(m.treinos || []).length}</span><span class="t"><b>${esc(m.nome)}</b>${m.planilha_dias ? `<span class="pill" style="align-self:flex-start">📋 Planilha ${esc((PLANILHAS.find(([v]) => v === marcaPlanilha(m)) || [, m.planilha_dias + 'x'])[1])}</span>` : ''}<span>${(m.treinos || []).map(t => t.letra).join(' · ')} · ${(m.treinos || []).reduce((n, t) => n + (t.exercicios || []).length, 0)} exercícios${m.descricao ? ' · ' + esc(m.descricao) : ''}</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m9 5 7 7-7 7"/></svg></button><button class="btn ghost sm" data-env="${m.id}" style="min-height:44px">Enviar para alunas…</button></div>`).join('') || '<p class="muted">Nenhum treino salvo ainda.</p>'}</div>`;
     $('#novoM', el).onclick = () => editarModelo({ nome: '', descricao: '', treinos: [] });
     $$('[data-m]', el).forEach(b => b.onclick = () => editarModelo(ms.find(m => m.id === b.dataset.m)));
     $$('[data-env]', el).forEach(b => b.onclick = () => enviarParaAlunas(ms.find(m => m.id === b.dataset.env), db, aoEnviar));
   }
   function editarModelo(m) {
     construtor({
-      db, titulo: m.id ? 'Editar treino da biblioteca' : 'Novo treino da biblioteca', treinos: m.treinos, cabecalho: `<label class="campo">Nome do treino<input class="input" id="mNome" value="${esc(m.nome)}" placeholder="Ex.: Full Body 3x · iniciante"></label><label class="campo">Observação (opcional)<input class="input" id="mDesc" value="${esc(m.descricao || '')}" placeholder="Ex.: pra quem treina em casa"></label>`,
+      db, titulo: m.id ? 'Editar treino da biblioteca' : 'Novo treino da biblioteca', treinos: m.treinos, cabecalho: `<label class="campo">Nome do treino<input class="input" id="mNome" value="${esc(m.nome)}" placeholder="Ex.: Full Body 3x · iniciante"></label>${'planilha_dias' in m || !m.id ? `<label class="campo">Planilha automática (R$ 29,90)<select class="input" id="mPd"><option value="">Não é planilha</option>${PLANILHAS.map(([v, txt]) => `<option value="${v}"${marcaPlanilha(m) === v ? ' selected' : ''}>${txt}</option>`).join('')}</select></label><p class="muted small" style="margin-top:-4px">Quem compra a planilha recebe sozinha a dos dias dela (a Full Body vai junto pra quem treina 3x e a Em casa como opção pra todas). Atualizou aqui, quem vencer depois já pega a nova.</p>` : ''}<label class="campo">Observação (opcional)<input class="input" id="mDesc" value="${esc(m.descricao || '')}" placeholder="Ex.: pra quem treina em casa"></label>`,
       salvarTxt: 'Salvar na biblioteca',
       apagar: m.id ? async () => { await db.admin.apagarModelo(m.id); ms = ms.filter(x => x.id !== m.id); desenha(); toast('Treino apagado da biblioteca'); } : null,
       onSalvar: async treinos => {
         const nome = $('#mNome').value.trim(); if (!nome) { toast('Dá um nome pro treino.', true); $('#mNome').focus(); return false; }
-        const salvo = await db.admin.salvarModelo({ ...(m.id ? { id: m.id } : {}), nome, descricao: $('#mDesc').value.trim() || null, treinos });
+        const mk = $('#mPd') ? $('#mPd').value : undefined, [pd, pl, pt] = mk ? mk.split(':') : [], marca = mk ? { planilha_dias: +pd, planilha_local: pl, planilha_tipo: pt } : null;
+        if (marca) await db.admin.liberaMarcaPlanilha(marca, m.id); // só um modelo por planilha (ex.: "4x academia")
+        const salvo = await db.admin.salvarModelo({ ...(m.id ? { id: m.id } : {}), nome, descricao: $('#mDesc').value.trim() || null, treinos, ...(marca || ('planilha_dias' in m ? { planilha_dias: null } : {})) });
+        if (marca) ms.forEach(x => { if (x.id !== m.id && marcaPlanilha(x) === mk) x.planilha_dias = null; });
         if (m.id) Object.assign(m, salvo, { nome, treinos }); else ms.unshift({ ...salvo, nome, treinos });
         desenha(); toast('Salvo na biblioteca ✓');
       }

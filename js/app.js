@@ -287,6 +287,20 @@ function respostaNova(sessoes) {
   const lidas = db.LS.get('respLidas', []);
   return sessoes.filter(x => x.resposta_igor && !respLida(x, lidas)).find(x => Date.now() - new Date(x.respondida_em || x.finalizada_em) < 14 * 86400000);
 }
+// Plano de planilha (R$ 29,90, migração 031): mandou a anamnese e não tem treino valendo → o servidor entrega o modelo
+// que o Igor marcou na Biblioteca (pelos dias e local dela). Também renova quando o treino vence. No máx. 1 tentativa a cada 10 min.
+async function planilhaAutomatica(p, plano) {
+  if (!p?.planilha_auto || !p.anamnese_em || S.sessao || p.role === 'admin') return;
+  const hoje = diaLocal(new Date());
+  if (plano?.treinos?.length && (!plano.fim || plano.fim >= hoje)) return;
+  if (Date.now() - (db.LS.get('planilhaTent', 0) || 0) < 600000) return;
+  db.LS.set('planilhaTent', Date.now());
+  const r = await db.entregarPlanilha();
+  if (r !== 'entregue') return;
+  delete fresco['plano@' + p.id]; S.plano = null; db.LS.del('plano');
+  toast(plano?.treinos?.length ? t('Seu treino novo do mês chegou 💪') : t('Sua planilha de treino tá pronta 💪 Bora começar!'));
+  if (rotaAtual === 'home') routes.home();
+}
 routes.home = async () => {
   const p = S.perfil;
   const [plano, sessoes, recado, desafio, programas] = await Promise.all([rapido(cache3('plano@' + p.id, () => db.planoAtual(p.id)), db.LS.get('plano')), sessoesComFila(p), rapido(cache3('recado', () => db.recadoAtual()), null), rapido(cache3('desafio', () => db.desafioAtual()), null), rapido(cache3('programas', () => db.programas()), db.LS.get('programas', []))]);
@@ -297,6 +311,7 @@ routes.home = async () => {
   const pCasa = /casa/.test(p.local_treino || '') && !S.sessao && !db.LS.get('slot', 0) && (plano?.opcoes || []).find(o => /casa/i.test(o.titulo || ''));
   if (pCasa && pCasa.slot !== (plano.slot || 1)) { db.LS.set('slot', pCasa.slot); delete fresco['plano@' + p.id]; return routes.home(); }
   S.plano = plano; S.programas = programas; S.sessoes = sessoes;
+  planilhaAutomatica(p, plano);
   const st = streakDias(sessoes);
   const sa = S.sessao, resp = respostaNova(sessoes);
   const mesCount = sessoes.filter(s => mesLocal(s.finalizada_em) === mesLocal() && treinoCompleto(s)).length;
@@ -2669,7 +2684,7 @@ function anamneseForm(p, done, titulo = 'Me conta de você') {
       const cuidado = cuidadoSaude(r), urgente = (r.saude || []).some(x => /peito|desmaiei|acompanhamento/.test(x)), fotos = primeira && S.perfil?.role !== 'admin';
       if (cuidado) { /* aviso de saúde num pop-up com "Entendi": antes sumia atrás do pop-up das fotos em 2,6 s */
         escolher(t('Enviado ✓'), urgente ? t('Você marcou dor no peito, desmaio ou acompanhamento médico: antes de qualquer treino, passa no médico e leva a liberação pro Igor. Ele vai falar com você.') : t('Como você marcou um cuidado de saúde, pede pro seu médico uma liberação pra treinar e manda pro Igor antes de treino intenso (tiros, pular, correr) e de cargas altas. Até lá, cardio leve.'), [t('Entendi')]).then(() => { if (fotos) setTimeout(fotosDoInicio, 300); });
-      } else { toast(S.plano?.treinos?.length ? t('Enviado ✓ Enquanto o Igor ajusta, já pode começar pelo seu treino.') : t('Enviado! O Igor monta seu treino a partir disso ✓')); if (fotos) setTimeout(fotosDoInicio, 900); } }
+      } else { toast(S.perfil?.planilha_auto ? t('Enviado ✓ Já tô liberando sua planilha…') : S.plano?.treinos?.length ? t('Enviado ✓ Enquanto o Igor ajusta, já pode começar pelo seu treino.') : t('Enviado! O Igor monta seu treino a partir disso ✓')); if (S.perfil?.planilha_auto) db.LS.del('planilhaTent'); if (fotos) setTimeout(fotosDoInicio, 900); } }
     catch (e) { $('#e').textContent = traduzErro(e) + ' ' + t('Suas respostas ficaram salvas no celular.'); $('#e').hidden = false; $('#next').disabled = false; $('#next').textContent = t('Enviar pro Igor'); }
   }
   tela();
