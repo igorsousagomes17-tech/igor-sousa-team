@@ -1,0 +1,64 @@
+1<?xml version="1.0" encoding="utf-8"?>
+2<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+3    package="com.igorsousa.relogio" >
+4
+5    <uses-sdk android:minSdkVersion="26" />
+6    <!-- Só leitura: batimento e gasto do treino. Nada é escrito no Health Connect. -->
+7    <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
+7-->/home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:4:5-81
+7-->/home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:4:22-78
+8    <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
+8-->/home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:5:5-93
+8-->/home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:5:22-90
+9
+10    <queries>
+10-->/home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:6:5-85
+11        <package android:name="com.google.android.apps.healthdata" />
+11-->/home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:6:14-75
+11-->/home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:6:23-72
+12    </queries>
+13
+14    <application>
+14-->/home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:7:5-15:19
+15
+16        <!-- Exigido pelo Health Connect: mostrar a política de privacidade -->
+17        <activity
+17-->/home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:9:9-11:20
+18            android:name="com.igorsousa.relogio.PrivacidadeActivity"
+18-->/home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:9:19-75
+19            android:exported="true"
+19-->/home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:9:76-99
+20            android:theme="@android:style/Theme.Translucent.NoTitleBar" >
+20-->/home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:9:100-159
+21            <intent-filter>
+21-->/home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:10:13-119
+22                <action android:name="androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" />
+22-->/home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:10:28-103
+22-->/home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:10:36-100
+23            </intent-filter>
+24        </activity>
+25
+26        <activity-alias
+26-->/home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:12:9-14:26
+27            android:name="com.igorsousa.relogio.UsoDasPermissoes"
+27-->/home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:12:25-78
+28            android:exported="true"
+28-->/home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:12:79-102
+29            android:permission="android.permission.START_VIEW_PERMISSION_USAGE"
+29-->/home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:12:170-237
+30            android:targetActivity="com.igorsousa.relogio.PrivacidadeActivity" >
+30-->/home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:12:103-169
+31            <intent-filter>
+31-->/home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:13:13-183
+32                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+32-->/home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:13:28-97
+32-->/home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:13:36-94
+33
+34                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+34-->/home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:13:97-167
+34-->/home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:13:107-164
+35            </intent-filter>
+36        </activity-alias>
+37    </application>
+38
+39</manifest>

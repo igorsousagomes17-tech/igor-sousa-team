@@ -190,10 +190,13 @@ export function desfazerCargas(sessao) { if (!sessao) return; const c = LS.get('
 export async function editarSerie(id, patch) { const { error } = await sb.from('series').update(patch).eq('id', id); if (error) throw error; }
 export async function seriesDe(sessaoId) { const busca = c => sb.from('series').select('id,exercicio_nome,n,kg,reps' + c).eq('sessao_id', sessaoId).order('n');
   let { data, error } = await busca(temDrops === false ? '' : ',drops'); if (error && semColuna(error, 'drops')) { temDrops = false; ({ data, error } = await busca('')); } if (error) throw error; return data || []; } // com as quedas do drop (sem a migração 020, sem elas)
+let temRelogio = null;
 export async function minhasSessoes(alunaId, limit = 60) {
   const busca = extra => sb.from('sessoes').select('id,titulo,finalizada_em,duracao_s,exercicios_feitos,exercicios_total,esforco,nota,comentario,resposta_igor,respondida_em' + extra)
     .eq('aluna_id', alunaId).not('finalizada_em', 'is', null).order('finalizada_em', { ascending: false }).limit(limit);
-  let { data, error } = await busca(temResposta === false ? '' : ',resposta_aluna,resposta_aluna_em');
+  const rlg = temRelogio === false ? '' : ',iniciada_em,fc_media,fc_max,kcal_relogio,relogio'; // migração 032 (relógio)
+  let { data, error } = await busca((temResposta === false ? '' : ',resposta_aluna,resposta_aluna_em') + rlg);
+  if (error && rlg && (semColuna(error, 'relogio') || semColuna(error, 'fc_media') || semColuna(error, 'kcal_relogio'))) { temRelogio = false; ({ data, error } = await busca(temResposta === false ? '' : ',resposta_aluna,resposta_aluna_em')); }
   if (error && semColuna(error, 'resposta_aluna')) { temResposta = false; ({ data, error } = await busca('')); } else if (!error) temResposta = true;
   if (error || !data) return LS.get('sessoes', []); // sem sinal: mostra o que tinha (sequência e metas não zeram)
   if (limit >= 60) LS.set('sessoes', data);
@@ -292,8 +295,11 @@ export const garmin = {
   url() { return this._post({ acao: 'url' }); },
   desconectar() { return this._post({ acao: 'desconectar' }); },
   enviar(d) { return this._post({ acao: 'enviar', ...d }); },
-  corridas(desde) { return this._post({ acao: 'corridas', desde }); }
+  corridas(desde) { return this._post({ acao: 'corridas', desde }); },
+  treino(sessao_id) { return this._post({ acao: 'treino', sessao_id }); }
 };
+// Batimento e kcal lidos no celular (Apple Watch/Health Connect) gravados no treino (migração 032)
+export async function salvarRelogio(sessaoId, v) { const { error } = await sb.from('sessoes').update(v).eq('id', sessaoId); if (error) throw error; }
 export const precisaVer = f => !!(String(f.comentario || '').trim() || (f.nota != null && f.nota <= 4) || (f.esforco != null && f.esforco >= 9));
 export const admin = {
   // Avaliação postural (só o Igor vê): fotos da evolução dela + achados marcados por ele
@@ -325,7 +331,7 @@ export const admin = {
   // Treinos com comentário dela OU nota baixa (≤ 4) / esforço no limite (≥ 9) sem texto: sem tempo de escrever,
   // a nota é o sinal. Os sem resposta vêm primeiro (nenhum some da lista por ser antigo).
   async feedbacks() {
-    const base = 'id,aluna_id,titulo,finalizada_em,esforco,nota,comentario,resposta_igor,exercicios_feitos,exercicios_total,duracao_s,profiles!sessoes_aluna_id_fkey(nome,plano)', comResp = base + ',resposta_aluna,resposta_aluna_em,resposta_aluna_lida_em';
+    const base = 'id,aluna_id,titulo,finalizada_em,esforco,nota,comentario,resposta_igor,exercicios_feitos,exercicios_total,duracao_s,profiles!sessoes_aluna_id_fkey(nome,plano)', comResp = base + ',resposta_aluna,resposta_aluna_em,resposta_aluna_lida_em,fc_media,kcal_relogio';
     const sinal = 'comentario.not.is.null,nota.lte.4,esforco.gte.9';
     const busca = sel => Promise.all([
       sb.from('sessoes').select(sel).not('finalizada_em', 'is', null).or(sinal).is('resposta_igor', null).order('finalizada_em', { ascending: true }).limit(200),
@@ -333,7 +339,7 @@ export const admin = {
       // resposta dela que o Igor ainda não viu, mesmo num treino antigo (fora dos 10 últimos)
       sel === base ? Promise.resolve({ data: [] }) : sb.from('sessoes').select(sel).not('resposta_aluna', 'is', null).is('resposta_aluna_lida_em', null).order('resposta_aluna_em', { ascending: false }).limit(50)]);
     let [abertos, respondidos, delas] = await busca(temResposta === false ? base : comResp);
-    if (abertos.error && semColuna(abertos.error, 'resposta_aluna')) { temResposta = false; [abertos, respondidos, delas] = await busca(base); }
+    if (abertos.error && (semColuna(abertos.error, 'resposta_aluna') || semColuna(abertos.error, 'fc_media') || semColuna(abertos.error, 'kcal_relogio'))) { temResposta = false; [abertos, respondidos, delas] = await busca(base); }
     if (abertos.error) throw abertos.error;
     const vistos = new Set(), todos = [...(delas.data || []), ...(abertos.data || []), ...(respondidos.data || [])].filter(f => !vistos.has(f.id) && vistos.add(f.id));
     return todos.filter(f => f.resposta_aluna || precisaVer(f));

@@ -1,0 +1,66 @@
+-- Merging decision tree log ---
+manifest
+ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:2:1-16:12
+INJECTED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:2:1-16:12
+	package
+		INJECTED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml
+	xmlns:android
+		ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:2:11-69
+uses-permission#android.permission.health.READ_HEART_RATE
+ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:4:5-81
+	android:name
+		ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:4:22-78
+uses-permission#android.permission.health.READ_ACTIVE_CALORIES_BURNED
+ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:5:5-93
+	android:name
+		ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:5:22-90
+queries
+ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:6:5-85
+package#com.google.android.apps.healthdata
+ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:6:14-75
+	android:name
+		ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:6:23-72
+application
+ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:7:5-15:19
+activity#com.igorsousa.relogio.PrivacidadeActivity
+ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:9:9-11:20
+	android:exported
+		ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:9:76-99
+	android:theme
+		ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:9:100-159
+	android:name
+		ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:9:19-75
+intent-filter#action:name:androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE
+ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:10:13-119
+action#androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE
+ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:10:28-103
+	android:name
+		ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:10:36-100
+activity-alias#com.igorsousa.relogio.UsoDasPermissoes
+ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:12:9-14:26
+	android:exported
+		ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:12:79-102
+	android:targetActivity
+		ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:12:103-169
+	android:permission
+		ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:12:170-237
+	android:name
+		ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:12:25-78
+intent-filter#action:name:android.intent.action.VIEW_PERMISSION_USAGE+category:name:android.intent.category.HEALTH_PERMISSIONS
+ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:13:13-183
+action#android.intent.action.VIEW_PERMISSION_USAGE
+ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:13:28-97
+	android:name
+		ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:13:36-94
+category#android.intent.category.HEALTH_PERMISSIONS
+ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:13:97-167
+	android:name
+		ADDED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml:13:107-164
+uses-sdk
+INJECTED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml reason: use-sdk injection requested
+INJECTED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml
+INJECTED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml
+	android:targetSdkVersion
+		INJECTED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml
+	android:minSdkVersion
+		INJECTED from /home/claude/appux/nativo/plugins/relogio/android/src/main/AndroidManifest.xml

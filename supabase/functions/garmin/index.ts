@@ -59,6 +59,20 @@ Deno.serve(async (req) => {
     } catch { return volta('erro'); }
   }
 
+  // Treino do app que bate com a atividade do relógio: mais da metade do tempo em comum (o maior que bater)
+  const casaTreino = async (aluna: string, ini: Date, seg: number) => {
+    const fim = new Date(ini.getTime() + seg * 1000);
+    const { data } = await db.from('sessoes').select('id,iniciada_em,finalizada_em').eq('aluna_id', aluna).not('finalizada_em', 'is', null)
+      .lt('iniciada_em', new Date(fim.getTime() + 30 * 60000).toISOString()).gt('finalizada_em', new Date(ini.getTime() - 30 * 60000).toISOString()).limit(5);
+    let melhor: string | null = null, mx = 0;
+    for (const x of data || []) {
+      const a = new Date(x.iniciada_em).getTime(), b = new Date(x.finalizada_em).getTime();
+      const comum = Math.min(b, fim.getTime()) - Math.max(a, ini.getTime());
+      if (comum > mx && comum >= 0.5 * Math.min(b - a, seg * 1000)) { mx = comum; melhor = x.id; }
+    }
+    return melhor;
+  };
+
   let body: any = {}; try { body = await req.json(); } catch { /* vazio */ }
 
   // 2) Push da Garmin (sem login de aluna). Responde 200 sempre, senão a Garmin repete por 7 dias.
@@ -71,13 +85,20 @@ Deno.serve(async (req) => {
         if (c) { await db.from('garmin_atividades').delete().eq('aluna_id', c.aluna_id); await db.from('garmin_conexoes').delete().eq('aluna_id', c.aluna_id); }
       }
       for (const p of body.userPermissionsChange || []) await db.from('garmin_conexoes').update({ permissoes: p.permissions || [] }).eq('garmin_user_id', p.userId);
-      const lista = [...(body.activities || []), ...(body.manuallyUpdatedActivities || [])].filter((a: any) => ehCorrida(a.activityType));
+      // Todas as atividades: corrida vai pro plano de corrida; o resto (musculação etc.) completa o treino do app com FC e kcal
+      const lista = [...(body.activities || []), ...(body.manuallyUpdatedActivities || [])];
       for (const a of lista) {
         const { data: c } = await db.from('garmin_conexoes').select('aluna_id').eq('garmin_user_id', a.userId).maybeSingle();
         if (!c) continue;
-        await db.from('garmin_atividades').upsert({ aluna_id: c.aluna_id, summary_id: String(a.summaryId), tipo: a.activityType, nome: a.activityName || null,
-          inicio: new Date(((a.startTimeInSeconds || 0)) * 1000).toISOString(), seg: Math.round(a.durationInSeconds || 0), metros: a.distanceInMeters ?? null,
-          kcal: a.activeKilocalories ?? null, fc: a.averageHeartRateInBeatsPerMinute ?? null, aparelho: a.deviceName || null });
+        const ini = new Date((a.startTimeInSeconds || 0) * 1000), seg = Math.round(a.durationInSeconds || 0);
+        const row: any = { aluna_id: c.aluna_id, summary_id: String(a.summaryId), tipo: a.activityType, nome: a.activityName || null,
+          inicio: ini.toISOString(), seg, metros: a.distanceInMeters ?? null,
+          kcal: a.activeKilocalories ?? null, fc: a.averageHeartRateInBeatsPerMinute ?? null, fc_max: a.maxHeartRateInBeatsPerMinute ?? null, aparelho: a.deviceName || null };
+        if (!ehCorrida(a.activityType) && row.fc) {
+          const sid = await casaTreino(c.aluna_id, ini, seg);
+          if (sid) { row.sessao_id = sid; await db.from('sessoes').update({ fc_media: row.fc, fc_max: row.fc_max, kcal_relogio: row.kcal, relogio: 'garmin' }).eq('id', sid).is('relogio', null); }
+        }
+        await db.from('garmin_atividades').upsert(row);
       }
     } catch (e) { console.error('push garmin', e); }
     return json({ ok: true });
@@ -103,9 +124,27 @@ Deno.serve(async (req) => {
     return json({ url: 'https://connect.garmin.com/oauth2Confirm?' + p });
   }
 
+  // Treino de musculação acabou de ser finalizado: se a Garmin já mandou a atividade, completa agora (senão completa quando chegar)
+  if (body.acao === 'treino') {
+    const sid = String(body.sessao_id || ''); if (!sid) return json({ erro: 'sem_sessao' }, 400);
+    const { data: s } = await db.from('sessoes').select('id,aluna_id,iniciada_em,finalizada_em,fc_media,fc_max,kcal_relogio,relogio').eq('id', sid).eq('aluna_id', user.id).maybeSingle();
+    if (!s) return json({ erro: 'nao_achei' }, 404);
+    if (s.relogio) return json({ ok: true, fc: s.fc_media, fc_max: s.fc_max, kcal: s.kcal_relogio, relogio: s.relogio });
+    const ini = new Date(s.iniciada_em), fim = new Date(s.finalizada_em || Date.now());
+    const { data: acts } = await db.from('garmin_atividades').select('summary_id,tipo,inicio,seg,kcal,fc,fc_max').eq('aluna_id', user.id).is('sessao_id', null)
+      .gt('inicio', new Date(ini.getTime() - 30 * 60000).toISOString()).lt('inicio', fim.toISOString()).limit(5);
+    let a: any = null;
+    for (const x of acts || []) if (!ehCorrida(x.tipo) && x.fc && (await casaTreino(user.id, new Date(x.inicio), x.seg || 0)) === sid) { a = x; break; }
+    if (!a) return json({ ok: true, pendente: true });
+    await db.from('sessoes').update({ fc_media: a.fc, fc_max: a.fc_max, kcal_relogio: a.kcal, relogio: 'garmin' }).eq('id', sid);
+    await db.from('garmin_atividades').update({ sessao_id: sid }).eq('aluna_id', user.id).eq('summary_id', a.summary_id);
+    return json({ ok: true, fc: a.fc, fc_max: a.fc_max, kcal: a.kcal, relogio: 'garmin' });
+  }
+
   if (body.acao === 'corridas') {
     const desde = body.desde ? new Date(body.desde).toISOString() : new Date(Date.now() - 30 * 86400_000).toISOString();
-    const { data } = await db.from('garmin_atividades').select('summary_id,tipo,nome,inicio,seg,metros,kcal,fc,aparelho').eq('aluna_id', user.id).gte('inicio', desde).order('inicio', { ascending: false }).limit(30);
+    const { data: todas } = await db.from('garmin_atividades').select('summary_id,tipo,nome,inicio,seg,metros,kcal,fc,aparelho').eq('aluna_id', user.id).gte('inicio', desde).order('inicio', { ascending: false }).limit(60);
+    const data = (todas || []).filter((a: any) => ehCorrida(a.tipo)).slice(0, 30);
     return json({ corridas: (data || []).map((a: any) => ({ id: 'g' + a.summary_id, inicio: a.inicio, fim: new Date(new Date(a.inicio).getTime() + (a.seg || 0) * 1000).toISOString(), seg: a.seg || 0, km: a.metros ? Math.round(a.metros / 10) / 100 : 0, kcal: a.kcal || 0, fc: a.fc || 0, origem: a.aparelho || 'Garmin' })) });
   }
 

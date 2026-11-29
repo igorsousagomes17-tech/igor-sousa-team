@@ -291,6 +291,7 @@ routes.home = async () => {
   const p = S.perfil;
   const [plano, sessoes, recado, desafio, programas] = await Promise.all([rapido(cache3('plano@' + p.id, () => db.planoAtual(p.id)), db.LS.get('plano')), sessoesComFila(p), rapido(cache3('recado', () => db.recadoAtual()), null), rapido(cache3('desafio', () => db.desafioAtual()), null), rapido(cache3('programas', () => db.programas()), db.LS.get('programas', []))]);
   if (rotaAtual !== 'home') return; // ela já foi pra outra tela enquanto carregava
+  setTimeout(() => completarRelogio(sessoes), 2500); // treino recente sem batimento: o relógio pode ter sincronizado depois
   avisoPlanilhaCorrida(); // planilha de corrida liberada (ou com recado) pelo Igor: card no topo do Início
   // Treina em casa e o Igor fez a planilha "Em casa": na 1ª vez já abre nela (antes o Início mandava o treino da academia)
   const pCasa = /casa/.test(p.local_treino || '') && !S.sessao && !db.LS.get('slot', 0) && (plano?.opcoes || []).find(o => /casa/i.test(o.titulo || ''));
@@ -1338,7 +1339,7 @@ routes.fim = () => {
     const vol = Math.round(s.exs.reduce((a, e, i) => a + (semCarga(e) ? 0 : s.sets[i].filter(x => x.done).reduce((b, x) => b + (numero(x.kg) || 0) * (numero(x.reps) || 0), 0)), 0));
     const vCompleto = nObr >= obr.length, vh = db.LS.get('volHist', {}), vk = (S.perfil?.id || '') + '|' + s.titulo + (s.express ? '|express' : ''), volAnt = vCompleto ? vh[vk] || null : null; if (vol > 0 && vCompleto) { vh[vk] = vol; db.LS.set('volHist', vh); } // só compara treino inteiro com treino inteiro (Express com Express)
     const ehCard = e => /hiit|cardio/i.test(e.nome) || !!intervalosDe(e) || /hiit/i.test(s.titulo || ''); // HIIT do programa (circuito em casa) também é cardio
-    go('card', JSON.stringify({ kcal: K.kcalFeito(S.perfil, Math.max(1, Math.round(dur / 60)), esfN, { hiit: s.exs.some((e, i) => ehCard(e) && completo(s, i)) }), titulo: s.titulo, min: Math.max(1, Math.round(dur / 60)), seg: Math.round(dur), ex: completosCount(s), total: obr.length, series: seriesFeitas(s), completo: nObr >= obr.length && !curto(obr.length, dur), quando: s.registrarEm || diaDoTreino(s, s.fimEm || Date.now()), recordes, pontos, vol, volAnt, express: !!s.express, hiit: s.exs.some((e, i) => ehCard(e) && s.sets[i].some(x => x.done)) }));
+    go('card', JSON.stringify({ sid: s.local ? null : s.id, ini: s.inicio, fimEm: s.fimEm, kcal: K.kcalFeito(S.perfil, Math.max(1, Math.round(dur / 60)), esfN, { hiit: s.exs.some((e, i) => ehCard(e) && completo(s, i)) }), titulo: s.titulo, min: Math.max(1, Math.round(dur / 60)), seg: Math.round(dur), ex: completosCount(s), total: obr.length, series: seriesFeitas(s), completo: nObr >= obr.length && !curto(obr.length, dur), quando: s.registrarEm || diaDoTreino(s, s.fimEm || Date.now()), recordes, pontos, vol, volAnt, express: !!s.express, hiit: s.exs.some((e, i) => ehCard(e) && s.sets[i].some(x => x.done)) }));
     if (!pontos) toast(navigator.onLine === false ? t('Sem internet agora, mas tá guardado no celular. Envio sozinha quando o sinal voltar.') : t('Sem conexão com o servidor agora (internet lenta ou Wi-Fi sem internet): tá guardado no celular e eu envio sozinha.'));
   };
 };
@@ -1352,6 +1353,62 @@ function diaDoTreino(s, fim) {
 // Manda o treino pro banco (ou pra fila, sem sinal). As séries substituem as que já estiverem lá: reenviar nunca duplica.
 // STRAVA --------------------------------------------------------------------------------
 // Ligar uma vez; ao finalizar o treino o app lança a atividade lá (Musculação). Os tokens ficam só no servidor.
+// RELÓGIO NO TREINO: FC média, FC máxima e kcal medidas pelo relógio no horário do treino --------------------
+// Apple Watch (app Saúde) e Android (Health Connect) são lidos no celular; o Garmin chega pelo servidor (função garmin).
+const PLAT = () => window.Capacitor?.getPlatform?.();
+const SAUDE = () => (NATIVO && ['ios', 'android'].includes(PLAT()) && window.Capacitor?.Plugins?.Relogio?.lerTreino && window.Capacitor.Plugins.Relogio)
+  || (/[?&]demo/.test(location.search) && db.LS.get('saudeDemo') && saudeFake) || null;
+const saudeFake = { disponivel: async () => ({ android: true, healthConnect: 'ok', permissao: !!db.LS.get('saudeDemoOk') }), permitir: async () => { db.LS.set('saudeDemoOk', true); return { permissao: true }; }, lerTreino: async () => ({ fc: 138, fc_max: 171, kcal: 412 }) };
+const nomeRelogio = r => ({ garmin: 'Garmin', apple: 'Apple Watch', android: t('relógio') })[r] || t('relógio');
+async function lerRelogio(sid, ini, fim) {
+  const P = SAUDE();
+  if (P && db.LS.get('saude_on', false)) {
+    try { const x = await P.lerTreino({ inicio: new Date(ini).toISOString(), fim: new Date(fim).toISOString() });
+      if (x?.fc > 0) { const v = { fc_media: x.fc, fc_max: x.fc_max || null, kcal_relogio: x.kcal || null, relogio: PLAT() === 'ios' ? 'apple' : 'android' }; db.salvarRelogio?.(sid, v).catch(() => {}); return v; } } catch { /* sem permissão ou sem dado: tenta o Garmin */ }
+  }
+  if (db.garmin && db.LS.get('garmin_on', false)) {
+    try { const x = await db.garmin.treino(sid); if (x?.fc) return { fc_media: x.fc, fc_max: x.fc_max || null, kcal_relogio: x.kcal || null, relogio: 'garmin' }; } catch { /* chega depois pelo servidor */ }
+  }
+  return null;
+}
+const linhaRelogio = v => `❤️ ${t('{n} bpm médio', { n: v.fc_media })}${v.fc_max ? ' · ' + t('máx {n}', { n: v.fc_max }) : ''}${v.kcal_relogio ? ' · 🔥 ' + t('{n} kcal', { n: v.kcal_relogio }) : ''}`;
+async function medirRelogio(d) {
+  if (!SAUDE() && !db.LS.get('garmin_on', false)) return;
+  const v = await lerRelogio(d.sid, d.ini, d.fimEm); if (!v || rotaAtual !== 'card' || $('#rlgFim')) return;
+  const alvo = $('.view .share'); if (!alvo) return;
+  alvo.insertAdjacentHTML('afterend', `<div class="card" id="rlgFim"><b>⌚ ${t('Medido pelo {x}', { x: nomeRelogio(v.relogio) })}</b><p style="font-weight:600;margin-top:4px">${linhaRelogio(v)}</p><p class="muted small">${t('Gasto real do seu treino de hoje, medido no seu pulso.')}</p></div>`);
+}
+// Treinos dos últimos 3 dias sem batimento: o relógio pode ter sincronizado depois (Garmin manda pelo servidor sozinho)
+async function completarRelogio(sessoes) {
+  if (!SAUDE() || !db.LS.get('saude_on', false) || !db.salvarRelogio) return;
+  const desde = Date.now() - 3 * 86400000, feitos = db.LS.get('rlgTentou', {});
+  for (const x of (sessoes || []).filter(x => x.id && x.finalizada_em && x.iniciada_em && !x.relogio && new Date(x.finalizada_em).getTime() > desde && !feitos[x.id]).slice(0, 4)) {
+    feitos[x.id] = 1; await lerRelogio(x.id, x.iniciada_em, x.finalizada_em);
+  }
+  db.LS.set('rlgTentou', Object.fromEntries(Object.entries(feitos).slice(-40)));
+}
+async function cartaoRelogio() {
+  const box = $('#rlg'); if (!box) return;
+  const P = SAUDE(), plat = P === saudeFake ? 'android' : PLAT();
+  let gm = null; if (db.garmin) try { gm = await db.garmin.status(); db.LS.set('garmin_on', !!gm.conectado); } catch { /* sem sinal */ }
+  let sd = null; if (P) try { sd = await P.disponivel(); } catch { /* sem suporte */ }
+  if (!$('#rlg')) return;
+  const ligado = !!db.LS.get('saude_on', false) && (plat === 'ios' || sd?.permissao);
+  const linhaDev = !P ? '' : plat === 'ios'
+    ? `<div class="row between mt" style="gap:8px"><span><b>Apple Watch</b><span class="muted small" style="display:block">${t('pelo app Saúde')}</span></span>${ligado ? `<span class="pill good">${t('Ligado')}</span>` : `<button class="btn sm" id="rlgOn" style="width:auto">${t('Ligar')}</button>`}</div>`
+    : sd?.healthConnect === 'ok' ? `<div class="row between mt" style="gap:8px"><span><b>${t('Relógio Android')}</b><span class="muted small" style="display:block">Samsung, Xiaomi, Amazfit… ${t('pelo Health Connect')}</span></span>${ligado ? `<span class="pill good">${t('Ligado')}</span>` : `<button class="btn sm" id="rlgOn" style="width:auto">${t('Ligar')}</button>`}</div>`
+    : sd?.healthConnect === 'instalar' ? `<div class="mt"><b>${t('Relógio Android')}</b><p class="muted small">${t('Precisa do app Health Connect (grátis, do Google). O app do seu relógio manda os dados pra ele.')}</p><button class="btn sm mt" id="rlgOn" style="width:100%">${t('Instalar Health Connect')}</button></div>` : '';
+  const linhaGm = !gm?.configurado ? '' : `<div class="row between mt" style="gap:8px"><span><b>Garmin</b><span class="muted small" style="display:block">${gm.conectado ? t('treinos chegam sozinhos depois que o relógio sincroniza') : t('conecta na tela da Corrida')}</span></span>${gm.conectado ? `<span class="pill good">${t('Conectado')}</span>` : `<button class="btn ghost sm" data-go="corrida" style="width:auto">${t('Conectar')}</button>`}</div>`;
+  box.innerHTML = `<b style="font-size:0.9375rem">⌚ ${t('Relógio')}</b><p class="muted">${t('Treina com o relógio no pulso e, quando finalizar, o app mostra seu batimento e o gasto real do treino. O app só lê esses dados, não muda nada no relógio.')}</p>${linhaDev}${linhaGm}${!linhaDev && !linhaGm ? `<p class="muted small mt">${t('Pra ler o relógio, usa o app Igor Sousa Team baixado da loja.')}</p>` : ''}`;
+  const on = $('#rlgOn'); if (on) on.onclick = async () => {
+    on.disabled = true;
+    try {
+      if (plat === 'ios') { await P.lerTreino({ inicio: new Date(Date.now() - 3600000).toISOString(), fim: new Date().toISOString() }); db.LS.set('saude_on', true); toast(t('Relógio ligado ✓')); }
+      else { const r = await P.permitir(); if (r?.permissao) { db.LS.set('saude_on', true); toast(t('Relógio ligado ✓')); } else toast(t('Sem a permissão o app não consegue ler o relógio.'), true); }
+    } catch (e) { if (e?.code !== 'INSTALAR') toast(t('Não deu pra ligar agora. Tenta de novo.'), true); }
+    cartaoRelogio();
+  };
+}
 async function cartaoStrava() {
   const box = $('#stv'); if (!box) return;
   const pinta = (html) => { if ($('#stv')) $('#stv').innerHTML = `<div class="row between"><b style="font-size:0.9375rem">Strava</b>${html.pill || ''}</div>${html.corpo}`; };
@@ -1453,6 +1510,7 @@ routes.card = async (arg) => { try { ['800 54px "Barlow Condensed"', '500 30px B
   const d = JSON.parse(arg || '{}'); const sessoes = await sessoesComFila(S.perfil); const st = streakDias(sessoes);
   const semStory = !d.presencial && d.completo === false && !ptsTreino(d.ex, d.total, d.seg); // não pontuou (menos de 10 min / nada completo): card não vira story
   const data = dataLocal(d.quando || Date.now(), { day: 'numeric', month: 'short' }); // treino registrado depois: a data do dia em que ela treinou
+  if (d.sid && d.ini && d.fimEm) setTimeout(() => medirRelogio(d), 50); // batimento e kcal do relógio (Garmin, Apple, Android) entram no card quando chegam
   render(`<div class="view fx"><div class="topbar"><button class="back" data-go="home">‹ ${t('Início')}</button>${d.pontos !== false && d.completo === false ? (ptsTreino(d.ex, d.total, d.seg) ? `<span class="pill on">${t('+{n} pts', { n: ptsTreino(d.ex, d.total, d.seg) })}</span>` : `<span class="pill">${t('treino registrado')}</span>`) : d.pontos === false ? `<span class="pill quebra">${t('pontos quando a internet voltar')}</span>` : `<span class="pill on">${t('+{n} pts', { n: 50 })}</span>`}</div>
   <div class="share"><div class="row between"><div class="logo sm">IGOR SOUSA <b>TEAM</b></div><span class="pill">${data}</span></div>
     <div><div class="logo" style="font-size:2.5rem">${!d.presencial && (d.ex === 0 || d.completo === false) ? t('Treino<br>registrado') : t('Treino<br>feito')} <b>✓</b></div><div class="row wrap" style="gap:6px 18px;margin-top:14px"><div class="big" style="font-size:1.875rem">${d.seg != null && d.seg < 60 ? '&lt;1' : (d.presencial ? '~' : '') + d.min}<small> ${t('min')}</small></div>${d.kcal ? `<div class="big" style="font-size:1.875rem">~${num(d.kcal)}<small> kcal</small></div>` : ''}${d.presencial ? `<div class="big" style="font-size:1.875rem">🤝<small> ${t('com o Igor')}</small></div>` : d.ex === 0 && d.series ? `<div class="big" style="font-size:1.875rem">${d.series}<small> ${tp(d.series, 'série', 'séries')}</small></div>` : `<div class="big" style="font-size:1.875rem">${d.completo === false && d.total ? `${d.ex}/${d.total}` : d.ex}<small> ${tp(d.completo === false && d.total ? d.total : d.ex, 'exercício', 'exercícios')}</small></div>`}${st.semanas > 0 ? `<div class="big" style="font-size:1.875rem;color:var(--accent-t)">🔥${st.semanas}<small> ${tp(st.semanas, 'semana seguida', 'semanas seguidas')}</small></div>` : ''}</div>
@@ -1795,7 +1853,7 @@ function mostraCorridas(box, lista, R, prox, origem = '') {
 const htmlGarmin = () => `<div class="card garmin" id="gmCard"><b>⌚ ${t('Relógio Garmin')}</b><div id="gmCorpo"><p class="muted small">${t('Carregando...')}</p></div></div>`;
 async function ligaGarmin(R, c, sem, prox) {
   const box = $('#gmCorpo'); if (!box || !db.garmin) return;
-  let st = null; try { st = await db.garmin.status(); } catch { $('#gmCard')?.remove(); return; } // sem servidor/sinal: some, sem mensagem de erro
+  let st = null; try { st = await db.garmin.status(); db.LS.set('garmin_on', !!st.conectado); } catch { $('#gmCard')?.remove(); return; } // sem servidor/sinal: some, sem mensagem de erro
   if (!st.configurado) { $('#gmCard')?.remove(); return; }
   if (!st.conectado) {
     box.innerHTML = `<p class="muted">${t('Conecta sua conta Garmin pra mandar os treinos do plano pro relógio e trazer as corridas de volta.')}</p><button class="btn mt" id="gmOn" style="width:100%">${t('Conectar Garmin')}</button>`;
@@ -2245,7 +2303,7 @@ routes.evolucao = async () => {
   <div class="grid2"><div class="card"><h3>${t('Peso')}</h3><div class="big" style="margin-top:4px">${p2 ? virgula(p2.peso_kg) : p.peso_kg ? virgula(p.peso_kg) : '–'}<small> kg</small></div><p class="muted">${p1 && p2 && p1 !== p2 ? t('{d} kg desde {data}', { d: (p2.peso_kg > p1.peso_kg ? '+' : '−') + virgula(Math.abs(p2.peso_kg - p1.peso_kg).toFixed(1)), data: fmtData(p1.data) }) : !p2 && p.peso_kg ? t('da sua ficha · seu ponto de partida') : t('registra pra acompanhar')}</p></div>
   <div class="card"><h3>${t('Cintura')}</h3><div class="big" style="margin-top:4px">${c2 ? virgula(c2.cintura_cm) : '–'}<small> cm</small></div><p class="muted">${c1 && c2 && c1 !== c2 ? t('{d} cm desde {data}', { d: (c2.cintura_cm > c1.cintura_cm ? '+' : '−') + Math.abs(c2.cintura_cm - c1.cintura_cm).toFixed(0), data: fmtData(c1.data) }) : c2 ? t('medida em {data}', { data: fmtData(c2.data) }) : ''}</p></div></div>
   <div class="card"><h3>${t('Treinos por mês')}</h3><p class="muted small">${t('Treinos completos em cada mês (igual ao desafio)')}</p><div class="row" style="align-items:flex-end;gap:10px;height:110px;margin-top:8px">${ks.length ? ks.map(k => `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end"><b style="font-size:0.9375rem">${meses[k]}</b><div style="width:100%;height:${meses[k] / mx * 56}px;background:var(--accent);border-radius:6px"></div><span class="muted small">${dataLocal(k + '-15T12:00', { month: 'short' })}</span></div>`).join('') : `<p class="muted">${t('Seu primeiro treino aparece aqui.')}</p>`}</div></div>
-  ${sessoes.length ? `<div class="card"><h3>${t('Meus treinos')}</h3><p class="muted small">${t('Toca num dia pra ver as séries que você fez.')}</p>${sessoes.slice(0, 8).map((x, j) => `<button class="linha" data-dia="${j}"><span style="color:var(--fg);flex:1;min-width:0">${fmtData(x.finalizada_em)} · ${esc(nomeCurto(x.titulo))}</span><span>${[x.duracao_s ? durCurta(x.duracao_s) : '', x.exercicios_total ? t('{a} de {b}', { a: x.exercicios_feitos ?? 0, b: x.exercicios_total }) : '', x.pendente ? '⏳' : ''].filter(Boolean).join(' · ')} ›</span></button>`).join('')}</div>` : ''}
+  ${sessoes.length ? `<div class="card"><h3>${t('Meus treinos')}</h3><p class="muted small">${t('Toca num dia pra ver as séries que você fez.')}</p>${sessoes.slice(0, 8).map((x, j) => `<button class="linha" data-dia="${j}"><span style="color:var(--fg);flex:1;min-width:0">${fmtData(x.finalizada_em)} · ${esc(nomeCurto(x.titulo))}</span><span>${[x.duracao_s ? durCurta(x.duracao_s) : '', x.exercicios_total ? t('{a} de {b}', { a: x.exercicios_feitos ?? 0, b: x.exercicios_total }) : '', x.fc_media ? '❤️ ' + x.fc_media : '', x.pendente ? '⏳' : ''].filter(Boolean).join(' · ')} ›</span></button>`).join('')}</div>` : ''}
   ${nomes.length ? `<div class="card"><h3>${t('Minhas cargas')}</h3><p class="muted">${t('O peso mais pesado do último treino e quanto mudou desde o anterior. Toca no exercício pra ver a evolução.')}</p>${(() => { const com = grupos.map(g => ({ ...g, nomes: g.nomes.filter(n => cargas[n]) })).filter(g => g.nomes.length), sem = nomes.filter(n => !cargas[n]);
     return (com.length ? com.map(g => `<p class="small" style="margin-top:12px;color:var(--accent-t);font-weight:600">${esc(g.tit)}</p>${g.nomes.map(linhaCarga).join('')}`).join('') : `<p class="muted mt">${t('Quando você anotar o peso durante o treino, ele aparece aqui.')}</p>`)
       + (sem.length ? `<details class="mt"><summary class="linha" style="cursor:pointer;color:var(--muted)"><span>${tp(sem.length, 'Ver {n} exercício ainda sem registro', 'Ver {n} exercícios ainda sem registro')}</span><span class="seta">▾</span></summary>${sem.map(linhaCarga).join('')}</details>` : ''); })()}</div>` : ''}</div>`, 'evolucao');
@@ -2321,7 +2379,7 @@ routes.evolucao = async () => {
 };
 // Diário: as séries de um treino feito (o que ela usava no Mfit)
 async function verTreinoDoDia(x) {
-  overlay(`<div class="modal" id="m" style="align-items:flex-start;overflow:auto"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:8px;margin-top:20px"><h2>${esc(nomeCurto(x.titulo))}</h2><p class="muted">${fmtData(x.finalizada_em)}${x.duracao_s ? ' · ' + durCurta(x.duracao_s) : ''}</p><div id="dl"><p class="muted">${t('Carregando…')}</p></div><button class="btn ghost sm" id="c">${t('Fechar')}</button></div></div>`);
+  overlay(`<div class="modal" id="m" style="align-items:flex-start;overflow:auto"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:8px;margin-top:20px"><h2>${esc(nomeCurto(x.titulo))}</h2><p class="muted">${fmtData(x.finalizada_em)}${x.duracao_s ? ' · ' + durCurta(x.duracao_s) : ''}</p>${x.fc_media ? `<p style="font-weight:600">⌚ ${linhaRelogio(x)} <span class="muted small">(${esc(nomeRelogio(x.relogio))})</span></p>` : ''}<div id="dl"><p class="muted">${t('Carregando…')}</p></div><button class="btn ghost sm" id="c">${t('Fechar')}</button></div></div>`);
   $('#c').onclick = closeOverlay;
   const rows = x.pendente ? (x.series?.length ? x.series : null) : !x.id ? null : await rapido(db.seriesDe(x.id), null, 6000), el = $('#dl'); if (!el) return;
   if (!rows) return el.innerHTML = `<p class="muted">${x.pendente ? t('Esse treino ainda tá esperando sinal pra subir. As séries aparecem aqui depois.') : t('Sem internet pra mostrar as séries agora.')}</p>`;
@@ -2388,6 +2446,7 @@ routes.perfil = async () => {
   <details class="cfg" id="cfg" ${S.cfgAberto ? 'open' : ''}><summary class="card row between"><b style="font-size:0.9375rem">⚙️ ${t('Configurações')}</b><span class="muted small">${t('letra, tema, idioma, senha')} ▾</span></summary><div class="cfg-box">
   <div class="card"><div class="row between"><b style="font-size:0.9375rem">${t('Cronômetro na tela de bloqueio')}</b><button class="sw ${chipOff() ? '' : 'on'}" id="chipOn" role="switch" aria-checked="${!chipOff()}" aria-label="${t('Cronômetro na tela de bloqueio')}"></button></div><p class="muted">${/iPhone|iPad|iPod/.test(navigator.userAgent) ? t('Mostra o descanso na tela de bloqueio, como o Spotify. No iPhone o apito só toca com o app aberto: no descanso, deixa a tela acesa.') : t('Mostra o descanso em cima, como o Spotify, e apita quando acaba. Pode pausar a música enquanto o descanso roda.')}</p></div>
   ${'<div class="card" id="stv"><div class="row between"><b style="font-size:0.9375rem">Strava</b></div><p class="muted">…</p></div>'}
+  <div class="card" id="rlg"><b style="font-size:0.9375rem">⌚ ${t('Relógio')}</b><p class="muted">…</p></div>
   <div class="card"><b style="font-size:0.9375rem">Aa ${t('Tamanho da letra')}</b><div class="row opts3" style="gap:6px;margin-top:8px" role="radiogroup">${[['', 'Normal', 0.9375], ['g', 'Grande', 1.0625], ['gg', 'Maior', 1.1875]].map(([v, n, z]) => `<button class="btn sm ${letraAtual() === v ? '' : 'ghost'}" data-letra="${v}" role="radio" aria-checked="${letraAtual() === v}" style="flex:1;min-width:0;padding:0 6px;white-space:normal;line-height:1.1;font-size:${z}rem">${t(n)}</button>`).join('')}</div><p class="muted small mt">${t('Só nesse celular. Também segue a letra que você escolheu no celular.')}</p></div>
   <div class="card"><b style="font-size:0.9375rem">🎨 ${t('Aparência')}</b><div class="row opts3" style="gap:6px;margin-top:8px" id="tema" role="radiogroup">${[['escuro', 'Escuro'], ['claro', 'Claro'], ['auto', 'Igual ao celular']].map(([k, n]) => `<button class="btn sm ${temaAtual() === k ? '' : 'ghost'}" data-tema="${k}" role="radio" aria-checked="${temaAtual() === k}" style="flex:1;min-width:0;padding:0 6px;white-space:normal;line-height:1.1">${t(n)}</button>`).join('')}</div><p class="muted mt">${t('Escuro é o padrão do time. No claro o fundo fica branco.')}</p></div>
   <div class="card"><div class="row between"><b style="font-size:0.9375rem">🌐 ${t('Idioma')}</b><button class="btn ghost sm" id="idi">${infoIdioma().flag} ${infoIdioma().nome}</button></div><p class="muted">${t('O app aparece nesse idioma. Treinos, dicas e recados do Igor continuam em português.')}</p></div>
@@ -2399,7 +2458,7 @@ routes.perfil = async () => {
   if ($('#cfg')) $('#cfg').ontoggle = () => { S.cfgAberto = $('#cfg').open; }; // trocar a letra/tema redesenha: Configurações continua aberta
   $$('[data-letra]').forEach(b => b.onclick = () => { aplicaLetra(b.dataset.letra); routes.perfil(); });
   $$('#tema [data-tema]').forEach(b => b.onclick = () => { try { localStorage.setItem('tema', JSON.stringify(b.dataset.tema)); } catch {} window.aplicarTema?.(); $$('#tema [data-tema]').forEach(x => { x.classList.toggle('ghost', x !== b); x.setAttribute('aria-checked', x === b); }); });
-  $('#idi').onclick = escolherIdioma; if ($('#stv')) cartaoStrava(); if ($('#chipOn')) $('#chipOn').onclick = () => { const b = $('#chipOn'), liga = !b.classList.contains('on'); b.classList.toggle('on', liga); b.setAttribute('aria-checked', liga); try { liga ? localStorage.setItem('chip_on', '1') : localStorage.removeItem('chip_on'); } catch {} };
+  $('#idi').onclick = escolherIdioma; if ($('#stv')) cartaoStrava(); if ($('#rlg')) cartaoRelogio(); if ($('#chipOn')) $('#chipOn').onclick = () => { const b = $('#chipOn'), liga = !b.classList.contains('on'); b.classList.toggle('on', liga); b.setAttribute('aria-checked', liga); try { liga ? localStorage.setItem('chip_on', '1') : localStorage.removeItem('chip_on'); } catch {} };
   // Responder o Igor: vai pela função do banco (só a sessão dela, até 1000 letras) e aparece embaixo da resposta dele
   const enviarResp = async id => {
     const inp = $(`[data-rin="${id}"]`), bt = $(`[data-rsend="${id}"]`), tx = inp?.value.trim(); if (!inp || bt.disabled) return; if (!tx) { toast(t('Escreve sua resposta antes de enviar.'), true); return inp.focus(); }

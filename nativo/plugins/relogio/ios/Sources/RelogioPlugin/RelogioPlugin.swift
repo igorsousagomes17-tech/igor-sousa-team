@@ -17,7 +17,8 @@ public class RelogioPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "disponivel", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "agendarCorrida", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "agendadas", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "lerCorridas", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "lerCorridas", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "lerTreino", returnType: CAPPluginReturnPromise)
     ]
 
     private let saude = HKHealthStore()
@@ -182,6 +183,36 @@ public class RelogioPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve(["corridas": lista])
             }
             self.saude.execute(q)
+        }
+    }
+
+    // MARK: - Batimento e gasto de um treino (musculação ou qualquer outro)
+
+    /// call: { inicio: ISO, fim: ISO } → { fc, fc_max, kcal } medidos pelo relógio nesse horário (0 quando não tem dado)
+    /// Usa as amostras do Saúde no intervalo: vale com ou sem "Exercício" aberto no relógio (aberto mede mais vezes).
+    @objc func lerTreino(_ call: CAPPluginCall) {
+        guard HKHealthStore.isHealthDataAvailable() else { return call.reject("App Saúde indisponível", "SEM_SUPORTE") }
+        let iso = ISO8601DateFormatter(); iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let iso2 = ISO8601DateFormatter()
+        let lerData: (String) -> Date? = { k in call.getString(k).flatMap { iso.date(from: $0) ?? iso2.date(from: $0) } }
+        guard let ini = lerData("inicio"), let fim = lerData("fim"), fim > ini else { return call.reject("Horário inválido", "ARGUMENTO") }
+        let batimento = HKQuantityType.quantityType(forIdentifier: .heartRate)!
+        let energia = HKQuantityType.quantityType(forIdentifier: .activeEnergyBurned)!
+        saude.requestAuthorization(toShare: nil, read: [batimento, energia, HKObjectType.workoutType()]) { [weak self] _, erro in
+            guard let self = self else { return }
+            if let erro = erro { return call.reject(erro.localizedDescription, "NEGADO") }
+            let filtro = HKQuery.predicateForSamples(withStart: ini, end: fim, options: [])
+            let bpm = HKUnit.count().unitDivided(by: .minute())
+            let grupo = DispatchGroup(); var fc = 0.0, fcMax = 0.0, kcal = 0.0
+            grupo.enter()
+            self.saude.execute(HKStatisticsQuery(quantityType: batimento, quantitySamplePredicate: filtro, options: [.discreteAverage, .discreteMax]) { _, st, _ in
+                fc = st?.averageQuantity()?.doubleValue(for: bpm) ?? 0; fcMax = st?.maximumQuantity()?.doubleValue(for: bpm) ?? 0; grupo.leave()
+            })
+            grupo.enter()
+            self.saude.execute(HKStatisticsQuery(quantityType: energia, quantitySamplePredicate: filtro, options: .cumulativeSum) { _, st, _ in
+                kcal = st?.sumQuantity()?.doubleValue(for: .kilocalorie()) ?? 0; grupo.leave()
+            })
+            grupo.notify(queue: .main) { call.resolve(["fc": Int(fc.rounded()), "fc_max": Int(fcMax.rounded()), "kcal": Int(kcal.rounded())]) }
         }
     }
 }
