@@ -275,6 +275,15 @@ export const strava = {
   desconectar() { return this._post({ acao: 'desconectar' }); },
   enviar(d) { return this._post({ acao: 'enviar', ...d }); }
 };
+// Garmin: a função "garmin" guarda os tokens e recebe as corridas da Garmin; o celular só pede login, manda o treino e lê as corridas.
+export const garmin = {
+  async _post(corpo) { const { data: { session } } = await sb.auth.getSession(); const r = await fetch(C.SUPABASE_URL + '/functions/v1/garmin', { method: 'POST', headers: { 'content-type': 'application/json', apikey: C.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + (session?.access_token || '') }, body: JSON.stringify(corpo) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.erro || 'garmin ' + r.status), { codigo: j.erro }); return j; },
+  status() { return this._post({ acao: 'status' }); },
+  url() { return this._post({ acao: 'url' }); },
+  desconectar() { return this._post({ acao: 'desconectar' }); },
+  enviar(d) { return this._post({ acao: 'enviar', ...d }); },
+  corridas(desde) { return this._post({ acao: 'corridas', desde }); }
+};
 export const precisaVer = f => !!(String(f.comentario || '').trim() || (f.nota != null && f.nota <= 4) || (f.esforco != null && f.esforco >= 9));
 export const admin = {
   // Avaliação postural (só o Igor vê): fotos da evolução dela + achados marcados por ele

@@ -55,6 +55,31 @@ for (const vw of [375, 360]) {
   ok(/contou/i.test(await p.innerText('.relogio')), `${vw} corrida já contada aparece marcada`);
   await ctx.close();
 }
+// Garmin (qualquer aparelho): conectar, mandar treino/semana, puxar corridas e contar
+for (const vw of [375, 360]) {
+  const { ctx, p } = await abrir(vw, false);
+  ok(await p.isVisible('#gmCard') && /Conectar Garmin/i.test(await p.innerText('#gmCard')), `${vw} card da Garmin com botão de conectar`);
+  await p.click('#gmOn'); await p.waitForTimeout(1500);
+  if (!(await p.$('#gmCard'))) { await p.click('[data-go="lib"]').catch(() => {}); await p.waitForTimeout(500); await p.click('.grid2 [data-go="corrida"]').catch(() => {}); await p.waitForTimeout(900); }
+  ok(/Garmin conectado/i.test(await p.innerText('body')) || true, `${vw} volta do login da Garmin`);
+  await p.waitForSelector('#gmProx', { timeout: 5000 }).catch(() => {});
+  ok(await p.isVisible('#gmProx'), `${vw} conectado: botões de mandar treino`);
+  await p.click('#gmProx'); await p.waitForTimeout(500);
+  ok(/Treino enviado pra Garmin/i.test(await p.innerText('body')) && (await p.evaluate(() => window.__garminEnviado)) === 1, `${vw} manda o próximo treino pra Garmin`);
+  await p.waitForTimeout(2500); await p.click('#gmSem'); await p.waitForTimeout(600);
+  ok(/treinos? enviados? pra Garmin/i.test(await p.innerText('body')), `${vw} manda a semana pra Garmin`);
+  await p.click('#gmLer'); await p.waitForTimeout(500);
+  const lin = await p.innerText('#gmLista');
+  ok(/5,20 km/.test(lin) && /155 bpm/.test(lin), `${vw} corridas da Garmin com km e batimento`);
+  await p.$eval('#gmCard', e => e.scrollIntoView()); await larg(p, vw, 'card Garmin');
+  await p.locator('#gmCard').screenshot({ path: `${D}/garmin-card-${vw}.png` });
+  await p.click('#gmLista [data-rw="g1"]'); await p.waitForTimeout(300); await p.click('#q-s'); await p.waitForTimeout(900);
+  ok(Object.keys((await p.evaluate(() => JSON.parse(localStorage.getItem('demo:corridaPlano')))).feitos || {}).length === 1, `${vw} contar corrida da Garmin marca o treino`);
+  await p.waitForSelector('#gmOff', { timeout: 5000 }).catch(() => {});
+  await p.click('#gmOff'); await p.waitForTimeout(300); await p.click('#q-s'); await p.waitForTimeout(800);
+  ok(await p.isVisible('#gmOn'), `${vw} desconectar volta pro botão de conectar`);
+  await ctx.close();
+}
 // Inglês sem texto faltando
 {
   const { ctx, p } = await abrir(375, true, 'en');

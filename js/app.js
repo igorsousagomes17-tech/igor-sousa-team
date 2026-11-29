@@ -1579,6 +1579,7 @@ if (!DEMO && db.traduzir) ligarTradutor((id, textos) => db.traduzir(id, textos))
 let redesenho = null;
 window.addEventListener('traducoes', () => { clearTimeout(redesenho); redesenho = setTimeout(() => { if (!rotaAtual || !routes[rotaAtual] || ['sessao', 'fim', 'assistente', 'login', 'entrada', 'convite'].includes(rotaAtual) || document.querySelector('#overlay .modal') || document.activeElement?.matches?.('input,textarea')) return; routes[rotaAtual](argAtual); }, 300); });
 // Alarme do descanso pelo servidor: no iPhone, com a tela apagada, é o único jeito de tocar e vibrar
+{ const ps = new URLSearchParams(location.search), q = ps.get('garmin'); if (q) { ps.delete('garmin'); history.replaceState(null, '', location.pathname + (ps.toString() ? '?' + ps : '') + location.hash); setTimeout(() => toast(q === 'ok' ? t('Garmin conectado ✓ Agora dá pra mandar os treinos de corrida pro relógio.') : t('Não deu pra conectar a Garmin agora. Tenta de novo.'), q !== 'ok'), 1200); } }
 { const ps = new URLSearchParams(location.search), q = ps.get('strava'); if (q) { ps.delete('strava'); history.replaceState(null, '', location.pathname + (ps.toString() ? '?' + ps : '') + location.hash); setTimeout(() => { if (q === 'ok') { db.LS.set('strava_on', true); toast(t('Strava conectado ✓ O próximo treino que você finalizar vai pro seu Strava.')); } else toast(q === 'sem_permissao' ? t('Pra lançar os treinos, o Strava precisa da permissão de publicar. Tenta de novo e deixa essa opção marcada.') : t('Não deu pra conectar o Strava agora. Tenta de novo.'), true); }, 1200); } }
 // App das lojas: aviso do fim do descanso/tempo é notificação do próprio celular (toca com ela no WhatsApp ou com a tela
 // bloqueada). O push do navegador não existe dentro do app das lojas: antes, fora do app, não chegava nada (Nicolle 23/11).
@@ -1675,6 +1676,7 @@ routes.corrida = async (modo) => {
     ${c.vdot ? `<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${ritmos}</div>` : `<p class="muted">${t('Sem um tempo seu, os treinos vão pela sensação (dá pra conversar, frases curtas, quase sem falar). Faz o teste de 3 km da semana 4 ou coloca um tempo recente.')}</p>`}</div>
   <details class="card"><summary><b>${t('Ver plano completo')}</b></summary><div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">${plano.semanas.map(s => `<div><b class="small">${t('Semana {n}', { n: s.n + 1 })} · ${t(R.FASES[s.fase].nome)}${s.alivio ? ' · ' + t('alívio') : ''}</b><p class="muted small">${s.sessoes.map(x => `${feitos[x.id] ? '✓ ' : ''}${esc(R.nomeT(x))} (${t('{n} min', { n: x.min })})`).join(' · ')}</p></div>`).join('')}</div></details>
   ${RELOGIO() && !acabou ? htmlRelogio() : `<div class="card"><b>📍 ${t('Distância e GPS')}</b><p class="muted">${t('O app guia o tempo e o ritmo de cada bloco. Pra ver a distância e o pace na hora, usa o relógio ou o Strava junto.')}</p></div>`}
+  ${!acabou && db.garmin ? htmlGarmin() : ''}
   <div class="card" style="border:1px solid var(--accent)"><b>⚠ ${t('Cuidado com a canela e o joelho')}</b><p class="muted">${t('Dor que piora correndo ou que dura mais de 2 dias: para e chama o Igor. Treino perdido não se recupera dobrando: segue o plano de onde está.')}</p></div>
   <button class="link-fim" data-go="corrida" data-arg="novo">${t('Trocar meta / refazer plano')}</button></div>`, 'home');
   $$('[data-cs]').forEach(b => b.onclick = async () => {
@@ -1683,6 +1685,7 @@ routes.corrida = async (modo) => {
   });
   $('#cRit').onclick = () => atualizaRitmo(R, c);
   if (RELOGIO() && !acabou) ligaRelogio(R, c, plano, sem, prox);
+  if (!acabou && db.garmin) ligaGarmin(R, c, sem, prox);
 };
 
 // Novo tempo (teste, prova ou de outra corrida) → recalcula todos os ritmos do plano
@@ -1750,20 +1753,63 @@ function ligaRelogio(R, c, plano, sem, prox) {
     try { const desde = new Date((c.inicio || diaLocal()) + 'T00:00:00'); desde.setDate(desde.getDate() - 7); lista = (await RW.lerCorridas({ desde: desde.toISOString() }))?.corridas || []; }
     catch (e) { box.innerHTML = `<p class="muted small">${esc(erroRelogio(e))}</p>`; return; }
     if (!lista.length) { box.innerHTML = `<p class="muted small">${t('Nenhuma corrida encontrada. Se acabou de correr, espera o relógio sincronizar com o iPhone e puxa de novo.')}</p>`; return; }
-    const usadas = db.LS.get('relogioUsadas', {}), km = R.METAS[c.meta]?.km;
-    const total = prox.blocos.reduce((a, b) => a + b.seg, 0);
-    box.innerHTML = lista.slice(0, 6).map(x => {
-      const pace = x.km > 0.2 ? R.fmtPace(x.seg / x.km) + ' /km' : '—';
-      return `<div class="relogio-corrida"><div style="min-width:0"><b>${fmtData(x.inicio)} · ${x.km ? dec(x.km.toFixed(2)) + ' km' : t('sem distância')}</b>
-        <p class="muted small">${R.fmtTempo(x.seg)} · ${pace}${x.fc ? ' · ' + t('{n} bpm', { n: x.fc }) : ''}${x.kcal ? ' · ' + t('{n} kcal', { n: x.kcal }) : ''}</p></div>
-        ${usadas[x.id] ? `<span class="pill">✓ ${t('contou')}</span>` : `<button class="btn sm ghost" data-rw="${esc(x.id)}">${t('Contar')}</button>`}</div>`;
-    }).join('') + `<p class="muted small mt">${t('"Contar" marca a corrida como o próximo treino do plano: {x}.', { x: R.nomeT(prox) })}</p>`;
-    $$('[data-rw]').forEach(b => b.onclick = async () => {
-      const x = lista.find(y => y.id === b.dataset.rw); if (!x) return;
-      const ok = await perguntar(t('Contar essa corrida?'), t('Ela entra como "{x}" no seu plano e no seu histórico.', { x: R.nomeT(prox) }), t('Contar'), t('Voltar')); if (!ok) return;
-      if (!registraCorrida(prox, x.seg, total, R.nomePt(prox), x.fim)) return toast(t('Corrida muito curta pra contar.'), true);
-      db.LS.set('relogioUsadas', { ...usadas, [x.id]: 1 }); toast(t('Corrida registrada ✓')); routes.corrida();
-    });
+    mostraCorridas(box, lista, R, prox);
+  };
+}
+// Lista de corridas vindas de um relógio (Apple Watch ou Garmin): km, pace, batimento e "Contar" no próximo treino do plano
+function mostraCorridas(box, lista, R, prox, origem = '') {
+  const usadas = db.LS.get('relogioUsadas', {}), total = prox.blocos.reduce((a, b) => a + b.seg, 0);
+  box.innerHTML = lista.slice(0, 6).map(x => {
+    const pace = x.km > 0.2 ? R.fmtPace(x.seg / x.km) + ' /km' : '—';
+    return `<div class="relogio-corrida"><div style="min-width:0"><b>${fmtData(x.inicio)} · ${x.km ? dec(x.km.toFixed(2)) + ' km' : t('sem distância')}</b>
+      <p class="muted small">${R.fmtTempo(x.seg)} · ${pace}${x.fc ? ' · ' + t('{n} bpm', { n: x.fc }) : ''}${x.kcal ? ' · ' + t('{n} kcal', { n: x.kcal }) : ''}</p></div>
+      ${usadas[x.id] ? `<span class="pill">✓ ${t('contou')}</span>` : `<button class="btn sm ghost" data-rw="${esc(x.id)}">${t('Contar')}</button>`}</div>`;
+  }).join('') + `<p class="muted small mt">${t('"Contar" marca a corrida como o próximo treino do plano: {x}.', { x: R.nomeT(prox) })}</p>`;
+  box.querySelectorAll('[data-rw]').forEach(b => b.onclick = async () => {
+    const x = lista.find(y => y.id === b.dataset.rw); if (!x) return;
+    const ok = await perguntar(t('Contar essa corrida?'), t('Ela entra como "{x}" no seu plano e no seu histórico.', { x: R.nomeT(prox) }), t('Contar'), t('Voltar')); if (!ok) return;
+    if (!registraCorrida(prox, x.seg, total, R.nomePt(prox), x.fim, origem)) return toast(t('Corrida muito curta pra contar.'), true);
+    db.LS.set('relogioUsadas', { ...db.LS.get('relogioUsadas', {}), [x.id]: 1 }); toast(t('Corrida registrada ✓')); routes.corrida();
+  });
+}
+
+// GARMIN (qualquer aparelho: navegador, Android, iPhone). A função "garmin" no servidor faz login, manda o treino e recebe as corridas.
+const htmlGarmin = () => `<div class="card garmin" id="gmCard"><b>⌚ ${t('Relógio Garmin')}</b><div id="gmCorpo"><p class="muted small">${t('Carregando...')}</p></div></div>`;
+async function ligaGarmin(R, c, sem, prox) {
+  const box = $('#gmCorpo'); if (!box || !db.garmin) return;
+  let st = null; try { st = await db.garmin.status(); } catch { $('#gmCard')?.remove(); return; } // sem servidor/sinal: some, sem mensagem de erro
+  if (!st.configurado) { $('#gmCard')?.remove(); return; }
+  if (!st.conectado) {
+    box.innerHTML = `<p class="muted">${t('Conecta sua conta Garmin pra mandar os treinos do plano pro relógio e trazer as corridas de volta.')}</p><button class="btn mt" id="gmOn" style="width:100%">${t('Conectar Garmin')}</button>`;
+    $('#gmOn').onclick = async () => { const b = $('#gmOn'); b.disabled = true; try { const { url } = await db.garmin.url(); location.href = url; } catch { b.disabled = false; toast(t('Não deu pra abrir a Garmin agora. Tenta de novo.'), true); } };
+    return;
+  }
+  const envia = async (x, data) => db.garmin.enviar(corridaPraRelogio(R, c, x, data));
+  box.innerHTML = `<p class="muted">${t('O treino aparece no relógio depois que ele sincroniza com o app Garmin Connect, no dia marcado.')}</p>
+    <button class="btn mt" id="gmProx" style="width:100%">${t('Mandar o próximo treino pro relógio')}</button>
+    <button class="btn ghost mt" id="gmSem" style="width:100%">${t('Mandar a semana toda')}</button>
+    <div class="row between mt"><b>${t('Corridas do relógio')}</b><button class="back" style="color:var(--accent)" id="gmLer">${t('puxar')}</button></div>
+    <div id="gmLista"><p class="muted small">${t('As corridas chegam sozinhas depois que o relógio sincroniza. Toca em puxar pra ver.')}</p></div>
+    <button class="back small mt" id="gmOff" style="color:var(--muted);text-decoration:underline">${t('Desconectar Garmin')}</button>`;
+  const erro = e => toast(e?.codigo === 'sem_permissao' ? t('A Garmin não deixou receber treino. No app Garmin Connect, libera "importar treinos" pro Igor Sousa Team.') : t('Não deu pra falar com a Garmin agora. Tenta de novo.'), true);
+  $('#gmProx').onclick = async () => { const b = $('#gmProx'); b.disabled = true; try { await envia(prox, diaLocal()); toast(t('Treino enviado pra Garmin ✓')); } catch (e) { erro(e); } finally { b.disabled = false; } };
+  $('#gmSem').onclick = async () => {
+    const feitos = c.feitos || {}, falta = sem.sessoes.filter(x => !feitos[x.id]); if (!falta.length) return toast(t('Essa semana já está toda feita ✓'));
+    const b = $('#gmSem'); b.disabled = true; let n = 0;
+    try { for (const [k, x] of falta.entries()) { const d = new Date(); d.setDate(d.getDate() + k * 2); await envia(x, diaLocal(d)); n++; } toast(tp(n, '{n} treino enviado pra Garmin ✓', '{n} treinos enviados pra Garmin ✓')); }
+    catch (e) { erro(e); } finally { b.disabled = false; }
+  };
+  $('#gmLer').onclick = async () => {
+    const l = $('#gmLista'); l.innerHTML = `<p class="muted small">${t('Buscando na Garmin...')}</p>`;
+    let lista = [];
+    try { const desde = new Date((c.inicio || diaLocal()) + 'T00:00:00'); desde.setDate(desde.getDate() - 7); lista = (await db.garmin.corridas(desde.toISOString()))?.corridas || []; }
+    catch { l.innerHTML = `<p class="muted small">${t('Não deu pra falar com a Garmin agora. Tenta de novo.')}</p>`; return; }
+    if (!lista.length) { l.innerHTML = `<p class="muted small">${t('Nenhuma corrida ainda. Depois de correr, abre o app Garmin Connect pra sincronizar e puxa de novo.')}</p>`; return; }
+    mostraCorridas(l, lista, R, prox, 'garmin');
+  };
+  $('#gmOff').onclick = async () => {
+    const ok = await perguntar(t('Desconectar a Garmin?'), t('As corridas que vieram da Garmin saem do app. As que você já contou continuam no seu histórico.'), t('Desconectar'), t('Voltar')); if (!ok) return;
+    try { await db.garmin.desconectar(); toast(t('Garmin desconectado.')); ligaGarmin(R, c, sem, prox); } catch { toast(t('Não deu pra desconectar agora. Tenta de novo.'), true); }
   };
 }
 function montarCorrida(R) {
@@ -1803,10 +1849,10 @@ function montarCorrida(R) {
 
 // TREINO DE CORRIDA GUIADO ----------------------------------------------------------------------
 const corridaGuardada = id => { const g = db.LS.get('corridaAberta', null); return g && g.dono === S.perfil?.id && g.id === id && Date.now() - g.em < 12 * 3600000 ? g : null; };
-function registraCorrida(s, seg, total, nomePt, quando = null) {
+function registraCorrida(s, seg, total, nomePt, quando = null, origem = '') {
   if (seg < 60) return false;
   const completa = seg >= total * 0.9;
-  novaFila({ s: { titulo: `Corrida · ${nomePt}`, total: 1 }, sid: null, seriesOk: true, series: [], patch: { duracao_s: seg, exercicios_feitos: completa ? 1 : 0, exercicios_total: 1, finalizada_em: quando || new Date().toISOString() } });
+  novaFila({ s: { titulo: `Corrida · ${nomePt}${origem === 'garmin' ? ' · Garmin' : ''}`, total: 1 }, sid: null, seriesOk: true, series: [], patch: { duracao_s: seg, exercicios_feitos: completa ? 1 : 0, exercicios_total: 1, finalizada_em: quando || new Date().toISOString() } }); // " · Garmin": o tira-dúvidas (IA) pula esse treino (contrato da Garmin)
   S.sessoes = null;
   if (completa) { const c = cfgCorrida(); if (c) salvaCorrida({ ...c, feitos: { ...(c.feitos || {}), [s.id]: true } }); }
   return true;

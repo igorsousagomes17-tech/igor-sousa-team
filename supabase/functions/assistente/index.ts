@@ -378,7 +378,7 @@ DADOS DA ALUNA (vindos do app agora; use só o que for relevante pra pergunta; n
 TREINO DO MÊS:
 ${treinoTxt}
 ÚLTIMOS TREINOS FEITOS:
-${(sessoes.data || []).map((s: any) => `- ${String(s.finalizada_em).slice(0, 10)} ${s.titulo}: ${s.exercicios_feitos}/${s.exercicios_total} exercícios, ${Math.round((s.duracao_s || 0) / 60)} min, esforço ${s.esforco ?? '-'}/10, nota ${s.nota ?? '-'}${s.comentario ? `, recado dela: "${s.comentario}"` : ''}${s.resposta_igor ? `, resposta do Igor: "${s.resposta_igor}"` : ''}`).join('\n') || '- nenhum ainda'}
+${(sessoes.data || []).filter((s: any) => !/ · Garmin$/.test(s.titulo || '')).map((s: any) => `- ${String(s.finalizada_em).slice(0, 10)} ${s.titulo}: ${s.exercicios_feitos}/${s.exercicios_total} exercícios, ${Math.round((s.duracao_s || 0) / 60)} min, esforço ${s.esforco ?? '-'}/10, nota ${s.nota ?? '-'}${s.comentario ? `, recado dela: "${s.comentario}"` : ''}${s.resposta_igor ? `, resposta do Igor: "${s.resposta_igor}"` : ''}`).join('\n') || '- nenhum ainda'}
 ÚLTIMA CARGA POR EXERCÍCIO:
 ${Object.entries(ultimas).slice(0, 40).map(([n, v]) => `- ${n}: ${v}`).join('\n') || '- sem registro'}
 EVOLUÇÃO (mais recente primeiro):

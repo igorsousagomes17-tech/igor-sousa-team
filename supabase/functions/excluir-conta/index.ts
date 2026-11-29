@@ -1,6 +1,6 @@
 // Edge Function "excluir-conta": a própria aluna apaga a conta dela de dentro do app (exigência da App Store e da Play Store).
 // Confere a senha de novo, apaga as fotos dela no Storage e depois o usuário no Auth.
-// Apagar o usuário leva junto (on delete cascade) perfil, planos, treinos, sessões, séries, pontos, evolução, chat, avisos e Strava.
+// Apagar o usuário leva junto (on delete cascade) perfil, planos, treinos, sessões, séries, pontos, evolução, chat, avisos, Strava e Garmin.
 // O admin (Igor) não consegue se excluir por aqui, pra não perder o painel sem querer.
 // Deploy: painel do Supabase › Edge Functions › excluir-conta (Verify JWT ligado ou desligado: a função confere sozinha).
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
@@ -37,6 +37,12 @@ Deno.serve(async (req) => {
       if (arqs.length < 100) break;
     }
   } catch (_) { /* sem bucket ou sem fotos: segue */ }
+
+  // Garmin: a Garmin exige avisar que ela saiu (apaga o registro lá). Os dados daqui saem no cascade.
+  try {
+    const { data: g } = await admin.from('garmin_conexoes').select('access_token').eq('aluna_id', user.id).maybeSingle();
+    if (g?.access_token) await fetch('https://apis.garmin.com/partner-gateway/rest/user/registration', { method: 'DELETE', headers: { Authorization: 'Bearer ' + g.access_token } });
+  } catch (_) { /* sem tabela ou sem conexão: segue */ }
 
   // Quem ela indicou continua com conta, só perde a ligação com ela
   await admin.from('profiles').update({ indicada_por: null }).eq('indicada_por', user.id);
