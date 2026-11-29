@@ -1781,7 +1781,13 @@ async function ligaGarmin(R, c, sem, prox) {
   if (!st.configurado) { $('#gmCard')?.remove(); return; }
   if (!st.conectado) {
     box.innerHTML = `<p class="muted">${t('Conecta sua conta Garmin pra mandar os treinos do plano pro relógio e trazer as corridas de volta.')}</p><button class="btn mt" id="gmOn" style="width:100%">${t('Conectar Garmin')}</button>`;
-    $('#gmOn').onclick = async () => { const b = $('#gmOn'); b.disabled = true; try { const { url } = await db.garmin.url(); location.href = url; } catch { b.disabled = false; toast(t('Não deu pra abrir a Garmin agora. Tenta de novo.'), true); } };
+    $('#gmOn').onclick = async () => {
+      const b = $('#gmOn'); b.disabled = true;
+      // No app de loja o login da Garmin abre no navegador do celular: quando ela voltar pro app, confere de novo
+      const volta = () => { if (document.visibilityState !== 'visible') return; document.removeEventListener('visibilitychange', volta); if ($('#gmCorpo')) ligaGarmin(R, c, sem, prox); };
+      document.addEventListener('visibilitychange', volta);
+      try { const { url } = await db.garmin.url(); location.href = url; } catch { b.disabled = false; document.removeEventListener('visibilitychange', volta); toast(t('Não deu pra abrir a Garmin agora. Tenta de novo.'), true); }
+    };
     return;
   }
   const envia = async (x, data) => db.garmin.enviar(corridaPraRelogio(R, c, x, data));
