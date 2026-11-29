@@ -1932,4 +1932,5 @@ export default {
   "O pedido que está com o Igor sai da fila e você monta de novo.": ["The request Igor has leaves the queue and you build it again.", "El pedido que tiene Igor sale de la fila y lo armas de nuevo.", "Igor 手上的请求会撤回，你重新生成。", "Igor के पास वाला अनुरोध हट जाएगा और आप फिर से बनाओगी।", "La demande chez Igor est retirée et tu la refais."],
   "Mudar": ["Change", "Cambiar", "修改", "बदलो", "Changer"],
   "O Igor liberou sua planilha ✓": ["Igor released your plan ✓", "Igor liberó tu planilla ✓", "Igor 发布了你的计划 ✓", "Igor ने आपका प्लान जारी कर दिया ✓", "Igor a validé ton plan ✓"],
+  "Toca pra ver a sua semana de corrida.": ["Tap to see your running week.", "Toca para ver tu semana de carrera.", "点这里看你这周的跑步计划。", "अपना रनिंग हफ़्ता देखने के लिए टैप करो।", "Touche pour voir ta semaine de course."],
 }

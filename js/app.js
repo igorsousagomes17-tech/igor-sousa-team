@@ -291,6 +291,7 @@ routes.home = async () => {
   const p = S.perfil;
   const [plano, sessoes, recado, desafio, programas] = await Promise.all([rapido(cache3('plano@' + p.id, () => db.planoAtual(p.id)), db.LS.get('plano')), sessoesComFila(p), rapido(cache3('recado', () => db.recadoAtual()), null), rapido(cache3('desafio', () => db.desafioAtual()), null), rapido(cache3('programas', () => db.programas()), db.LS.get('programas', []))]);
   if (rotaAtual !== 'home') return; // ela já foi pra outra tela enquanto carregava
+  avisoPlanilhaCorrida(); // planilha de corrida liberada (ou com recado) pelo Igor: card no topo do Início
   // Treina em casa e o Igor fez a planilha "Em casa": na 1ª vez já abre nela (antes o Início mandava o treino da academia)
   const pCasa = /casa/.test(p.local_treino || '') && !S.sessao && !db.LS.get('slot', 0) && (plano?.opcoes || []).find(o => /casa/i.test(o.titulo || ''));
   if (pCasa && pCasa.slot !== (plano.slot || 1)) { db.LS.set('slot', pCasa.slot); delete fresco['plano@' + p.id]; return routes.home(); }
@@ -1910,6 +1911,15 @@ function telaPlanilha(R, c, rev = null) {
   if (prox && !acabou && db.garmin) ligaGarmin(R, c, sem, prox);
 }
 
+// O app das lojas não recebe push do servidor: o Início confere se o Igor já liberou a planilha de corrida dela
+function avisoPlanilhaCorrida() {
+  const ped = pedidoCorrida(); if (!ped || !db.corridaPedidos) return;
+  db.corridaPedidos.meu(ped.id).then(r => {
+    if (!r || !['aprovado', 'refazer'].includes(r.status)) return;
+    setTimeout(() => { const v = rotaAtual === 'home' && $('.view .topbar'); if (!v || $('#plAviso')) return;
+      v.insertAdjacentHTML('afterend', `<button class="card" id="plAviso" data-go="corrida" style="border:2px solid var(--accent);text-align:left;width:100%"><b>🏃 ${r.status === 'aprovado' ? t('O Igor liberou sua planilha ✓') : t('O Igor deixou um recado')}</b><p class="muted small">${r.status === 'aprovado' ? t('Toca pra ver a sua semana de corrida.') : t('Ele pediu um ajuste antes de liberar.')}</p></button>`); }, 400);
+  }).catch(() => {});
+}
 // Resumo curto da planilha (vai no aviso pro Igor e na lista dele): "21k · 14 semanas · 3x/semana"
 const resumoCorrida = (R, c) => { try { const P = R.gerarPlano(c); return `${R.METAS[c.meta].nome} · ${P.n} semanas · ${c.v === 2 ? c.diasSem.length : c.dias}x/semana${c.comeco ? ' · do zero' : ''}`; } catch { return c.meta; } };
 const pedidoCorrida = () => { const p = db.LS.get('corridaPedido', null); return p && p.dono === S.perfil?.id ? p : null; };

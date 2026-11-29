@@ -50,7 +50,9 @@ for (const vw of [375, 360]) {
   ok((await p.evaluate(() => JSON.parse(localStorage.getItem('demo:corridaPed'))[0])).status === 'aprovado', `${vw} pode subir aprova`);
   ok(!(await p.$('#corridasPed')), `${vw} sai da lista do painel`);
   // aluna abre e a planilha (ajustada) aparece
-  await papel(p, 'aluna'); await p.click('[data-go="lib"]'); await p.waitForTimeout(500); await p.click('.grid2 [data-go="corrida"]'); await p.waitForTimeout(900);
+  await papel(p, 'aluna'); await p.waitForTimeout(600);
+  ok(!!(await p.$('#plAviso')), `${vw} Início avisa que o Igor liberou`); await p.screenshot({ path: `${D}/corrida-aviso-home-${vw}.png` });
+  await p.click('#plAviso'); await p.waitForTimeout(900);
   ok(!!(await p.$('.pl-semana')) && (await p.$$eval('.pl-semana .pl-dia:not(.off)', x => x.length)) === 4, `${vw} aluna recebe a planilha ajustada pelo Igor`);
   // recado: novo pedido → Igor pede pra mudar → ela vê o recado
   await p.click('text=Trocar meta / refazer plano'); await p.waitForTimeout(500); await p.click('[data-k="meta"][data-v="10k"]'); await p.click('#cGerar'); await p.waitForTimeout(800);
