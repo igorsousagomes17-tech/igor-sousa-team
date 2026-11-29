@@ -279,6 +279,17 @@ const VIDEOS = [
   [/^desenvolvimento(?!.*(arnold|em pe|unilateral)).*halter/, 'desenvolvimento-sentado-halter'],
   [/^desenvolvimento(?!.*(em pe|smith|maquina|arnold|halter)).*barra/, 'desenvolvimento-sentado-barra'],
   [/^leg press 45$/, 'leg-press-45'],
+  // Vídeos gravados pelo Igor em 26/11 (4 repetições, sem som)
+  [/^rosca martelo(?!.*(polia|corda|banco|sentad|scott|cross|alternad.*cruzad))/, 'rosca-martelo-halter'],
+  [/^rosca inclinada(?!.*(polia|cabo))|^rosca (direta )?(no |em )?banco inclinado/, 'rosca-inclinada-halter'],
+  [/^rosca direta (com |c\/ |na )?barra reta|^rosca direta (com |c\/ )?barra$/, 'rosca-direta-barra-reta'],
+  [/^pull ?down.*corda/, 'pulldown-corda'],
+  [/^pull ?down( (com |na )?(barra|polia)( reta| aberta)?)*$/, 'pulldown-barra'],
+  [/^remada (baixa|sentada)(?!.*(maquina|unilateral)).*triangulo/, 'remada-baixa-triangulo'],
+  [/^remada curvada(?!.*halter).*supinad/, 'remada-curvada-supinada'],
+  [/^remada curvada( (com |na )?barra( reta)?)?( (pegada )?pronada)?$|^remada curvada(?!.*(halter|supinad)).*pronad/, 'remada-curvada-pronada'],
+  [/^puxada(?!.*(unilateral|maquina|articulad)).*triangulo/, 'puxada-triangulo'],
+  [/^puxada( (alta|frontal|aberta|pela frente))?( (pronada|aberta|com barra|na polia))*$|^puxada aberta.*barra|^puxada(?!.*(unilateral|maquina|articulad|supinad|triangulo|fechad)).*pronad/, 'puxada-pronada'],
 ];
 export function videoDe(nome) { const n = sem(nome); const m = VIDEOS.find(([rx]) => rx.test(n)); return m ? `./videos/${m[1]}.mp4` : null; }
 export function animDe(nome) { const n = sem(nome); const m = MAPA.find(([rx]) => rx.test(n)); return m && m[1] ? `./anim/${m[1]}.mp4` : null; }
