@@ -362,6 +362,8 @@ export const admin = {
   async marcarVisto(planoId, visto) { const { error } = await sb.from('planos').update({ visto_em: visto ? new Date().toISOString() : null }).eq('id', planoId); if (error) throw error; },
   async publicarRecado(texto, midia_url) { const { error } = await sb.from('recados').insert({ texto, midia_url }); if (error) throw error; },
   async setAtiva(id, ativa) { const { error } = await sb.from('profiles').update({ ativa }).eq('id', id); if (error) throw error; },
+  // Pedir a anamnese de novo (reavaliação): apaga só a data. As respostas ficam, e no próximo acesso ela abre na tela de conferir.
+  async pedirAnamnese(id) { const { error } = await sb.from('profiles').update({ anamnese_em: null }).eq('id', id); if (error) throw error; },
   // Bibliotecas do Igor (exercícios e treinos-modelo)
   async libExercicios() { const { data, error } = await sb.from('biblioteca_exercicios').select('*').order('nome'); if (error) throw error; return data || []; },
   async salvarExercicioLib(row) { row = { ...row, updated_at: new Date().toISOString() }; const q = row.id ? sb.from('biblioteca_exercicios').update(row).eq('id', row.id) : sb.from('biblioteca_exercicios').insert(row); const { data, error } = await q.select().single(); if (error) throw error; return data; },

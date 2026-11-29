@@ -4,7 +4,16 @@ import { construtor, montarExercicios, montarModelos, hojeStr as hojeIso, somaFi
 
 const C = window.ISTEAM_CONFIG;
 const msgInativa = (nome, dias) => `Oi ${nome.split(' ')[0]}! Vi aqui que faz ${dias} dias que você não treina. Tá acontecendo alguma coisa? Bora voltar hoje? Me fala o que tá precisando 💪`;
-const msgAcesso = (nome, email) => `Olá ${nome.split(' ')[0]}! Seu acesso ao app tá pronto 🚀\n\nLink: ${location.origin + location.pathname}\nLogin: ${email}\nSenha: seu número de WhatsApp (só números, com DDD)\n\nPra deixar o app na tela do celular (1 minuto): igorsousa.com.br/instalar\n\nPra gente começar bem: todo domingo me manda um feedback de como foi a semana. Qualquer dúvida é só mandar por aqui!\n\nBem-vinda ao time! 🚀 Me segue no Insta: @igorsousa.personal`;
+// Links das lojas (os mesmos da página igorsousa.com.br/app)
+const LOJA_IOS = 'https://apps.apple.com/br/app/id6833244242';
+const LOJA_ANDROID = 'https://play.google.com/store/apps/details?id=br.com.igorsousa.team';
+const bemVinda = sexo => sexo === 'M' ? 'bem-vindo' : 'bem-vinda';
+// Curta, do jeito que o Igor pediu (29/11): boas-vindas, links das lojas, login e senha. Nada mais.
+const msgAcesso = (nome, email, sexo) => `Olá, ${nome.split(' ')[0]}! Seja ${bemVinda(sexo)} ao time 🧡\n\nBaixe o app:\niPhone: ${LOJA_IOS}\nAndroid: ${LOJA_ANDROID}\n\nLogin: ${email}\nSenha: seu WhatsApp com DDD, só números`;
+// Anamnese pelo WhatsApp (igual o "enviar anamnese" do MFit). Ela abre o app e a anamnese aparece logo na entrada.
+const msgAnamnese = (nome, deNovo) => deNovo
+  ? `Oi, ${nome.split(' ')[0]}! Quero atualizar sua anamnese pra ajustar seu treino. Abre o app que ela aparece já preenchida, é só conferir o que mudou e enviar 😉`
+  : `Oi, ${nome.split(' ')[0]}! Pra eu montar seu treino, preciso da sua anamnese. Abre o app que ela aparece logo na entrada, leva uns 3 minutinhos 😉\n\nAinda não baixou?\niPhone: ${LOJA_IOS}\nAndroid: ${LOJA_ANDROID}`;
 const wa = (num, txt) => `https://wa.me/55${String(num || '').replace(/\D/g, '').replace(/^55/, '')}?text=${encodeURIComponent(txt)}`;
 
 let db;
@@ -46,7 +55,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
   let novos = []; // cadastros pelo convite esperando liberar (migração 026)
   try { [alunas, fb, anam, venc] = await Promise.all([db.admin.alunas(), db.admin.feedbacks(), db.admin.anamneses().catch(() => []), db.admin.vencimentos().catch(() => { vencOk = false; return []; }), db.admin.presenciais?.().catch(() => []) || []]).then(r => { pres = r.pop() || []; return r; }); } catch (e) { toast(e.message, true); }
   novos = await db.admin.aguardando?.().catch(() => []) || [];
-  const fichas = new Map(anam.map(x => [x.id, x]));
+  const fichas = new Map(anam.filter(temFicha).map(x => [x.id, x])); // sem resposta nenhuma = sem ficha (não mostra os valores padrão do banco)
   const ativas = alunas.filter(a => a.ativa);
   const dia = d => { d = new Date(d); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; }; // dia no fuso do celular
   const treinaramHoje = ativas.filter(a => a.ultimo_treino && dia(a.ultimo_treino) === dia(Date.now())).length;
@@ -188,7 +197,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     const bu = $('#busca'); if (bu) bu.oninput = () => { const q = bu.value.toLowerCase().trim(); $$('#lista .aluna').forEach(r => r.hidden = !r.dataset.nome.includes(q)); };
     $$('[data-aluna]').forEach(b => b.onclick = () => fichaAluna(alunas.find(x => x.id === b.dataset.aluna)));
     $$('[data-ficha]').forEach(b => b.onclick = () => fichaAnamnese(fichas.get(b.dataset.ficha), desenhar));
-    $$('[data-semficha]').forEach(b => b.onclick = () => toast('Ela ainda não respondeu a anamnese. Ela vê o aviso quando entra no app.'));
+    $$('[data-semficha]').forEach(b => b.onclick = () => semAnamnese(alunas.find(x => x.id === b.dataset.semficha) || { id: b.dataset.semficha, nome: 'Aluna' }));
     $$('[data-postural]').forEach(b => b.onclick = () => avaliacaoPostural(alunas.find(x => x.id === b.dataset.postural)));
     $$('[data-treino]').forEach(b => b.onclick = () => editorTreino(b.dataset.treino, b.dataset.n, go, { renovar: b.dataset.renova === '1', slot: +b.dataset.slot || 1 }));
     $$('[data-resp],[data-edita],[data-resp2]').forEach(b => b.onclick = () => responder(b));
@@ -218,7 +227,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
       <p class="muted">${a.dias_sem_treinar === 999 ? 'Nunca treinou no app' : a.dias_sem_treinar === 0 ? 'Treinou hoje' : pl(a.dias_sem_treinar, 'dia', 'dias') + ' sem treinar'} · ${pl(a.treinos_mes, 'treino', 'treinos')} no mês · ${a.pontos} pts${a.ativa ? '' : ' · <b>pausada</b>'}</p>
       ${alertaSaude(fi) ? '<p class="pill warn" style="align-self:flex-start">⚠ pede liberação médica antes de HIIT/carga alta</p>' : ''}
       ${linha(`data-treino="${a.id}" data-n="${esc(a.nome)}"`, 'treino', 'Treino')}
-      ${linha(fi ? `data-ficha="${a.id}"` : `data-semficha="${a.id}"`, 'anam', 'Anamnese', fi ? '' : 'não respondeu')}
+      ${linha(fi ? `data-ficha="${a.id}"` : `data-semficha="${a.id}"`, 'anam', 'Anamnese', statusAnamnese(fi, a.id))}
       ${linha(`data-postural="${a.id}"`, 'post', 'Avaliação postural')}
       ${linha(`data-ac="${a.id}"`, 'ver', 'Acesso ao app', a.ativa ? '' : 'pausado')}
       ${a.whatsapp ? `<a class="btn wa sm" href="${wa(a.whatsapp, `Oi ${a.nome.split(' ')[0]}! `)}" target="_blank" rel="noopener">Chamar no WhatsApp</a>` : ''}
@@ -226,7 +235,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     $('#c').onclick = closeOverlay;
     const box = $('#m');
     box.querySelector('[data-treino]').onclick = () => { closeOverlay(); editorTreino(a.id, a.nome, go); };
-    box.querySelector('[data-ficha],[data-semficha]').onclick = () => { if (fi) { closeOverlay(); fichaAnamnese(fi, desenhar); } else toast('Ela ainda não respondeu a anamnese.'); };
+    box.querySelector('[data-ficha],[data-semficha]').onclick = () => { closeOverlay(); fi ? fichaAnamnese(fi, desenhar) : semAnamnese(a); };
     box.querySelector('[data-postural]').onclick = () => { closeOverlay(); avaliacaoPostural(a); };
     box.querySelector('[data-ac]').onclick = () => { closeOverlay(); acesso(a).catch(e => toast('Não abriu o acesso: ' + (e?.message || e), true)); };
   }
@@ -246,10 +255,10 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
   }
 
   async function acesso(a) {
-    const { data } = await db.sb.from('profiles').select('nome,whatsapp,ativa').eq('id', a.id).single();
+    const { data } = await db.sb.from('profiles').select('nome,whatsapp,ativa,sexo').eq('id', a.id).single();
     const { data: u } = await db.sb.rpc('email_de', { uid: a.id }).then(r => r, () => ({ data: null })); // o rpc do Supabase não tem .catch: travava o "Acesso ao app"
     overlay(`<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:12px"><h2>${esc(data.nome)}</h2>
-      <a class="btn wa sm" href="${wa(data.whatsapp, msgAcesso(data.nome, u || '(e-mail dela)'))}" target="_blank" rel="noopener">Enviar acesso no WhatsApp</a>
+      <a class="btn wa sm" href="${wa(data.whatsapp, msgAcesso(data.nome, u || '(e-mail dela)', data.sexo))}" target="_blank" rel="noopener">Enviar acesso no WhatsApp</a>
       <div class="card" id="vol"><b>🏋️ Volume por semana</b><p class="muted small">Carregando…</p></div>
       <button class="btn ghost sm" id="zera">Zerar senha (volta a ser o WhatsApp)</button>
       <button class="btn ghost sm" id="pausa">${data.ativa ? 'Pausar acesso' : 'Reativar acesso'}</button>
@@ -406,15 +415,43 @@ const alertaSaude = fi => !!fi && (((fi.saude || []).some(x => x !== 'Nenhuma' &
 const cuidadosSaude = fi => !fi ? [] : [...(fi.saude || []).filter(x => x !== 'Nenhuma' && !SAUDE_SERIO.test(x) && SAUDE_CUIDADO.test(x)), ...(fi.gestacao === 'pos_parto' ? ['Pós-parto'] : [])];
 // "Já vi" fica guardado no aparelho do Igor, por aluna e pela data da anamnese: se ela refizer a anamnese, o alerta volta
 const vistoKey = fi => fi.id + '|' + (fi.anamnese_em || '');
+// Tem ficha = respondeu, ou tem respostas guardadas (veio do MFit / pedida de novo). Só o padrão do banco não conta.
+const temFicha = x => !!(x && (x.anamnese_em || x.objetivo));
+// "Enviada em" fica guardado no aparelho do Igor (igual o "já vi" da saúde)
+const pedidaEm = id => (db?.LS?.get('anamPedida', {}) || {})[id] || null;
+const marcarPedida = id => { const m = db?.LS?.get('anamPedida', {}) || {}; m[id] = new Date().toISOString(); db?.LS?.set('anamPedida', m); };
+const brData = d => new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+const statusAnamnese = (fi, id) => !fi ? (pedidaEm(id) ? 'enviada em ' + brData(pedidaEm(id)) : 'não respondeu') : !fi.anamnese_em ? 'esperando ela enviar' : '';
 const saudeVista = fi => !!(db?.LS?.get('saudeVista', {}) || {})[vistoKey(fi)];
 const marcarSaudeVista = fi => { const m = db?.LS?.get('saudeVista', {}) || {}; m[vistoKey(fi)] = new Date().toISOString(); db?.LS?.set('saudeVista', m); };
 const alertaPendente = fi => alertaSaude(fi) && !saudeVista(fi);
 function fichaAnamnese(fi, aoVer) {
   if (!fi) return;
   const linhas = [['Objetivo', fi.objetivo], ['Dias por semana', fi.dias_semana], ['Tempo por treino', fi.tempo_treino_min && fi.tempo_treino_min + ' min'], ['Sexo', { F: 'mulher', M: 'homem' }[fi.sexo]], ['Horário', { cedo: 'manhã cedo', manha: 'manhã', almoco: 'almoço', tarde: 'tarde', noite: 'noite', varia: 'varia' }[fi.horario]], ['Onde treina', fi.local_treino], ['Academia', { rede: 'grande, de rede', bairro: 'de bairro', condominio: 'de prédio/condomínio' }[fi.academia_tipo]], ['Tem em casa', (fi.equipamento || []).join(', ')], ['Experiência', fi.experiencia], ['Foco', (fi.foco || []).join(', ')], ['Mais incomoda', fi.incomoda], ['Cardio no fim', { sim: 'topa sempre', as_vezes: 'às vezes', nao: 'prefere não' }[fi.cardio]], ['Dor / lesão', fi.limitacoes], ['Não gosta / não consegue', fi.evita], ['Saúde', (fi.saude || []).join(', ')], ['Gestação', { nao: 'não', gravida: 'grávida', pos_parto: 'pós-parto' }[fi.gestacao] || fi.gestacao], ['Ciclo', { regular: 'regular', irregular: 'irregular', anticoncepcional: 'anticoncepcional', nao: 'não menstrua', nd: 'prefere não dizer' }[fi.ciclo]], ['Sono e estresse (1-5)', fi.sono_estresse], ['Dia a dia', fi.atividade], ['Nascimento', fi.nascimento && fmtData(fi.nascimento)], ['Nutricionista', fi.nutri], ['Já desistiu por', fi.desistiu], ['Peso / altura', [fi.peso_kg && fi.peso_kg + ' kg', fi.altura_m && fi.altura_m + ' m'].filter(Boolean).join(' · ')], ['Respondeu em', fi.anamnese_em && fmtData(fi.anamnese_em)]].filter(([, v]) => v != null && v !== '');
-  overlay(`<div class="modal" id="m" style="align-items:flex-start;overflow:auto"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:8px;margin-top:20px"><h2>${esc(fi.nome || 'Anamnese')}</h2>${alertaSaude(fi) ? '<p class="pill warn" style="align-self:flex-start">⚠ pede liberação médica antes de HIIT/carga alta</p>' : ''}${cuidadosSaude(fi).length ? `<p class="small muted" style="margin:0">Cuidado (sem alerta no painel): ${esc(cuidadosSaude(fi).join(', '))}</p>` : ''}${alertaSaude(fi) && !saudeVista(fi) ? '<button class="btn ghost sm" id="saudeOk">✓ Já vi, tá tudo certo</button>' : ''}${linhas.map(([k, v]) => `<div class="r" style="grid-template-columns:1fr"><div><span>${esc(k)}</span><b style="font-weight:600">${esc(v)}</b></div></div>`).join('')}<button class="btn ghost sm" id="c">Fechar</button></div></div>`);
+  overlay(`<div class="modal" id="m" style="align-items:flex-start;overflow:auto"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:8px;margin-top:20px"><h2>${esc(fi.nome || 'Anamnese')}</h2>${alertaSaude(fi) ? '<p class="pill warn" style="align-self:flex-start">⚠ pede liberação médica antes de HIIT/carga alta</p>' : ''}${cuidadosSaude(fi).length ? `<p class="small muted" style="margin:0">Cuidado (sem alerta no painel): ${esc(cuidadosSaude(fi).join(', '))}</p>` : ''}${alertaSaude(fi) && !saudeVista(fi) ? '<button class="btn ghost sm" id="saudeOk">✓ Já vi, tá tudo certo</button>' : ''}${!fi.anamnese_em ? `<p class="pill warn" style="align-self:flex-start">Ainda não enviou${pedidaEm(fi.id) ? ' · pedida em ' + brData(pedidaEm(fi.id)) : ''}</p><p class="small muted" style="margin:0">As respostas abaixo são as anteriores. Quando ela conferir e enviar, atualiza aqui.</p>` : `<p class="small muted" style="margin:0">Respondida em ${brData(fi.anamnese_em)}</p>`}${linhas.map(([k, v]) => `<div class="r" style="grid-template-columns:1fr"><div><span>${esc(k)}</span><b style="font-weight:600">${esc(v)}</b></div></div>`).join('')}${fi.whatsapp ? (fi.anamnese_em ? '<button class="btn ghost sm" id="deNovo">Pedir anamnese de novo</button>' : `<a class="btn wa sm" id="lembra" href="${wa(fi.whatsapp, msgAnamnese(fi.nome || '', true))}" target="_blank" rel="noopener">Lembrar ela no WhatsApp</a>`) : ''}<button class="btn ghost sm" id="c">Fechar</button></div></div>`);
   $('#c').onclick = closeOverlay;
   const ok = $('#saudeOk'); if (ok) ok.onclick = () => { marcarSaudeVista(fi); closeOverlay(); toast('Ok, saiu do alerta de saúde ✓'); aoVer?.(); };
+  const lb = $('#lembra'); if (lb) lb.onclick = () => { marcarPedida(fi.id); setTimeout(closeOverlay, 300); };
+  const dn = $('#deNovo'); if (dn) dn.onclick = async () => {
+    if (dn.disabled) return; if (dn.dataset.ok !== '1') { dn.dataset.ok = '1'; dn.textContent = 'Toca de novo pra confirmar'; return; }
+    dn.disabled = true; dn.textContent = 'Pedindo…';
+    try { await db.admin.pedirAnamnese(fi.id); } catch (e) { dn.disabled = false; dn.dataset.ok = ''; dn.textContent = 'Pedir anamnese de novo'; return toast(traduzErro(e), true); }
+    fi.anamnese_em = null; marcarPedida(fi.id); aoVer?.();
+    // o link do WhatsApp aparece depois de gravar (abrir sozinho depois de esperar o banco é bloqueado no celular)
+    dn.outerHTML = `<p class="small" style="margin:0">✓ Pronto. Quando ela abrir o app, a anamnese aparece já preenchida pra conferir e enviar.</p><a class="btn wa sm" id="avisa" href="${wa(fi.whatsapp, msgAnamnese(fi.nome || '', true))}" target="_blank" rel="noopener">Avisar ela no WhatsApp</a>`;
+    const av = $('#avisa'); if (av) av.onclick = () => setTimeout(closeOverlay, 300);
+  };
+}
+
+// Quem ainda não respondeu: tela pra mandar a anamnese no WhatsApp (igual o MFit)
+function semAnamnese(a) {
+  if (!a) return; const env = pedidaEm(a.id);
+  overlay(`<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:12px"><h2>${esc(a.nome)}</h2>
+    <p class="muted">Ainda não respondeu a anamnese.${env ? ` Você mandou em ${brData(env)}.` : ''} Ela aparece sozinha quando ela abre o app.</p>
+    ${a.whatsapp ? `<a class="btn wa sm" id="envA" href="${wa(a.whatsapp, msgAnamnese(a.nome, false))}" target="_blank" rel="noopener">${env ? 'Mandar de novo no WhatsApp' : 'Enviar anamnese no WhatsApp'}</a>` : '<p class="small muted">Sem WhatsApp no cadastro dela.</p>'}
+    <button class="btn ghost sm" id="c">Fechar</button></div></div>`);
+  $('#c').onclick = closeOverlay;
+  const e = $('#envA'); if (e) e.onclick = () => { marcarPedida(a.id); setTimeout(closeOverlay, 300); };
 }
 
 // AVALIAÇÃO POSTURAL (só o Igor): as fotos da evolução dela com grade e linha de prumo por cima,
