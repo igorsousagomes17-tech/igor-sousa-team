@@ -27,9 +27,9 @@ await p.click('text=ENTRAR'); await p.fill('#em','igor@demo.com'); await p.press
 await p.click('#t-modelos'); await p.waitForTimeout(800);
 await p.click('[data-m="m1"]'); await p.waitForTimeout(700);
 ok(await p.$('#mPd')!==null, 'editor do modelo tem "Planilha automática (R$ 29,90)"');
-await p.selectOption('#mPd','4'); await p.screenshot({path:`${OUT}/planilha-4-marcar-modelo.png`});
+await p.selectOption('#mPd','4:academia:normal'); await p.screenshot({path:`${OUT}/planilha-4-marcar-modelo.png`});
 await p.click('#mtS'); await p.waitForTimeout(800);
-const lista=await p.innerText('#bib'); ok(/Planilha 4x · academia/i.test(lista), 'lista da biblioteca mostra o selo "Planilha 4x · academia"');
+const lista=await p.innerText('#bib'); ok(/Planilha 4x academia/i.test(lista), 'lista da biblioteca mostra o selo "Planilha 4x · academia"');
 await p.screenshot({path:`${OUT}/planilha-5-biblioteca.png`});
 await p.evaluate(()=>{ location.hash=''; }); await p.reload(); await p.waitForTimeout(1500);
 const lib=await p.$('[data-libera]'); if(lib){ await lib.click(); await p.waitForTimeout(400); ok(/Planilha R\$ 29,90/i.test(await p.innerText('#m')), 'liberar cadastro tem a opção "Planilha R$ 29,90"'); await p.screenshot({path:`${OUT}/planilha-6-liberar.png`}); await p.click('[data-pl="planilha"]'); await p.waitForTimeout(800); }

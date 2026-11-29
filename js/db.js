@@ -316,7 +316,7 @@ export const admin = {
   async liberarCadastro(id, plano, planilhaAuto = false) { const { error } = await sb.from('profiles').update({ ativa: true, aguardando: false, plano, ...(planilhaAuto ? { planilha_auto: true } : {}) }).eq('id', id); if (error) throw error; },
   async setPlanilhaAuto(id, liga) { const { error } = await sb.from('profiles').update({ planilha_auto: !!liga, ...(liga ? { plano: 'basico' } : {}) }).eq('id', id); if (error) throw error; },
   // Só um modelo por "Planilha Nx · local": antes de marcar este, desmarca o que estava com a mesma marca
-  async liberaMarcaPlanilha(dias, local, id) { let q = sb.from('modelos_treino').update({ planilha_dias: null }).eq('planilha_dias', dias).eq('planilha_local', local); if (id) q = q.neq('id', id); const { error } = await q; if (error) throw error; },
+  async liberaMarcaPlanilha(mk, id) { let q = sb.from('modelos_treino').update({ planilha_dias: null }).eq('planilha_dias', mk.planilha_dias).eq('planilha_local', mk.planilha_local).eq('planilha_tipo', mk.planilha_tipo); if (id) q = q.neq('id', id); const { error } = await q; if (error) throw error; },
   async dispensarCadastro(id) { const { error } = await sb.from('profiles').update({ aguardando: false }).eq('id', id); if (error) throw error; },
   async alunas() { const { data, error } = await sb.from('v_alunas_status').select('*').order('nome'); if (error) throw error; return data; },
   // Treinos com comentário dela OU nota baixa (≤ 4) / esforço no limite (≥ 9) sem texto: sem tempo de escrever,

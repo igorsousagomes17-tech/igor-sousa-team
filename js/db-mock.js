@@ -132,8 +132,8 @@ export const admin = {
   async apagarExercicioLib(id) { await wait(); state.lib = (state.lib || []).filter(x => x.id !== id); save(); },
   async videoNosTreinos() { await wait(); return 0; },
   async setPlanilhaAuto(id, liga) { await wait(); state.perfil.planilha_auto = !!liga; save(); },
-  async liberaMarcaPlanilha(dias, local, id) { await wait(); (state.modelos || []).forEach(m => { if (m.id !== id && m.planilha_dias === dias && m.planilha_local === local) m.planilha_dias = null; }); save(); },
-  async modelos() { await wait(); return state.modelos || (state.modelos = [{ id: 'm1', nome: 'Full Body 3x · iniciante', descricao: 'Modelo de exemplo', planilha_dias: null, planilha_local: 'academia', treinos: PLANO.treinos.slice(0, 3).map(t => ({ letra: t.letra, nome: t.nome, duracao_min: t.duracao_min, exercicios: t.exercicios.map(({ id, treino_id, ...e }) => e) })), updated_at: iso(new Date()) }]); },
+  async liberaMarcaPlanilha(mk, id) { await wait(); (state.modelos || []).forEach(m => { if (m.id !== id && m.planilha_dias === mk.planilha_dias && m.planilha_local === mk.planilha_local && (m.planilha_tipo || 'normal') === mk.planilha_tipo) m.planilha_dias = null; }); save(); },
+  async modelos() { await wait(); return state.modelos || (state.modelos = [{ id: 'm1', nome: 'Full Body 3x · iniciante', descricao: 'Modelo de exemplo', planilha_dias: null, planilha_local: 'academia', planilha_tipo: 'normal', treinos: PLANO.treinos.slice(0, 3).map(t => ({ letra: t.letra, nome: t.nome, duracao_min: t.duracao_min, exercicios: t.exercicios.map(({ id, treino_id, ...e }) => e) })), updated_at: iso(new Date()) }]); },
   async salvarModelo(row) { await wait(); state.modelos = state.modelos || []; if (row.id) Object.assign(state.modelos.find(x => x.id === row.id) || {}, row); else { row = { ...row, id: 'm' + Date.now() }; state.modelos.unshift(row); } save(); return row; },
   async apagarModelo(id) { await wait(); state.modelos = (state.modelos || []).filter(x => x.id !== id); save(); }
 };
