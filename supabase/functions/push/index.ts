@@ -5,6 +5,8 @@
 // Lembrete hoje: treino iniciado há 1h30 e não finalizado → "Terminou o treino?" (1 vez por treino, até 8h depois).
 // - POST {acao:'descanso', id, em, titulo, corpo} → alarme do fim do descanso (espera e manda; migração 016)
 // - POST {acao:'cancelar_descanso', id}            → ela pulou o descanso: não manda
+// - POST {acao:'inscrever_nativo', token, plataforma} → app das lojas (migração 034): guarda o endereço de aviso do celular
+//   Segredos: APNS_KEY (conteúdo do .p8 de avisos da Apple) e APNS_KEY_ID; FCM_SERVICE_ACCOUNT (JSON da conta de serviço do Firebase)
 // - POST {acao:'corrida', id} → planilha de corrida (migração 033): pedido novo avisa o Igor; aprovada/refazer avisa a aluna. O cron repete o que faltou.
 // Deploy: painel do Supabase › Edge Functions › push (Verify JWT desligado: a função confere sozinha).
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
@@ -29,6 +31,60 @@ Deno.serve(async (req) => {
   if (req.method === 'GET') return json({ chave: pub });
 
   let body: any = {}; try { body = await req.json(); } catch { /* vazio */ }
+
+
+  // ---- Avisos no app das lojas: Apple (APNs) e Google (FCM v1) ----
+  const b64u = (b: ArrayBuffer | Uint8Array | string) => { const u = typeof b === 'string' ? new TextEncoder().encode(b) : new Uint8Array(b as ArrayBuffer); let x = ''; u.forEach(c => x += String.fromCharCode(c)); return btoa(x).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+  const pemDer = (pem: string) => Uint8Array.from(atob(pem.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')), c => c.charCodeAt(0));
+  let apnsJwt: string | null = null, fcmTok: { t: string, p: string } | null = null;
+  const jwtApns = async () => {
+    if (apnsJwt) return apnsJwt;
+    const p8 = Deno.env.get('APNS_KEY'), kid = Deno.env.get('APNS_KEY_ID'); if (!p8 || !kid) return null;
+    const k = await crypto.subtle.importKey('pkcs8', pemDer(p8), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+    const dado = b64u(JSON.stringify({ alg: 'ES256', kid })) + '.' + b64u(JSON.stringify({ iss: 'A9M38XZN7L', iat: Math.floor(Date.now() / 1000) }));
+    const ass = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, k, new TextEncoder().encode(dado));
+    return (apnsJwt = dado + '.' + b64u(ass));
+  };
+  const tokFcm = async () => {
+    if (fcmTok) return fcmTok;
+    const sa = Deno.env.get('FCM_SERVICE_ACCOUNT'); if (!sa) return null;
+    const c = JSON.parse(sa), agora = Math.floor(Date.now() / 1000);
+    const k = await crypto.subtle.importKey('pkcs8', pemDer(c.private_key), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+    const dado = b64u(JSON.stringify({ alg: 'RS256', typ: 'JWT' })) + '.' + b64u(JSON.stringify({ iss: c.client_email, scope: 'https://www.googleapis.com/auth/firebase.messaging', aud: 'https://oauth2.googleapis.com/token', iat: agora, exp: agora + 3600 }));
+    const jwt = dado + '.' + b64u(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', k, new TextEncoder().encode(dado)));
+    const r = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: jwt }) });
+    if (!r.ok) { console.error('fcm token', r.status, await r.text()); return null; }
+    return (fcmTok = { t: (await r.json()).access_token, p: c.project_id });
+  };
+  const mandaNativo = async (pessoa: string, msg: Record<string, string>) => {
+    let n = 0; const { data: toks } = await db.from('push_nativo').select('token,plataforma').eq('aluna_id', pessoa);
+    for (const x of toks || []) {
+      try {
+        if (x.plataforma === 'ios') {
+          const jwt = await jwtApns(); if (!jwt) continue;
+          const r = await fetch('https://api.push.apple.com/3/device/' + x.token, { method: 'POST', headers: { authorization: 'bearer ' + jwt, 'apns-topic': 'br.com.igorsousa.team', 'apns-push-type': 'alert', 'apns-priority': '10' },
+            body: JSON.stringify({ aps: { alert: { title: msg.title, body: msg.body }, sound: 'default' }, url: msg.url || '' }) });
+          if (r.ok) n++; else { const e = await r.text(); if (r.status === 410 || /BadDeviceToken|Unregistered/.test(e)) await db.from('push_nativo').delete().eq('token', x.token); else console.error('apns', r.status, e); }
+        } else {
+          const f = await tokFcm(); if (!f) continue;
+          const r = await fetch(`https://fcm.googleapis.com/v1/projects/${f.p}/messages:send`, { method: 'POST', headers: { authorization: 'Bearer ' + f.t, 'content-type': 'application/json' },
+            body: JSON.stringify({ message: { token: x.token, notification: { title: msg.title, body: msg.body }, data: { url: msg.url || '' }, android: { priority: 'high' } } }) });
+          if (r.ok) n++; else { const e = await r.text(); if (r.status === 404 || /UNREGISTERED|INVALID_ARGUMENT/.test(e)) await db.from('push_nativo').delete().eq('token', x.token); else console.error('fcm', r.status, e); }
+        }
+      } catch (e) { console.error('nativo', e); }
+    }
+    return n;
+  };
+
+  if (body.acao === 'inscrever_nativo') {
+    const jwt = (req.headers.get('Authorization') || '').replace('Bearer ', '');
+    const { data: { user } } = await createClient(url, anon, { global: { headers: { Authorization: `Bearer ${jwt}` } } }).auth.getUser();
+    if (!user) return json({ erro: 'nao_autenticado' }, 401);
+    const tok = String(body.token || ''), plat = body.plataforma === 'ios' ? 'ios' : body.plataforma === 'android' ? 'android' : null;
+    if (!tok || tok.length > 4096 || !plat) return json({ erro: 'token_invalido' }, 400);
+    const { error } = await db.from('push_nativo').upsert({ token: tok, aluna_id: user.id, plataforma: plat, atualizado_em: new Date().toISOString() }, { onConflict: 'token' });
+    return error ? json({ erro: error.message }, 500) : json({ ok: true });
+  }
 
   if (body.acao === 'inscrever') {
     const jwt = (req.headers.get('Authorization') || '').replace('Bearer ', '');
@@ -91,7 +147,7 @@ Deno.serve(async (req) => {
       try { await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify(msg), { TTL: 86400 }); n++; }
       catch (e: any) { if (e?.statusCode === 404 || e?.statusCode === 410) await db.from('push_inscricoes').delete().eq('endpoint', sub.endpoint); }
     }
-    return n;
+    return n + await mandaNativo(pessoa, msg);
   };
   // Planilha de corrida: "posso subir?" pro Igor e "chegou" pra aluna. Marca antes de mandar: nunca vai 2x.
   const avisaCorrida = async (p: any) => {
@@ -139,11 +195,7 @@ Deno.serve(async (req) => {
       const nome = String((s as any).profiles?.nome || '').trim().split(' ')[0];
       const treino = /^Treino [A-Z]$/.test(s.titulo || '') ? `seu ${s.titulo}` : 'seu treino';
       const msg = { title: `Terminou o treino${nome ? ', ' + nome : ''}? 💪`, body: `${treino[0].toUpperCase() + treino.slice(1)} ainda tá aberto. Já terminou? Toca aqui pra registrar o que você fez.`, url: './#sessao', tag: 'treino-aberto' };
-      const { data: subs } = await db.from('push_inscricoes').select('endpoint,p256dh,auth').eq('aluna_id', s.aluna_id);
-      for (const sub of subs || []) {
-        try { await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, JSON.stringify(msg), { TTL: 3600 }); enviados++; }
-        catch (e: any) { if (e?.statusCode === 404 || e?.statusCode === 410) await db.from('push_inscricoes').delete().eq('endpoint', sub.endpoint); }
-      }
+      enviados += await manda(s.aluna_id, msg); // navegador + app das lojas
     }
     // Planilhas de corrida cujo aviso não saiu na hora (sem sinal, app fechou)
     const { data: pend } = await db.from('planos_corrida').select('*').or('and(status.eq.aguardando,avisado_igor_em.is.null),and(status.in.(aprovado,refazer),avisada_aluna_em.is.null)').gt('criado_em', new Date(agora - 7 * 86400000).toISOString()).limit(50);

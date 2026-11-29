@@ -80,6 +80,13 @@ def main():
         print('HealthKit ligado no App ID')
     else:
         print('HealthKit já estava ligado no App ID')
+    # Avisos (push) no App ID: aviso da planilha de corrida, do Igor e do fim do descanso com o app fechado
+    if not any(c['attributes'].get('capabilityType') == 'PUSH_NOTIFICATIONS' for c in caps):
+        chamar('POST', '/bundleIdCapabilities', {'data': {'type': 'bundleIdCapabilities', 'attributes': {
+            'capabilityType': 'PUSH_NOTIFICATIONS'}, 'relationships': {'bundleId': {'data': {'type': 'bundleIds', 'id': bid}}}}})
+        print('Avisos (push) ligados no App ID')
+    else:
+        print('Avisos (push) já estavam ligados no App ID')
     nome_perfil = f'{MARCA}-appstore'
     perfil = chamar('POST', '/profiles', {'data': {'type': 'profiles', 'attributes': {
         'name': nome_perfil, 'profileType': 'IOS_APP_STORE'}, 'relationships': {

@@ -1646,9 +1646,26 @@ async function perguntaTreinoAberto() {
   if (o === 0) { if (!s.fimEm) { s.fimEm = s.ult || Date.now(); s.pausadoEm = null; salvaSessao(); } go('fim'); }
 }
 // Inscreve o celular pros avisos com o app fechado (só se ela já liberou notificação). 1x por dia, em silêncio.
+// App das lojas: avisos de verdade pela Apple e pelo Google (planilha liberada, recado do Igor, treino aberto). Migração 034.
+const PN = () => NATIVO && window.Capacitor?.Plugins?.PushNotifications;
+let pnLigado = false;
+async function ligarAvisosNativos(pedir = false) {
+  const P = PN(); if (!P || DEMO || !S.perfil || !db.push?.inscreverNativo) return;
+  try {
+    let p = await P.checkPermissions();
+    if (p.receive === 'prompt' && pedir && !db.LS.get('pnPerguntou')) { db.LS.set('pnPerguntou', 1); p = await P.requestPermissions(); }
+    if (p.receive !== 'granted') return;
+    if (!pnLigado) {
+      pnLigado = true;
+      P.addListener('registration', x => db.push.inscreverNativo(x.value, window.Capacitor.getPlatform()).catch(() => {}));
+      P.addListener('pushNotificationActionPerformed', a => { const u = a?.notification?.data?.url || ''; const h = u.split('#')[1]; if (h && routes[h]) go(h); });
+    }
+    await P.register();
+  } catch { /* sem permissão ou sem sinal: tenta de novo na próxima abertura */ }
+}
 async function ativarPush() {
   try {
-    if (DEMO || !('serviceWorker' in navigator) || !('PushManager' in window) || Notification.permission !== 'granted' || !S.perfil || S.perfil.role === 'admin') return;
+    if (DEMO || !('serviceWorker' in navigator) || !('PushManager' in window) || Notification.permission !== 'granted' || !S.perfil) return; // o Igor também recebe (planilha de corrida pra conferir)
     const hoje = diaLocal(); if (db.LS.get('pushEm') === hoje) return;
     const reg = await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
@@ -2763,7 +2780,7 @@ async function boot() {
   }
   if (S.sessao && ['sessao', 'fim'].includes(h)) { go(h); setTimeout(perguntaTreinoAberto, 900); return; }
   if (A.lembreteLigado()) A.ligarLembrete({ silencioso: true });
-  ativarPush();
+  ativarPush(); setTimeout(() => ligarAvisosNativos(true), 4000);
   setTimeout(perguntaTreinoAberto, 900);
   if (A.boasVindasPendente(S.perfil)) await A.boasVindas(S.perfil);
   go(['treino', 'videos', 'pontos', 'evolucao', 'perfil', 'lib', 'assistente', 'comunidade'].includes(h) ? h : 'home');

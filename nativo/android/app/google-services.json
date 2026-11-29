@@ -1,0 +1,19 @@
+{
+  "project_info": {
+    "project_number": "708347637488",
+    "project_id": "igor-sousa-team",
+    "storage_bucket": "igor-sousa-team.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:708347637488:android:9e932b96e3445f06dbdc35",
+        "android_client_info": { "package_name": "br.com.igorsousa.team" }
+      },
+      "oauth_client": [],
+      "api_key": [ { "current_key": "AIzaSyA84Mpx9R15tsJpJXTm_BhB227STrXWzEw" } ],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+    }
+  ],
+  "configuration_version": "1"
+}

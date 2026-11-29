@@ -61,6 +61,7 @@ jobs:
           APP=$(ls -d "$RUNNER_TEMP/App.xcarchive/Products/Applications/"*.app | head -1)
           codesign --force --sign - --entitlements nativo/ios/App/App/App.entitlements "$APP"
           codesign -d --entitlements - "$APP" 2>/dev/null | grep -i healthkit
+          codesign -d --entitlements - "$APP" 2>/dev/null | grep -i aps-environment
 
       - name: Certificado e perfil de loja (pela API)
         env:
