@@ -1,0 +1,2451 @@
+[
+ {
+  "nome": "Planilha 6x · Dezembro",
+  "descricao": "Esse mês é de força. A base continua e a gente sobe a carga. Faz os treinos na ordem, se perder um dia continua de onde parou. Semana 1 acha a carga certa, terminando a série com umas 2 ou 3 reps sobrando. Semana 2 já sobe a carga nas pirâmides. Semana 3 é a mais pesada, capricha. Semana 4 mantém a carga e tenta fazer 1 ou 2 reps a mais.",
+  "planilha_dias": 6,
+  "planilha_local": "academia",
+  "planilha_tipo": "normal",
+  "treinos": [
+   {
+    "nome": "Quadríceps",
+    "duracao_min": 55,
+    "exercicios": [
+     {
+      "nome": "Agachamento lateral alternado",
+      "series": 2,
+      "reps": "8 cada lado",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Bem devagar, é pra soltar o quadril",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Agachamento Smith",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e emenda direto no goblet",
+      "alternativa": null,
+      "biset_com": 3
+     },
+     {
+      "nome": "Agachamento goblet",
+      "series": 3,
+      "reps": "15",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Se tiver, apoia o calcanhar numa anilha. Desce bem fundo",
+      "alternativa": null,
+      "biset_com": 2
+     },
+     {
+      "nome": "Leg Press 45",
+      "series": 3,
+      "reps": "10-12",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Desce em 2s e sobe forte",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Afundo com Halteres entre Steps",
+      "series": 3,
+      "reps": "10 cada perna",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Tronco um pouco à frente e desce fundo",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Cadeira extensora",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Na última série, quando falhar, faz mais 4, descansa 10s e mais 4",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Panturrilha em pé",
+      "series": 3,
+      "reps": "15",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Quando falhar, faz meias repetições lá embaixo até não sair mais",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "HIIT (opcional)",
+      "series": 1,
+      "reps": "20 min",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Depois da musculação faz 20 min de HIIT na escada, esteira ou bike. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.",
+      "alternativa": null,
+      "biset_com": null
+     }
+    ],
+    "letra": "A"
+   },
+   {
+    "nome": "Glúteos",
+    "duracao_min": 55,
+    "exercicios": [
+     {
+      "nome": "Mobilidade de quadril",
+      "series": 1,
+      "reps": "1 min cada lado",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Solta bem o quadril antes de colocar carga",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Caminhada Lateral com Mini Band",
+      "series": 2,
+      "reps": "15 passos cada lado",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Joelho sempre pra fora",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Elevação de Quadril",
+      "series": 4,
+      "reps": "15/12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e segura 2s lá em cima",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Extensão de Quadril banco romano",
+      "series": 3,
+      "reps": "12-15",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Sobe só até alinhar o corpo e aperta o glúteo",
+      "alternativa": null,
+      "biset_com": 5
+     },
+     {
+      "nome": "Stiff com halteres",
+      "series": 3,
+      "reps": "8-10",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Halter perto da perna e desce sentindo atrás da coxa",
+      "alternativa": null,
+      "biset_com": 4
+     },
+     {
+      "nome": "Agachamento búlgaro com halter",
+      "series": 3,
+      "reps": "8-10 cada perna",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Esse é pesado. Tronco um pouco à frente",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Glúteo coice polia",
+      "series": 3,
+      "reps": "12-15",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Sem jogar a lombar, quem trabalha é o glúteo",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Abdução de quadril máquina",
+      "series": 3,
+      "reps": "12+4+4",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Faz 12, descansa 10s, mais 4, 10s e mais 4. Conta como uma série",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "HIIT (opcional)",
+      "series": 1,
+      "reps": "20 min",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Depois da musculação faz 20 min de HIIT na escada, esteira ou bike. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.",
+      "alternativa": null,
+      "biset_com": null
+     }
+    ],
+    "letra": "B"
+   },
+   {
+    "nome": "Posterior",
+    "duracao_min": 55,
+    "exercicios": [
+     {
+      "nome": "Mobilidade de quadril",
+      "series": 1,
+      "reps": "1 min cada lado",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Solta bem o quadril antes de colocar carga",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Cadeira flexora",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e diminui as reps",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Levantamento terra Sumo",
+      "series": 4,
+      "reps": "10/10/8/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Desce em 2s, barra sempre colada na perna",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Romanian deadlift com barra",
+      "series": 3,
+      "reps": "10",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Joelho levemente dobrado, empurra o quadril pra trás",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Mesa Flexora Unilateral com Parciais",
+      "series": 3,
+      "reps": "10 cada perna",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Quando falhar, faz meias repetições na parte de baixo",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Adução de quadril máquina",
+      "series": 3,
+      "reps": "15",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Segura 1s fechado",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "HIIT (opcional)",
+      "series": 1,
+      "reps": "20 min",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Depois da musculação faz 20 min de HIIT na escada, esteira ou bike. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.",
+      "alternativa": null,
+      "biset_com": null
+     }
+    ],
+    "letra": "C"
+   },
+   {
+    "nome": "Peito, ombro e tríceps",
+    "duracao_min": 55,
+    "exercicios": [
+     {
+      "nome": "Dead Bug",
+      "series": 3,
+      "reps": "10 cada lado",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Lombar colada no chão o tempo todo",
+      "alternativa": null,
+      "biset_com": 2
+     },
+     {
+      "nome": "Abs infra no banco declinado",
+      "series": 3,
+      "reps": "15",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Sobe o quadril, sem embalo",
+      "alternativa": null,
+      "biset_com": 1
+     },
+     {
+      "nome": "Supino inclinado maquina",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e diminui as reps. Se não tiver a máquina faz com halter ok?",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Crucifixo na maquina",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Abre bem e sente alongar o peito",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Elevação Lateral em Y",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Sobe até a linha do ombro, sem balançar",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Desenvolvimento Arnold",
+      "series": 3,
+      "reps": "10",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Na última série faz (4+4+4) com 10s de pausa",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Tríceps Acima da Cabeça na Polia",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Cotovelo apontando pra frente, estica tudo",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Tríceps na polia com barra reta",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Na última série faz drop: tira um pouco de carga e vai até falhar",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "HIIT (opcional)",
+      "series": 1,
+      "reps": "20 min",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Depois da musculação faz 20 min de HIIT na escada, esteira ou bike. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.",
+      "alternativa": null,
+      "biset_com": null
+     }
+    ],
+    "letra": "D"
+   },
+   {
+    "nome": "Costas e bíceps",
+    "duracao_min": 55,
+    "exercicios": [
+     {
+      "nome": "Pallof Press",
+      "series": 3,
+      "reps": "12 cada lado",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Não deixa o tronco girar",
+      "alternativa": null,
+      "biset_com": 2
+     },
+     {
+      "nome": "Abdominal infra solo",
+      "series": 3,
+      "reps": "15",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Desce as pernas devagar",
+      "alternativa": null,
+      "biset_com": 1
+     },
+     {
+      "nome": "Puxada pronada",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e diminui as reps. Puxa até o queixo, peito aberto",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Remada curvada barra reta pegada pronada",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e diminui as reps. Coluna reta, puxa pro umbigo",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Puxada unilateral",
+      "series": 3,
+      "reps": "10-12 cada lado",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Puxa com o cotovelo, bem concentrado",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Pulldown com corda",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Braço quase esticado, desce até a coxa",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Rosca inclinada com halteres",
+      "series": 3,
+      "reps": "10",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Braço pra trás do corpo, sem mexer o ombro",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Rosca direta na polia com corda",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Segura 1s lá em cima",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "HIIT (opcional)",
+      "series": 1,
+      "reps": "20 min",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Depois da musculação faz 20 min de HIIT na escada, esteira ou bike. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.",
+      "alternativa": null,
+      "biset_com": null
+     }
+    ],
+    "letra": "E"
+   },
+   {
+    "nome": "Superior completo",
+    "duracao_min": 55,
+    "exercicios": [
+     {
+      "nome": "Abdominal na polia ajoelhado",
+      "series": 3,
+      "reps": "15",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Enrola o tronco, sem puxar com o braço",
+      "alternativa": null,
+      "biset_com": 2
+     },
+     {
+      "nome": "Prancha com toque no ombro",
+      "series": 3,
+      "reps": "20 toques",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Quadril parado",
+      "alternativa": null,
+      "biset_com": 1
+     },
+     {
+      "nome": "Supino com Halteres Inclinado Baixo",
+      "series": 3,
+      "reps": "10",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Desce controlando até alongar o peito",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Remada Invertida no Smith",
+      "series": 3,
+      "reps": "10-12",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Corpo duro igual prancha, peito na barra",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Desenvolvimento articulado",
+      "series": 3,
+      "reps": "10",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Não trava o cotovelo lá em cima",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Face Pull",
+      "series": 3,
+      "reps": "15",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Puxa na altura do rosto abrindo os cotovelos",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Tríceps Francês Sentado com Halter",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Cotovelo fechado, desce bem atrás da cabeça",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Rosca Spider",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Peito apoiado no banco, sem embalo",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "HIIT (opcional)",
+      "series": 1,
+      "reps": "20 min",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Depois da musculação faz 20 min de HIIT na escada, esteira ou bike. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.",
+      "alternativa": null,
+      "biset_com": null
+     }
+    ],
+    "letra": "F"
+   }
+  ]
+ },
+ {
+  "nome": "Planilha 5x · Dezembro",
+  "descricao": "Esse mês é de força. A base continua e a gente sobe a carga. Faz os treinos na ordem, se perder um dia continua de onde parou. Semana 1 acha a carga certa, terminando a série com umas 2 ou 3 reps sobrando. Semana 2 já sobe a carga nas pirâmides. Semana 3 é a mais pesada, capricha. Semana 4 mantém a carga e tenta fazer 1 ou 2 reps a mais.",
+  "planilha_dias": 5,
+  "planilha_local": "academia",
+  "planilha_tipo": "normal",
+  "treinos": [
+   {
+    "nome": "Quadríceps",
+    "duracao_min": 55,
+    "exercicios": [
+     {
+      "nome": "Agachamento lateral alternado",
+      "series": 2,
+      "reps": "8 cada lado",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Bem devagar, é pra soltar o quadril",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Agachamento Smith",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e emenda direto no goblet",
+      "alternativa": null,
+      "biset_com": 3
+     },
+     {
+      "nome": "Agachamento goblet",
+      "series": 3,
+      "reps": "15",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Se tiver, apoia o calcanhar numa anilha. Desce bem fundo",
+      "alternativa": null,
+      "biset_com": 2
+     },
+     {
+      "nome": "Leg Press 45",
+      "series": 3,
+      "reps": "10-12",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Desce em 2s e sobe forte",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Afundo com Halteres entre Steps",
+      "series": 3,
+      "reps": "10 cada perna",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Tronco um pouco à frente e desce fundo",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Cadeira extensora",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Na última série, quando falhar, faz mais 4, descansa 10s e mais 4",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Panturrilha em pé",
+      "series": 3,
+      "reps": "15",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Quando falhar, faz meias repetições lá embaixo até não sair mais",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "HIIT (opcional)",
+      "series": 1,
+      "reps": "20 min",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Depois da musculação faz 20 min de HIIT na escada, esteira ou bike. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.",
+      "alternativa": null,
+      "biset_com": null
+     }
+    ],
+    "letra": "A"
+   },
+   {
+    "nome": "Glúteos",
+    "duracao_min": 55,
+    "exercicios": [
+     {
+      "nome": "Mobilidade de quadril",
+      "series": 1,
+      "reps": "1 min cada lado",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Solta bem o quadril antes de colocar carga",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Caminhada Lateral com Mini Band",
+      "series": 2,
+      "reps": "15 passos cada lado",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Joelho sempre pra fora",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Elevação de Quadril",
+      "series": 4,
+      "reps": "15/12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e segura 2s lá em cima",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Extensão de Quadril banco romano",
+      "series": 3,
+      "reps": "12-15",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Sobe só até alinhar o corpo e aperta o glúteo",
+      "alternativa": null,
+      "biset_com": 5
+     },
+     {
+      "nome": "Stiff com halteres",
+      "series": 3,
+      "reps": "8-10",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Halter perto da perna e desce sentindo atrás da coxa",
+      "alternativa": null,
+      "biset_com": 4
+     },
+     {
+      "nome": "Agachamento búlgaro com halter",
+      "series": 3,
+      "reps": "8-10 cada perna",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Esse é pesado. Tronco um pouco à frente",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Glúteo coice polia",
+      "series": 3,
+      "reps": "12-15",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Sem jogar a lombar, quem trabalha é o glúteo",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Abdução de quadril máquina",
+      "series": 3,
+      "reps": "12+4+4",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Faz 12, descansa 10s, mais 4, 10s e mais 4. Conta como uma série",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "HIIT (opcional)",
+      "series": 1,
+      "reps": "20 min",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Depois da musculação faz 20 min de HIIT na escada, esteira ou bike. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.",
+      "alternativa": null,
+      "biset_com": null
+     }
+    ],
+    "letra": "B"
+   },
+   {
+    "nome": "Posterior",
+    "duracao_min": 55,
+    "exercicios": [
+     {
+      "nome": "Mobilidade de quadril",
+      "series": 1,
+      "reps": "1 min cada lado",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Solta bem o quadril antes de colocar carga",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Cadeira flexora",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e diminui as reps",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Levantamento terra Sumo",
+      "series": 4,
+      "reps": "10/10/8/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Desce em 2s, barra sempre colada na perna",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Romanian deadlift com barra",
+      "series": 3,
+      "reps": "10",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Joelho levemente dobrado, empurra o quadril pra trás",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Mesa Flexora Unilateral com Parciais",
+      "series": 3,
+      "reps": "10 cada perna",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Quando falhar, faz meias repetições na parte de baixo",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Adução de quadril máquina",
+      "series": 3,
+      "reps": "15",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Segura 1s fechado",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "HIIT (opcional)",
+      "series": 1,
+      "reps": "20 min",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Depois da musculação faz 20 min de HIIT na escada, esteira ou bike. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.",
+      "alternativa": null,
+      "biset_com": null
+     }
+    ],
+    "letra": "C"
+   },
+   {
+    "nome": "Peito, ombro e tríceps",
+    "duracao_min": 55,
+    "exercicios": [
+     {
+      "nome": "Dead Bug",
+      "series": 3,
+      "reps": "10 cada lado",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Lombar colada no chão o tempo todo",
+      "alternativa": null,
+      "biset_com": 2
+     },
+     {
+      "nome": "Abs infra no banco declinado",
+      "series": 3,
+      "reps": "15",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Sobe o quadril, sem embalo",
+      "alternativa": null,
+      "biset_com": 1
+     },
+     {
+      "nome": "Supino inclinado maquina",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e diminui as reps. Se não tiver a máquina faz com halter ok?",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Crucifixo na maquina",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Abre bem e sente alongar o peito",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Elevação Lateral em Y",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Sobe até a linha do ombro, sem balançar",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Desenvolvimento Arnold",
+      "series": 3,
+      "reps": "10",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Na última série faz (4+4+4) com 10s de pausa",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Tríceps Acima da Cabeça na Polia",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Cotovelo apontando pra frente, estica tudo",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Tríceps na polia com barra reta",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Na última série faz drop: tira um pouco de carga e vai até falhar",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "HIIT (opcional)",
+      "series": 1,
+      "reps": "20 min",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Depois da musculação faz 20 min de HIIT na escada, esteira ou bike. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.",
+      "alternativa": null,
+      "biset_com": null
+     }
+    ],
+    "letra": "D"
+   },
+   {
+    "nome": "Costas e bíceps",
+    "duracao_min": 55,
+    "exercicios": [
+     {
+      "nome": "Pallof Press",
+      "series": 3,
+      "reps": "12 cada lado",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Não deixa o tronco girar",
+      "alternativa": null,
+      "biset_com": 2
+     },
+     {
+      "nome": "Abdominal infra solo",
+      "series": 3,
+      "reps": "15",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Desce as pernas devagar",
+      "alternativa": null,
+      "biset_com": 1
+     },
+     {
+      "nome": "Puxada pronada",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e diminui as reps. Puxa até o queixo, peito aberto",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Remada curvada barra reta pegada pronada",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e diminui as reps. Coluna reta, puxa pro umbigo",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Puxada unilateral",
+      "series": 3,
+      "reps": "10-12 cada lado",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Puxa com o cotovelo, bem concentrado",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Pulldown com corda",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Braço quase esticado, desce até a coxa",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Rosca inclinada com halteres",
+      "series": 3,
+      "reps": "10",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Braço pra trás do corpo, sem mexer o ombro",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Rosca direta na polia com corda",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Segura 1s lá em cima",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "HIIT (opcional)",
+      "series": 1,
+      "reps": "20 min",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Depois da musculação faz 20 min de HIIT na escada, esteira ou bike. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.",
+      "alternativa": null,
+      "biset_com": null
+     }
+    ],
+    "letra": "E"
+   }
+  ]
+ },
+ {
+  "nome": "Planilha 4x · Dezembro",
+  "descricao": "Esse mês é de força. A base continua e a gente sobe a carga. Faz os treinos na ordem, se perder um dia continua de onde parou. Semana 1 acha a carga certa, terminando a série com umas 2 ou 3 reps sobrando. Semana 2 já sobe a carga nas pirâmides. Semana 3 é a mais pesada, capricha. Semana 4 mantém a carga e tenta fazer 1 ou 2 reps a mais.",
+  "planilha_dias": 4,
+  "planilha_local": "academia",
+  "planilha_tipo": "normal",
+  "treinos": [
+   {
+    "nome": "Quadríceps",
+    "duracao_min": 55,
+    "exercicios": [
+     {
+      "nome": "Agachamento lateral alternado",
+      "series": 2,
+      "reps": "8 cada lado",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Bem devagar, é pra soltar o quadril",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Agachamento Smith",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e emenda direto no goblet",
+      "alternativa": null,
+      "biset_com": 3
+     },
+     {
+      "nome": "Agachamento goblet",
+      "series": 3,
+      "reps": "15",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Se tiver, apoia o calcanhar numa anilha. Desce bem fundo",
+      "alternativa": null,
+      "biset_com": 2
+     },
+     {
+      "nome": "Leg Press 45",
+      "series": 3,
+      "reps": "10-12",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Desce em 2s e sobe forte",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Afundo com Halteres entre Steps",
+      "series": 3,
+      "reps": "10 cada perna",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Tronco um pouco à frente e desce fundo",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Cadeira extensora",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Na última série, quando falhar, faz mais 4, descansa 10s e mais 4",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Panturrilha em pé",
+      "series": 3,
+      "reps": "15",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Quando falhar, faz meias repetições lá embaixo até não sair mais",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "HIIT (opcional)",
+      "series": 1,
+      "reps": "20 min",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Depois da musculação faz 20 min de HIIT na escada, esteira ou bike. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.",
+      "alternativa": null,
+      "biset_com": null
+     }
+    ],
+    "letra": "A"
+   },
+   {
+    "nome": "Posterior e glúteo",
+    "duracao_min": 55,
+    "exercicios": [
+     {
+      "nome": "Mobilidade de quadril",
+      "series": 1,
+      "reps": "1 min cada lado",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Solta bem o quadril antes de colocar carga",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Caminhada Lateral com Mini Band",
+      "series": 2,
+      "reps": "15 passos cada lado",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Joelho sempre pra fora",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Elevação de Quadril",
+      "series": 4,
+      "reps": "15/12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e segura 2s lá em cima",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Cadeira flexora",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e diminui as reps",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Levantamento terra Sumo",
+      "series": 3,
+      "reps": "10",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Desce em 2s, barra sempre colada na perna",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Agachamento búlgaro com halter",
+      "series": 3,
+      "reps": "8-10 cada perna",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Esse é pesado. Tronco um pouco à frente",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Mesa Flexora Unilateral com Parciais",
+      "series": 3,
+      "reps": "10 cada perna",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Quando falhar, faz meias repetições na parte de baixo",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Abdução de quadril máquina",
+      "series": 3,
+      "reps": "12+4+4",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Faz 12, descansa 10s, mais 4, 10s e mais 4. Conta como uma série",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "HIIT (opcional)",
+      "series": 1,
+      "reps": "20 min",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Depois da musculação faz 20 min de HIIT na escada, esteira ou bike. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.",
+      "alternativa": null,
+      "biset_com": null
+     }
+    ],
+    "letra": "B"
+   },
+   {
+    "nome": "Peito, ombro e tríceps",
+    "duracao_min": 55,
+    "exercicios": [
+     {
+      "nome": "Dead Bug",
+      "series": 3,
+      "reps": "10 cada lado",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Lombar colada no chão o tempo todo",
+      "alternativa": null,
+      "biset_com": 2
+     },
+     {
+      "nome": "Abs infra no banco declinado",
+      "series": 3,
+      "reps": "15",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Sobe o quadril, sem embalo",
+      "alternativa": null,
+      "biset_com": 1
+     },
+     {
+      "nome": "Supino inclinado maquina",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e diminui as reps. Se não tiver a máquina faz com halter ok?",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Crucifixo na maquina",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Abre bem e sente alongar o peito",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Elevação Lateral em Y",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Sobe até a linha do ombro, sem balançar",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Desenvolvimento Arnold",
+      "series": 3,
+      "reps": "10",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Na última série faz (4+4+4) com 10s de pausa",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Tríceps Acima da Cabeça na Polia",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Cotovelo apontando pra frente, estica tudo",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Tríceps na polia com barra reta",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Na última série faz drop: tira um pouco de carga e vai até falhar",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "HIIT (opcional)",
+      "series": 1,
+      "reps": "20 min",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Depois da musculação faz 20 min de HIIT na escada, esteira ou bike. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.",
+      "alternativa": null,
+      "biset_com": null
+     }
+    ],
+    "letra": "C"
+   },
+   {
+    "nome": "Costas e bíceps",
+    "duracao_min": 55,
+    "exercicios": [
+     {
+      "nome": "Pallof Press",
+      "series": 3,
+      "reps": "12 cada lado",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Não deixa o tronco girar",
+      "alternativa": null,
+      "biset_com": 2
+     },
+     {
+      "nome": "Abdominal infra solo",
+      "series": 3,
+      "reps": "15",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Desce as pernas devagar",
+      "alternativa": null,
+      "biset_com": 1
+     },
+     {
+      "nome": "Puxada pronada",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e diminui as reps. Puxa até o queixo, peito aberto",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Remada curvada barra reta pegada pronada",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e diminui as reps. Coluna reta, puxa pro umbigo",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Puxada unilateral",
+      "series": 3,
+      "reps": "10-12 cada lado",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Puxa com o cotovelo, bem concentrado",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Pulldown com corda",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Braço quase esticado, desce até a coxa",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Rosca inclinada com halteres",
+      "series": 3,
+      "reps": "10",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Braço pra trás do corpo, sem mexer o ombro",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Rosca direta na polia com corda",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Segura 1s lá em cima",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "HIIT (opcional)",
+      "series": 1,
+      "reps": "20 min",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Depois da musculação faz 20 min de HIIT na escada, esteira ou bike. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.",
+      "alternativa": null,
+      "biset_com": null
+     }
+    ],
+    "letra": "D"
+   }
+  ]
+ },
+ {
+  "nome": "Planilha 3x · Dezembro",
+  "descricao": "Esse mês é de força. A base continua e a gente sobe a carga. Faz os treinos na ordem, se perder um dia continua de onde parou. Semana 1 acha a carga certa, terminando a série com umas 2 ou 3 reps sobrando. Semana 2 já sobe a carga nas pirâmides. Semana 3 é a mais pesada, capricha. Semana 4 mantém a carga e tenta fazer 1 ou 2 reps a mais.",
+  "planilha_dias": 3,
+  "planilha_local": "academia",
+  "planilha_tipo": "normal",
+  "treinos": [
+   {
+    "nome": "Inferior: quadríceps e glúteo",
+    "duracao_min": 55,
+    "exercicios": [
+     {
+      "nome": "Mobilidade de quadril",
+      "series": 1,
+      "reps": "1 min cada lado",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Solta bem o quadril antes de colocar carga",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Agachamento Smith",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e emenda direto no goblet",
+      "alternativa": null,
+      "biset_com": 3
+     },
+     {
+      "nome": "Agachamento goblet",
+      "series": 3,
+      "reps": "15",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Se tiver, apoia o calcanhar numa anilha. Desce bem fundo",
+      "alternativa": null,
+      "biset_com": 2
+     },
+     {
+      "nome": "Elevação de Quadril",
+      "series": 4,
+      "reps": "15/12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e segura 2s lá em cima",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Leg Press 45",
+      "series": 3,
+      "reps": "10-12",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Desce em 2s e sobe forte",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Agachamento búlgaro com halter",
+      "series": 3,
+      "reps": "8-10 cada perna",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Esse é pesado. Tronco um pouco à frente",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Cadeira extensora",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Na última série, quando falhar, faz mais 4, descansa 10s e mais 4",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Abdução de quadril máquina",
+      "series": 3,
+      "reps": "12+4+4",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Faz 12, descansa 10s, mais 4, 10s e mais 4. Conta como uma série",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "HIIT (opcional)",
+      "series": 1,
+      "reps": "20 min",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Depois da musculação faz 20 min de HIIT na escada, esteira ou bike. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.",
+      "alternativa": null,
+      "biset_com": null
+     }
+    ],
+    "letra": "A"
+   },
+   {
+    "nome": "Superior completo",
+    "duracao_min": 55,
+    "exercicios": [
+     {
+      "nome": "Abdominal na polia ajoelhado",
+      "series": 3,
+      "reps": "15",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Enrola o tronco, sem puxar com o braço",
+      "alternativa": null,
+      "biset_com": 2
+     },
+     {
+      "nome": "Prancha com toque no ombro",
+      "series": 3,
+      "reps": "20 toques",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Quadril parado",
+      "alternativa": null,
+      "biset_com": 1
+     },
+     {
+      "nome": "Puxada pronada",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e diminui as reps. Puxa até o queixo, peito aberto",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Supino inclinado maquina",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e diminui as reps. Se não tiver a máquina faz com halter ok?",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Remada curvada barra reta pegada pronada",
+      "series": 3,
+      "reps": "10",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Coluna reta, puxa pro umbigo",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Desenvolvimento Arnold",
+      "series": 3,
+      "reps": "10",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Na última série faz (4+4+4) com 10s de pausa",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Elevação Lateral em Y",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Sobe até a linha do ombro, sem balançar",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Tríceps Acima da Cabeça na Polia",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Cotovelo apontando pra frente, estica tudo",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Rosca inclinada com halteres",
+      "series": 3,
+      "reps": "10",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Braço pra trás do corpo, sem mexer o ombro",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "HIIT (opcional)",
+      "series": 1,
+      "reps": "20 min",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Depois da musculação faz 20 min de HIIT na escada, esteira ou bike. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.",
+      "alternativa": null,
+      "biset_com": null
+     }
+    ],
+    "letra": "B"
+   },
+   {
+    "nome": "Inferior: posterior e glúteo",
+    "duracao_min": 55,
+    "exercicios": [
+     {
+      "nome": "Agachamento lateral alternado",
+      "series": 2,
+      "reps": "8 cada lado",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Bem devagar, é pra soltar o quadril",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Cadeira flexora",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e diminui as reps",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Levantamento terra Sumo",
+      "series": 4,
+      "reps": "10/10/8/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Desce em 2s, barra sempre colada na perna",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Extensão de Quadril banco romano",
+      "series": 3,
+      "reps": "12-15",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Sobe só até alinhar o corpo e aperta o glúteo",
+      "alternativa": null,
+      "biset_com": 5
+     },
+     {
+      "nome": "Stiff com halteres",
+      "series": 3,
+      "reps": "8-10",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Halter perto da perna e desce sentindo atrás da coxa",
+      "alternativa": null,
+      "biset_com": 4
+     },
+     {
+      "nome": "Mesa Flexora Unilateral com Parciais",
+      "series": 3,
+      "reps": "10 cada perna",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Quando falhar, faz meias repetições na parte de baixo",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Glúteo coice polia",
+      "series": 3,
+      "reps": "12-15",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Sem jogar a lombar, quem trabalha é o glúteo",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Adução de quadril máquina",
+      "series": 3,
+      "reps": "15",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Segura 1s fechado",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "HIIT (opcional)",
+      "series": 1,
+      "reps": "20 min",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Depois da musculação faz 20 min de HIIT na escada, esteira ou bike. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.",
+      "alternativa": null,
+      "biset_com": null
+     }
+    ],
+    "letra": "C"
+   }
+  ]
+ },
+ {
+  "nome": "Full Body 3x · Dezembro",
+  "descricao": "Esse mês é de força. A base continua e a gente sobe a carga. Faz os treinos na ordem, se perder um dia continua de onde parou. Semana 1 acha a carga certa, terminando a série com umas 2 ou 3 reps sobrando. Semana 2 já sobe a carga nas pirâmides. Semana 3 é a mais pesada, capricha. Semana 4 mantém a carga e tenta fazer 1 ou 2 reps a mais.",
+  "planilha_dias": 3,
+  "planilha_local": "academia",
+  "planilha_tipo": "fullbody",
+  "treinos": [
+   {
+    "nome": "Full body A",
+    "duracao_min": 55,
+    "exercicios": [
+     {
+      "nome": "Agachamento Cossaco (mobilidade)",
+      "series": 2,
+      "reps": "8 cada lado",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Devagar, desce até onde o quadril deixar",
+      "alternativa": null,
+      "biset_com": 2
+     },
+     {
+      "nome": "Dead Bug",
+      "series": 2,
+      "reps": "10 cada lado",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Lombar colada no chão",
+      "alternativa": null,
+      "biset_com": 1
+     },
+     {
+      "nome": "Agachamento pêndulo",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e diminui as reps. Se não tiver, faz no hack ou no Smith",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Supino inclinado maquina",
+      "series": 3,
+      "reps": "10-12",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Emenda direto na remada com halter",
+      "alternativa": null,
+      "biset_com": 5
+     },
+     {
+      "nome": "Remada curvada com halteres",
+      "series": 3,
+      "reps": "10-12",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Coluna reta, puxa o halter pro quadril",
+      "alternativa": null,
+      "biset_com": 4
+     },
+     {
+      "nome": "Elevação de Quadril",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e segura 2s lá em cima",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Tríceps Acima da Cabeça na Polia",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Emenda na elevação lateral",
+      "alternativa": null,
+      "biset_com": 8
+     },
+     {
+      "nome": "Elevação lateral com halteres",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Sobe até a linha do ombro, sem balançar",
+      "alternativa": null,
+      "biset_com": 7
+     },
+     {
+      "nome": "Rosca inclinada com halteres",
+      "series": 3,
+      "reps": "10",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Braço pra trás do corpo, sem mexer o ombro",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "HIIT (opcional)",
+      "series": 1,
+      "reps": "20 min",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Depois da musculação faz 20 min de HIIT na escada, esteira ou bike. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.",
+      "alternativa": null,
+      "biset_com": null
+     }
+    ],
+    "letra": "A"
+   },
+   {
+    "nome": "Full body B",
+    "duracao_min": 55,
+    "exercicios": [
+     {
+      "nome": "Caminhada Lateral com Mini Band",
+      "series": 2,
+      "reps": "15 passos cada lado",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Joelho sempre pra fora",
+      "alternativa": null,
+      "biset_com": 2
+     },
+     {
+      "nome": "Abs infra no banco declinado",
+      "series": 2,
+      "reps": "15",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Sobe o quadril, sem embalo",
+      "alternativa": null,
+      "biset_com": 1
+     },
+     {
+      "nome": "Levantamento terra Sumo",
+      "series": 3,
+      "reps": "10",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Desce em 2s, barra sempre colada na perna",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Puxada pronada",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e diminui as reps. Emenda no desenvolvimento com halter",
+      "alternativa": null,
+      "biset_com": 5
+     },
+     {
+      "nome": "Desenvolvimento com halteres",
+      "series": 3,
+      "reps": "10-12",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Não trava o cotovelo lá em cima",
+      "alternativa": null,
+      "biset_com": 4
+     },
+     {
+      "nome": "Cadeira extensora",
+      "series": 3,
+      "reps": "12/10/8",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Sobe a carga a cada série e diminui as reps",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Cadeira flexora",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Segura 1s com o joelho dobrado",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Tríceps na polia com barra reta",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Emenda na rosca martelo",
+      "alternativa": null,
+      "biset_com": 9
+     },
+     {
+      "nome": "Rosca martelo com halter",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Cotovelo parado do lado do corpo",
+      "alternativa": null,
+      "biset_com": 8
+     },
+     {
+      "nome": "HIIT (opcional)",
+      "series": 1,
+      "reps": "20 min",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Depois da musculação faz 20 min de HIIT na escada, esteira ou bike. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.",
+      "alternativa": null,
+      "biset_com": null
+     }
+    ],
+    "letra": "B"
+   },
+   {
+    "nome": "Full body C",
+    "duracao_min": 55,
+    "exercicios": [
+     {
+      "nome": "Mobilidade de quadril",
+      "series": 1,
+      "reps": "1 min cada lado",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Solta bem o quadril antes de colocar carga",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Abdominal na polia ajoelhado",
+      "series": 3,
+      "reps": "15",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Enrola o tronco, sem puxar com o braço",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Búlgaro no Smith",
+      "series": 3,
+      "reps": "10 cada perna",
+      "descanso_s": 90,
+      "video_url": null,
+      "dica": "Tronco um pouco à frente e desce fundo",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Remada Invertida no Smith",
+      "series": 3,
+      "reps": "10-12",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Emenda direto no supino com halter",
+      "alternativa": null,
+      "biset_com": 5
+     },
+     {
+      "nome": "Supino com Halteres Inclinado Baixo",
+      "series": 3,
+      "reps": "10-12",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Desce controlando até alongar o peito",
+      "alternativa": null,
+      "biset_com": 4
+     },
+     {
+      "nome": "Stiff com halteres",
+      "series": 3,
+      "reps": "10",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Halter perto da perna e desce sentindo atrás da coxa",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Face Pull",
+      "series": 3,
+      "reps": "15",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Emenda na elevação lateral",
+      "alternativa": null,
+      "biset_com": 8
+     },
+     {
+      "nome": "Elevação lateral com halteres",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Sobe até a linha do ombro, sem balançar",
+      "alternativa": null,
+      "biset_com": 7
+     },
+     {
+      "nome": "Rosca Spider",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Peito apoiado no banco, sem embalo",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Prancha",
+      "series": 3,
+      "reps": "40s",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Aperta o abdômen e o glúteo",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "HIIT (opcional)",
+      "series": 1,
+      "reps": "20 min",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Depois da musculação faz 20 min de HIIT na escada, esteira ou bike. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.",
+      "alternativa": null,
+      "biset_com": null
+     }
+    ],
+    "letra": "C"
+   }
+  ]
+ },
+ {
+  "nome": "Em casa · Dezembro",
+  "descricao": "Treino pra fazer em casa com um par de halteres e um mini band. Sem halter, usa garrafa de água ou mochila com peso. Faz na ordem e, quando ficar fácil, desce mais devagar e segura 2s embaixo.",
+  "planilha_dias": 4,
+  "planilha_local": "casa",
+  "planilha_tipo": "normal",
+  "treinos": [
+   {
+    "nome": "Pernas: quadríceps e glúteo",
+    "duracao_min": 50,
+    "exercicios": [
+     {
+      "nome": "Mobilidade de quadril",
+      "series": 1,
+      "reps": "1 min cada lado",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Solta bem o quadril antes de começar",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Agachamento goblet",
+      "series": 4,
+      "reps": "15/12/12/10",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Sobe a carga se der, se não desce mais devagar",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Agachamento búlgaro com halter",
+      "series": 3,
+      "reps": "10 cada perna",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Pé de trás no sofá ou numa cadeira",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Passada com halteres",
+      "series": 3,
+      "reps": "10 cada perna",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Passo longo e desce o joelho de trás quase no chão",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Elevação de quadril unilateral solo",
+      "series": 3,
+      "reps": "12 cada perna",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Segura 2s lá em cima",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Caminhada Lateral com Mini Band",
+      "series": 3,
+      "reps": "15 passos cada lado",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Joelho sempre pra fora",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Ativação de glúteo em pé com elástico",
+      "series": 3,
+      "reps": "15 cada perna",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Leva a perna pra trás sem jogar a lombar",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Panturrilha unilateral no step",
+      "series": 3,
+      "reps": "15 cada perna",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Usa um degrau da escada, desce bem",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "HIIT (opcional)",
+      "series": 1,
+      "reps": "20 min",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Fecha com 20 min de HIIT aí em casa mesmo: polichinelo, corrida parada, agachamento com salto ou burpee. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.",
+      "alternativa": null,
+      "biset_com": null
+     }
+    ],
+    "letra": "A"
+   },
+   {
+    "nome": "Superior: peito, ombro e tríceps",
+    "duracao_min": 50,
+    "exercicios": [
+     {
+      "nome": "Dead Bug",
+      "series": 3,
+      "reps": "10 cada lado",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Lombar colada no chão o tempo todo",
+      "alternativa": null,
+      "biset_com": 2
+     },
+     {
+      "nome": "Abdominal infra solo",
+      "series": 3,
+      "reps": "15",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Desce as pernas devagar",
+      "alternativa": null,
+      "biset_com": 1
+     },
+     {
+      "nome": "Flexão de braço",
+      "series": 3,
+      "reps": "8-12",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Se ficar pesado, faz com o joelho no chão",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Desenvolvimento com halteres",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Não trava o cotovelo lá em cima",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Elevação lateral com halteres",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Sobe até a linha do ombro, sem balançar",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Crucifixo com halteres",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Deitada no chão ou num banco, abre bem",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Tríceps francês com halter",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Cotovelo fechado, desce bem atrás da cabeça",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Tríceps banco com pernas esticadas",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Numa cadeira firme, desce até 90 graus. Se ficar pesado, dobra o joelho",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "HIIT (opcional)",
+      "series": 1,
+      "reps": "20 min",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Fecha com 20 min de HIIT aí em casa mesmo: polichinelo, corrida parada, agachamento com salto ou burpee. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.",
+      "alternativa": null,
+      "biset_com": null
+     }
+    ],
+    "letra": "B"
+   },
+   {
+    "nome": "Pernas: posterior e glúteo",
+    "duracao_min": 50,
+    "exercicios": [
+     {
+      "nome": "Agachamento lateral alternado",
+      "series": 2,
+      "reps": "8 cada lado",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Bem devagar, é pra soltar o quadril",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Stiff com halteres",
+      "series": 4,
+      "reps": "12/12/10/10",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Halter perto da perna e desce sentindo atrás da coxa",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Elevação de quadril no chão com halter",
+      "series": 4,
+      "reps": "15",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Halter em cima do quadril, segura 2s lá em cima",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Agachamento sumô no step com halter",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Pés nos degraus ou em dois livros grossos, desce fundo",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Afundo com step atrás com halter",
+      "series": 3,
+      "reps": "10 cada perna",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Pé de trás num degrau, desce devagar",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Superman",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Segura 2s lá em cima",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Ponte isométrica",
+      "series": 3,
+      "reps": "30s",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Quadril lá em cima e aperta o glúteo",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "HIIT (opcional)",
+      "series": 1,
+      "reps": "20 min",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Fecha com 20 min de HIIT aí em casa mesmo: polichinelo, corrida parada, agachamento com salto ou burpee. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.",
+      "alternativa": null,
+      "biset_com": null
+     }
+    ],
+    "letra": "C"
+   },
+   {
+    "nome": "Superior: costas e bíceps",
+    "duracao_min": 50,
+    "exercicios": [
+     {
+      "nome": "Prancha",
+      "series": 3,
+      "reps": "40s",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Aperta o abdômen e o glúteo",
+      "alternativa": null,
+      "biset_com": 2
+     },
+     {
+      "nome": "Abdominal canivete",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Sobe junto braço e perna",
+      "alternativa": null,
+      "biset_com": 1
+     },
+     {
+      "nome": "Remada unilateral com halter",
+      "series": 3,
+      "reps": "12 cada lado",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Apoia a mão na cadeira e puxa pro quadril",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Remada curvada com halteres",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 60,
+      "video_url": null,
+      "dica": "Coluna reta, puxa os halteres pro quadril",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Crucifixo inverso com halteres",
+      "series": 3,
+      "reps": "15",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Tronco inclinado, abre os braços até a linha do ombro",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Rosca direta com halter",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Cotovelo parado do lado do corpo",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Rosca martelo com halter",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 45,
+      "video_url": null,
+      "dica": "Segura 1s lá em cima",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "Superman",
+      "series": 3,
+      "reps": "12",
+      "descanso_s": 30,
+      "video_url": null,
+      "dica": "Segura 2s lá em cima",
+      "alternativa": null,
+      "biset_com": null
+     },
+     {
+      "nome": "HIIT (opcional)",
+      "series": 1,
+      "reps": "20 min",
+      "descanso_s": 0,
+      "video_url": null,
+      "dica": "Fecha com 20 min de HIIT aí em casa mesmo: polichinelo, corrida parada, agachamento com salto ou burpee. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.",
+      "alternativa": null,
+      "biset_com": null
+     }
+    ],
+    "letra": "D"
+   }
+  ]
+ }
+]
