@@ -5,7 +5,7 @@
 // Lembrete hoje: treino iniciado há 1h30 e não finalizado → "Terminou o treino?" (1 vez por treino, até 8h depois).
 // - POST {acao:'descanso', id, em, titulo, corpo} → alarme do fim do descanso (espera e manda; migração 016)
 // - POST {acao:'cancelar_descanso', id}            → ela pulou o descanso: não manda
-// - POST {acao:'corrida', id} → planilha de corrida (migração 031): pedido novo avisa o Igor; aprovada/refazer avisa a aluna. O cron repete o que faltou.
+// - POST {acao:'corrida', id} → planilha de corrida (migração 033): pedido novo avisa o Igor; aprovada/refazer avisa a aluna. O cron repete o que faltou.
 // Deploy: painel do Supabase › Edge Functions › push (Verify JWT desligado: a função confere sozinha).
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import webpush from 'npm:web-push@3.6.7';

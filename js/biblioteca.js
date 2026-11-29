@@ -110,7 +110,7 @@ export function formExercicio(x, db, onFim, { empilhado = false } = {}) {
 }
 
 // ---------- Biblioteca de treinos (modelos) ----------
-// Planilhas do plano R$ 29,90 (migração 031): "dias:local:tipo"
+// Planilhas do plano R$ 29,90 (migração 033): "dias:local:tipo"
 const PLANILHAS = [['6:academia:normal', '6x academia'], ['5:academia:normal', '5x academia'], ['4:academia:normal', '4x academia'], ['3:academia:normal', '3x academia'], ['3:academia:fullbody', 'Full Body 3x'], ['4:casa:normal', 'Em casa (4 treinos)']];
 const marcaPlanilha = m => m?.planilha_dias ? `${m.planilha_dias}:${m.planilha_local || 'academia'}:${m.planilha_tipo || 'normal'}` : '';
 export async function montarModelos(el, db, { aoEnviar } = {}) {

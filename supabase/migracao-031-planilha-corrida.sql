@@ -1,4 +1,4 @@
--- Migração 031: planilha de corrida passa pelo Igor antes de chegar na aluna (29/11/2026)
+-- Migração 033: planilha de corrida passa pelo Igor antes de chegar na aluna (29/11/2026)
 -- A aluna monta a planilha no app → fica "aguardando" → o Igor recebe o aviso, confere e aprova (ou pede pra refazer).
 -- Só depois de aprovada a planilha aparece pra ela. Os avisos saem pela função "push" (acao 'corrida' e no cron de 10 min).
 create table if not exists planos_corrida (

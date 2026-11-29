@@ -71,7 +71,7 @@ export async function planoAtual(alunaId) {
   comAnimacoes(p); LS.set('plano', p); return p;
 }
 
-// Plano de planilha (R$ 29,90, migração 031): pede pro servidor entregar o modelo certo. Devolve 'entregue', 'tem_treino', 'sem_modelo'...
+// Plano de planilha (R$ 29,90, migração 033): pede pro servidor entregar o modelo certo. Devolve 'entregue', 'tem_treino', 'sem_modelo'...
 // O rpc do Supabase não tem .catch: usa await com try (antes da migração rodar, a função não existe e devolve erro → ignora)
 export async function entregarPlanilha() { try { const { data, error } = await sb.rpc('entregar_planilha'); return error ? null : data; } catch { return null; } }
 
@@ -283,7 +283,7 @@ export const strava = {
   enviar(d) { return this._post({ acao: 'enviar', ...d }); }
 };
 // Garmin: a função "garmin" guarda os tokens e recebe as corridas da Garmin; o celular só pede login, manda o treino e lê as corridas.
-// Planilha de corrida passa pelo Igor (migração 031): a aluna pede, ele aprova ou pede ajuste. O aviso sai pela função "push".
+// Planilha de corrida passa pelo Igor (migração 033): a aluna pede, ele aprova ou pede ajuste. O aviso sai pela função "push".
 const avisoCorrida = async id => { try { const { data: { session } } = await sb.auth.getSession(); await fetch(C.SUPABASE_URL + '/functions/v1/push', { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json', apikey: C.SUPABASE_ANON_KEY, Authorization: 'Bearer ' + (session?.access_token || '') }, body: JSON.stringify({ acao: 'corrida', id }) }); } catch { /* o cron de 10 min manda */ } };
 export const corridaPedidos = {
   async pedir(cfg, resumo) { const { data: { user } } = await sb.auth.getUser(); const { data, error } = await sb.from('planos_corrida').insert({ aluna_id: user.id, cfg, resumo }).select('id,status').single(); if (error) throw error; avisoCorrida(data.id); return data; },

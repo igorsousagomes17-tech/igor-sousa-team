@@ -13,7 +13,7 @@ Deno.serve(async (req) => {
   const email = String(cust.email || '').trim().toLowerCase();
   const nome = cust.full_name || cust.first_name || email;
   const whatsapp = String(cust.mobile || cust.phone || '').replace(/\D/g, '');
-  // Plano de planilha (R$ 29,90): pelo nome do produto/oferta ou pelo valor (até R$ 39,90). Esse recebe a planilha sozinho no app (migração 031).
+  // Plano de planilha (R$ 29,90): pelo nome do produto/oferta ou pelo valor (até R$ 39,90). Esse recebe a planilha sozinho no app (migração 033).
   const prod = body.Product || body.product || {}, sub = body.Subscription || body.subscription || {}, com = body.Commissions || body.commissions || {};
   const nomeProduto = [prod.product_name, prod.name, sub.plan?.name, body.offer_name].filter(Boolean).join(' ');
   const centavos = Number(com.product_base_price ?? com.charge_amount ?? 0);

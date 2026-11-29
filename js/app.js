@@ -287,7 +287,7 @@ function respostaNova(sessoes) {
   const lidas = db.LS.get('respLidas', []);
   return sessoes.filter(x => x.resposta_igor && !respLida(x, lidas)).find(x => Date.now() - new Date(x.respondida_em || x.finalizada_em) < 14 * 86400000);
 }
-// Plano de planilha (R$ 29,90, migração 031): mandou a anamnese e não tem treino valendo → o servidor entrega o modelo
+// Plano de planilha (R$ 29,90, migração 033): mandou a anamnese e não tem treino valendo → o servidor entrega o modelo
 // que o Igor marcou na Biblioteca (pelos dias e local dela). Também renova quando o treino vence. No máx. 1 tentativa a cada 10 min.
 async function planilhaAutomatica(p, plano) {
   if (!p?.planilha_auto || !p.anamnese_em || S.sessao || p.role === 'admin') return;

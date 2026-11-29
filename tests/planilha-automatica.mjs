@@ -1,4 +1,4 @@
-// Igor 29/11: plano de planilha (R$ 29,90) com treino entregue sozinho (migração 031)
+// Igor 29/11: plano de planilha (R$ 29,90) com treino entregue sozinho (migração 033)
 import { chromium } from 'playwright';
 import path from 'path'; const APP=process.env.APP||path.resolve(path.dirname(new URL(import.meta.url).pathname),'..'); const OUT=process.env.OUT||'/tmp/shots';
 const b=await chromium.launch({executablePath:'/opt/pw-browsers/chromium'});

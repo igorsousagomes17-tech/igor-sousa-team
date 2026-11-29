@@ -1,4 +1,4 @@
--- Migração 031 (29/11): plano de planilha (R$ 29,90) entregue sozinho.
+-- Migração 033 (29/11): plano de planilha (R$ 29,90) entregue sozinho.
 -- O Igor (ou a tarefa agendada do último sábado do mês) marca na Biblioteca de treinos as planilhas: academia 6x/5x/4x/3x, Full Body 3x e Em casa (4 treinos).
 -- A aluna com planilha_auto = true, depois de mandar a anamnese, recebe na hora o modelo que bate com
 -- os dias e o local que ela marcou. Quando o treino dela vence, ganha de novo o modelo atual (que o Igor
