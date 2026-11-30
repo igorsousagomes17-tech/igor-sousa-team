@@ -41,6 +41,12 @@ print('build', build)
 # 2. versão da loja
 vs = chamar('GET', f'/v1/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=10')['data']
 v = next((x for x in vs if x['attributes']['versionString'] == VERSAO), None)
+EDITAVEL = ('PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY')
+if not v:  # versão anterior tirada da revisão (ou recusada): reaproveita trocando o número, a Apple só deixa 1 versão em edição
+    ed = next((x for x in vs if x['attributes'].get('appStoreState') in EDITAVEL), None)
+    if ed:
+        v = chamar('PATCH', f'/v1/appStoreVersions/{ed["id"]}', {'data': {'type': 'appStoreVersions', 'id': ed['id'], 'attributes': {'versionString': VERSAO}}})['data']
+        print('versão', ed['attributes']['versionString'], 'virou', VERSAO)
 if not v:
     v = chamar('POST', '/v1/appStoreVersions', {'data': {'type': 'appStoreVersions', 'attributes': {'platform': 'IOS', 'versionString': VERSAO, 'releaseType': 'AFTER_APPROVAL'},
         'relationships': {'app': {'data': {'type': 'apps', 'id': app}}}}})['data']
