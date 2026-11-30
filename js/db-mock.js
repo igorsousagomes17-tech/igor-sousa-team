@@ -108,6 +108,7 @@ export const corridaPedidos = {
   async meu(id) { return pedC().find(x => x.id === id) || null; },
   async cancelar(id) { LS.set('corridaPed', pedC().map(x => x.id === id && x.status === 'aguardando' ? { ...x, status: 'cancelado' } : x)); },
   async pendentes() { return pedC().filter(x => x.status === 'aguardando'); },
+  async ultimaAprovada() { return pedC().filter(x => x.status === 'aprovado' && x.decidido_em).sort((a, b) => (a.decidido_em < b.decidido_em ? 1 : -1))[0] || null; },
   async decidir(id, status, nota = null, cfg = null) { LS.set('corridaPed', pedC().map(x => x.id === id ? { ...x, status, nota_igor: nota, decidido_em: iso(new Date()), ...(cfg ? { cfg } : {}) } : x)); }
 };
 export async function salvarRelogio(id, v) { const x = (state.sessoes || []).find(y => y.id === id); if (x) { Object.assign(x, v); save(); } }

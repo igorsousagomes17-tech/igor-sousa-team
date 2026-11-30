@@ -1760,11 +1760,18 @@ routes.corrida = async (modo) => {
   const ped = modo === 'novo' ? null : pedidoCorrida();
   if (ped && modo !== 'atual') {
     const r = await db.corridaPedidos?.meu(ped.id).catch(() => undefined); if (rotaAtual !== 'corrida') return;
-    if (r?.status === 'aprovado') { const ant = cfgCorrida(); salvaCorrida({ ...ajustaInicio(R, r.cfg || ped.cfg), feitos: {} }); db.LS.del('corridaPedido'); toast(t('O Igor liberou sua planilha ✓')); if (ant) db.LS.set('corridaAnterior', ant); }
+    if (r?.status === 'aprovado') { const ant = cfgCorrida(); salvaCorrida({ ...ajustaInicio(R, r.cfg || ped.cfg), feitos: {}, aprovadoEm: r.decidido_em || null }); db.LS.del('corridaPedido'); toast(t('O Igor liberou sua planilha ✓')); if (ant) db.LS.set('corridaAnterior', ant); }
     else if (r === null || r?.status === 'cancelado') db.LS.del('corridaPedido');
     else return telaEsperaCorrida(R, ped, !!cfgCorrida(), r?.status === 'refazer' ? r.nota_igor || '' : '');
   }
-  const c = modo === 'novo' ? null : cfgCorrida();
+  let c = modo === 'novo' ? null : cfgCorrida();
+  // O Igor ajustou a planilha depois de liberada: a versão nova dele substitui a do celular (mantém o que ela já fez)
+  if (c && db.corridaPedidos?.ultimaAprovada) {
+    const u = await db.corridaPedidos.ultimaAprovada().catch(() => null); if (rotaAtual !== 'corrida') return;
+    if (u?.cfg && u.decidido_em && (!c.aprovadoEm || u.decidido_em > c.aprovadoEm) && JSON.stringify({ ...u.cfg, feitos: 0, inicio: 0 }) !== JSON.stringify({ ...c, feitos: 0, inicio: 0, aprovadoEm: undefined, dono: undefined })) {
+      salvaCorrida({ ...u.cfg, inicio: u.cfg.inicio || c.inicio, feitos: c.feitos || {}, aprovadoEm: u.decidido_em }); c = cfgCorrida(); toast(t('O Igor atualizou sua planilha ✓'));
+    } else if (u?.decidido_em && !c.aprovadoEm) { salvaCorrida({ ...c, aprovadoEm: u.decidido_em }); c = cfgCorrida(); }
+  }
   if (!c) return montarCorrida(R);
   if (c.v === 2) return telaPlanilha(R, c);
   const plano = R.gerarPlano(c), M = R.METAS[c.meta], wRaw = R.semanaAtual(c.inicio), w = Math.max(0, Math.min(plano.n - 1, wRaw)), sem = plano.semanas[w], fz = R.FASES[sem.fase];
@@ -2094,8 +2101,6 @@ function montarCorrida(R, rev = null) {
     <input class="input" id="cTempo" inputmode="numeric" placeholder="${t('ex.: 32:00')}" aria-label="${t('Tempo')}" autocomplete="off" value="${esc(st.tempo || '')}">
     <h3>${t('Qual o seu objetivo?')}</h3><div class="spin-filtro" role="group">${opt('objetivo', 'terminar', t('Terminar bem'), st.objetivo === 'terminar')}${opt('objetivo', 'baixar', t('Baixar meu tempo'), st.objetivo === 'baixar')}${opt('objetivo', 'alvo', t('Um tempo-alvo'), st.objetivo === 'alvo')}</div>
     ${st.objetivo === 'alvo' ? `<input class="input" id="cAlvoT" inputmode="numeric" placeholder="${st.meta === '21k' ? t('ex.: 2:00:00') : st.meta === '10k' ? t('ex.: 55:00') : t('ex.: 27:00')}" aria-label="${t('Tempo-meta')}" autocomplete="off" value="${esc(st.alvo || '')}">` : ''}
-    <h3>${t('Algum limite? (opcional)')}</h3><p class="muted small">${t('Máximo de km nos dias de semana')}</p><div class="spin-filtro" role="group">${[[0, t('sem limite')], [6, '6 km'], [8, '8 km'], [10, '10 km']].map(([v, r]) => opt('kmDiaMax', v, r, st.kmDiaMax === v)).join('')}</div>
-    <p class="muted small">${t('Longão máximo')}</p><div class="spin-filtro" role="group">${[[0, t('sem limite')], [12, '12 km'], [14, '14 km'], [16, '16 km'], [18, '18 km']].map(([v, r]) => opt('lgMax', v, r, st.lgMax === v)).join('')}</div>
     <h3>${t('Faz musculação de perna?')}</h3><div class="spin-filtro" role="group">${opt('perna', 0, t('Não'), !st.perna)}${opt('perna', 1, t('1x por semana'), st.perna === 1)}${opt('perna', 2, t('2x por semana'), st.perna === 2)}</div>
     <h3>${t('Sua FC máxima (opcional)')}</h3><input class="input" id="cFc" inputmode="numeric" placeholder="${t('ex.: 190 (do seu relógio)')}" aria-label="${t('FC máxima')}" autocomplete="off" value="${esc(String(st.fcMax || ''))}">`}
     <h3>${t('Sua saúde')}</h3><p class="muted small">${t('Marca o que valer pra você. Se não for nada, deixa tudo desmarcado.')}</p><div class="pl-saude">${R.TRIAGEM.map(x => `<button class="chk ${st.saude[x.k] ? 'on' : ''}" data-k="saude" data-v="${x.k}" aria-pressed="${!!st.saude[x.k]}">${st.saude[x.k] ? '☑' : '☐'} ${t(x.txt)}</button>`).join('')}</div>
