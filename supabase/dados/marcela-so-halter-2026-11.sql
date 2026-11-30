@@ -1,0 +1,28 @@
+do $$ declare v_aluna uuid; v_pid uuid; v_tid uuid; begin
+select id into v_aluna from profiles where nome ilike 'Marcela Donley%' limit 1;
+insert into planos (aluna_id, mes, slot, titulo, obs, inicio, fim) values (v_aluna, '2026-11-01', 3, 'Só halter', 'Pra quando a academia não tiver as máquinas. Troca qualquer dia de perna pelo A e qualquer dia de superior pelo B, beleza?', '2026-11-30', '2026-12-26') on conflict (aluna_id, mes, slot) do update set titulo=excluded.titulo, obs=excluded.obs, inicio=excluded.inicio, fim=excluded.fim returning id into v_pid;
+delete from treinos where plano_id = v_pid;
+insert into treinos (plano_id, letra, nome, duracao_min, ordem) values (v_pid, 'A', 'Pernas só com halter', 50, 0) returning id into v_tid;
+insert into exercicios (treino_id, ordem, nome, series, reps, descanso_s, dica, biset_com) values (v_tid, 1, 'Mobilidade de Quadril I', 2, '10', 0, 'Solta bem o quadril antes de colocar carga', null);
+insert into exercicios (treino_id, ordem, nome, series, reps, descanso_s, dica, biset_com) values (v_tid, 2, 'Agachamento goblet', 4, '15/12/10/8', 60, 'Sobe a carga a cada série e emenda direto no sumô', 3);
+insert into exercicios (treino_id, ordem, nome, series, reps, descanso_s, dica, biset_com) values (v_tid, 3, 'Agachamento sumô no step com halter', 4, '15', 60, 'Pés nos steps e desce fundo', 2);
+insert into exercicios (treino_id, ordem, nome, series, reps, descanso_s, dica, biset_com) values (v_tid, 4, 'Levantamento terra com halteres', 4, '10-12', 90, 'Halter perto da perna, coluna reta', null);
+insert into exercicios (treino_id, ordem, nome, series, reps, descanso_s, dica, biset_com) values (v_tid, 5, 'Agachamento búlgaro com halter', 3, '10 cada perna', 60, 'Tronco um pouco à frente pra pegar mais glúteo', null);
+insert into exercicios (treino_id, ordem, nome, series, reps, descanso_s, dica, biset_com) values (v_tid, 6, 'Elevação de quadril no chão com halter', 4, '15/12/10/8', 60, 'Halter em cima do quadril, segura 2s lá em cima', null);
+insert into exercicios (treino_id, ordem, nome, series, reps, descanso_s, dica, biset_com) values (v_tid, 7, 'Afundo com Step Atrás', 3, '10 cada perna', 60, 'Pé de trás no step, desce devagar', null);
+insert into exercicios (treino_id, ordem, nome, series, reps, descanso_s, dica, biset_com) values (v_tid, 8, 'Stiff com halteres', 3, '12', 60, 'Desce sentindo atrás da coxa', null);
+insert into exercicios (treino_id, ordem, nome, series, reps, descanso_s, dica, biset_com) values (v_tid, 9, 'Panturrilha unilateral no step', 3, '15 cada perna', 30, 'Segura um halter na mão do mesmo lado', null);
+insert into exercicios (treino_id, ordem, nome, series, reps, descanso_s, dica, biset_com) values (v_tid, 10, 'HIIT (opcional)', 1, '20 min', 0, 'Depois da musculação faz 20 min de HIIT na escada, esteira ou bike. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.', null);
+insert into treinos (plano_id, letra, nome, duracao_min, ordem) values (v_pid, 'B', 'Superior só com halter', 50, 1) returning id into v_tid;
+insert into exercicios (treino_id, ordem, nome, series, reps, descanso_s, dica, biset_com) values (v_tid, 1, 'Abdominal Remador no Banco', 3, '12', 0, 'Emenda direto na prancha', 2);
+insert into exercicios (treino_id, ordem, nome, series, reps, descanso_s, dica, biset_com) values (v_tid, 2, 'Prancha', 3, '40s', 30, 'Aperta o abdômen e o glúteo', 1);
+insert into exercicios (treino_id, ordem, nome, series, reps, descanso_s, dica, biset_com) values (v_tid, 3, 'Supino Inclinado com Halteres', 4, '15/12/10/8', 90, 'Sobe a carga a cada série e diminui as reps', null);
+insert into exercicios (treino_id, ordem, nome, series, reps, descanso_s, dica, biset_com) values (v_tid, 4, 'Remada Curvada com Halteres (Pegada Pronada)', 4, '15/12/10/8', 90, 'Coluna reta, puxa os halteres pro quadril', null);
+insert into exercicios (treino_id, ordem, nome, series, reps, descanso_s, dica, biset_com) values (v_tid, 5, 'Desenvolvimento com Halteres (Pegada Neutra)', 3, '10', 60, 'Não trava o cotovelo lá em cima', null);
+insert into exercicios (treino_id, ordem, nome, series, reps, descanso_s, dica, biset_com) values (v_tid, 6, 'Elevação Lateral com Halteres', 3, '12', 45, 'Sobe até a linha do ombro, sem balançar', null);
+insert into exercicios (treino_id, ordem, nome, series, reps, descanso_s, dica, biset_com) values (v_tid, 7, 'Crucifixo inverso com halteres', 3, '15', 45, 'Tronco inclinado, abre até a linha do ombro', null);
+insert into exercicios (treino_id, ordem, nome, series, reps, descanso_s, dica, biset_com) values (v_tid, 8, 'Tríceps Francês com Halteres', 3, '12', 45, 'Cotovelo fechado, desce bem atrás da cabeça', null);
+insert into exercicios (treino_id, ordem, nome, series, reps, descanso_s, dica, biset_com) values (v_tid, 9, 'Rosca direta com halter', 3, '12', 45, 'Pode fazer alternado, cotovelo parado do lado do corpo', null);
+insert into exercicios (treino_id, ordem, nome, series, reps, descanso_s, dica, biset_com) values (v_tid, 10, 'HIIT (opcional)', 1, '20 min', 0, 'Depois da musculação faz 20 min de HIIT na escada, esteira ou bike. Escolhe um: 20s forte e 20s leve, 40s forte e 20s leve ou 20s forte e 10s leve.', null);
+end $$;
+select p.slot, p.titulo, p.inicio, p.fim, t.letra, t.nome, count(e.*) from planos p join treinos t on t.plano_id=p.id join exercicios e on e.treino_id=t.id join profiles pr on pr.id=p.aluna_id where pr.nome ilike 'Marcela Donley%' and p.slot=3 group by 1,2,3,4,5,6 order by 5;
