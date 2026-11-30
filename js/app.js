@@ -1,7 +1,7 @@
 const C0 = window.ISTEAM_CONFIG;
 const DEMO = !!(C0.DEMO || new URLSearchParams(location.search).has('demo'));
 const db = DEMO ? await import('./db-mock.js') : await import('./db.js');
-import { ligarAvisoRemoto, beep, $, $$, esc, toast, fecharToast, overlay, closeOverlay, fmtMin, hoje, primeiroNome, fmtData, videoModal, restTimer, tabs, cardImagem, baixarImagem, pararDescanso, congelarTrabalho, descansoAtivo, minimizarDescanso, campoSenha, traduzErro, semCarga, marcarSemPeso, semPesoMarcado, trabalhoFim, abrirTimer, encerrarTrabalho, avisoAtual, ajustaAbas , nativoApp, compartilharNativo } from './ui.js';
+import { ligarAvisoRemoto, beep, $, $$, esc, toast, fecharToast, overlay, closeOverlay, fmtMin, hoje, primeiroNome, fmtData, videoModal, restTimer, tabs, cardImagem, salvarGaleria, baixarImagem, pararDescanso, congelarTrabalho, descansoAtivo, minimizarDescanso, campoSenha, traduzErro, semCarga, marcarSemPeso, semPesoMarcado, trabalhoFim, abrirTimer, encerrarTrabalho, avisoAtual, ajustaAbas , nativoApp, compartilharNativo } from './ui.js';
 import { t, t as T, tp, num, dec, dataLocal, idioma, setIdioma, IDIOMAS, infoIdioma, loc, tc, tlivre, ligarTradutor } from './i18n.js';
 import * as A from './acolhe.js';
 import { cargaPorNome, equivalentes, chaveEx } from './conteudo.js';
@@ -1588,6 +1588,7 @@ function artePorCima(blob) {
     <h2>${t('Story com a sua foto')}</h2>
     <div id="fsPrev"><div class="xadrez"><img src="${url}" alt="${t('Arte do treino sem fundo')}"></div></div>
     <p class="muted" id="fsTxt">${t('Escolhe uma foto sua (do treino, do espelho…) que eu coloco a arte por cima.')}</p>
+    <button class="btn ghost" id="fsSalva">⬇️ ${t('Salvar sem fundo na galeria')}</button>
     <label class="btn" id="fsEsc" style="text-align:center">📷 ${t('Escolher minha foto')}<input type="file" accept="image/*" id="fsArq" hidden></label>
     <button class="btn" id="fsPost" hidden>${t('Postar no story')}</button>
     ${podeCopiar ? `<button class="btn ghost sm" id="copiaArte">${t('Ou copiar só a arte (cola no story pelo Aa)')}</button>` : ''}
@@ -1595,6 +1596,14 @@ function artePorCima(blob) {
   let pronta = null, urlP = null;
   const fecha = () => { closeOverlay(); URL.revokeObjectURL(url); if (urlP) URL.revokeObjectURL(urlP); };
   $('#c').onclick = fecha;
+  $('#fsSalva').onclick = async () => {
+    const bt = $('#fsSalva'); if (bt.disabled) return; bt.disabled = true;
+    let r; try { r = await salvarGaleria(blob, `treino-sem-fundo-${Date.now()}.png`); } catch { r = 'erro'; } bt.disabled = false;
+    if (r === 'cancel') return;
+    if (r === 'erro') return toast(t('Não consegui salvar agora. Segura o dedo na arte e escolhe Salvar/Baixar imagem.'), true);
+    bt.textContent = '✓ ' + t('Salva');
+    toast(r === 'galeria' ? t('Salva na galeria ✓ (álbum Igor Sousa Team)') : r === 'download' ? t('Salva ✓ Tá na galeria, na pasta Download.') : t('Escolhe "Salvar imagem" pra ir pra galeria.'));
+  };
   $('#fsArq').onchange = async ev => {
     const f = ev.target.files?.[0]; if (!f) return; const esc0 = $('#fsEsc').firstChild; esc0.textContent = t('Montando…');
     try { pronta = await juntaFotoArte(f, blob); } catch { pronta = null; }

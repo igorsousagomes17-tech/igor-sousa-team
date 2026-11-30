@@ -347,6 +347,23 @@ export async function compartilharNativo(blob, nomeArq, titulo) {
     return 'shared';
   } catch (e) { return /cancel/i.test(String(e?.message || e?.errorMessage || e)) ? 'cancel' : 'erro'; }
 }
+// Salvar a arte SEM FUNDO na galeria (Igor 30/11, pediu várias vezes). No app do Android grava direto em
+// Pictures/Igor Sousa Team (o Android 11+ põe na galeria sozinho, sem pedir permissão); no iPhone abre o compartilhar
+// (lá tem "Salvar imagem", que mantém a transparência); no navegador baixa o PNG.
+export async function salvarGaleria(blob, nomeArq) {
+  const C = window.Capacitor, nat = C?.isNativePlatform?.() && C.Plugins?.Filesystem, plat = C?.getPlatform?.();
+  if (nat && plat === 'android') {
+    try {
+      const b64 = await new Promise((ok, err) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = err; r.readAsDataURL(blob); });
+      await C.Plugins.Filesystem.writeFile({ path: 'Pictures/Igor Sousa Team/' + nomeArq, data: b64, directory: 'EXTERNAL_STORAGE', recursive: true });
+      return 'galeria';
+    } catch { /* cai pro compartilhar */ }
+  }
+  if (nat) { const r = await compartilharNativo(blob, nomeArq, t('Salvar imagem')); if (r) return r; }
+  const file = new File([blob], nomeArq, { type: blob.type || 'image/png' });
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) && navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return 'shared'; } catch (e) { if (e?.name === 'AbortError') return 'cancel'; } }
+  baixarImagem(blob, nomeArq); return 'download';
+}
 async function entregarImagem(blob, transparente) {
   const tipo = transparente ? 'image/png' : 'image/jpeg', nomeArq = transparente ? 'treino-feito-sem-fundo.png' : 'treino-feito.jpg';
   const nat = await compartilharNativo(blob, nomeArq, t('Treino feito')); if (nat === 'shared' || nat === 'cancel') return nat;
