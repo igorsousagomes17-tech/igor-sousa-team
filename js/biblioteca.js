@@ -260,8 +260,9 @@ export function construtor({ db, titulo, treinos, cabecalho = '', salvarTxt = 'S
   function cartaoEx(e, j, n) {
     const bi = !!e.bi, doBi = j > 0 && T[at].exercicios[j - 1].bi;
     return `<div class="exc ${bi || doBi ? 'bi' : ''}" data-j="${j}">
-      <div class="row between" style="gap:8px"><b class="exn"><span class="num">${j + 1}</span>${esc(e.nome)}</b><div class="row" style="gap:2px"><button class="ib" data-up="${j}" ${j ? '' : 'disabled'} aria-label="Subir">↑</button><button class="ib" data-dn="${j}" ${j < n - 1 ? '' : 'disabled'} aria-label="Descer">↓</button><button class="ib" data-del="${j}" aria-label="Tirar">✕</button></div></div>
+      <div class="row between" style="gap:8px"><button type="button" class="exn exn-ed" data-troca="${j}" aria-label="Trocar ou renomear ${esc(e.nome)}"><span class="num">${j + 1}</span><span>${esc(e.nome)} <span class="lapis" aria-hidden="true">✎</span></span></button><div class="row" style="gap:2px"><button class="ib" data-dup="${j}" aria-label="Duplicar">⧉</button><button class="ib" data-up="${j}" ${j ? '' : 'disabled'} aria-label="Subir">↑</button><button class="ib" data-dn="${j}" ${j < n - 1 ? '' : 'disabled'} aria-label="Descer">↓</button><button class="ib" data-del="${j}" aria-label="Tirar">✕</button></div></div>
       <div class="tres" style="grid-template-columns:repeat(2,minmax(0,1fr))"><label>séries<input class="input" data-f="series" data-j="${j}" type="number" inputmode="numeric" value="${e.series}"></label><label>descanso (s)<input class="input" data-f="descanso_s" data-j="${j}" type="number" inputmode="numeric" value="${e.descanso_s}"></label><label style="grid-column:1/-1">reps<input class="input" data-f="reps" data-j="${j}" value="${esc(e.reps)}" style="text-align:left"></label></div>
+      <div class="metodos" role="group" aria-label="Método">${METODOS.map(m => `<button type="button" class="pill mini ${temMetodo(e.dica, m) ? 'on' : ''}" data-met="${j}" data-m="${m}">${m}</button>`).join('')}</div>
       <details><summary>dica, alternativa e vídeo${e.video_url ? ' · ▶' : ''}${semAq(e.dica) ? ' · dica' : ''}${aqDe(e.dica) ? ' · reconhecimento' : ''}</summary>
         <label class="campo">Dica<input class="input" data-f="dica" data-j="${j}" value="${esc(semAq(e.dica) || '')}"></label>
         <label class="campo">Série de reconhecimento (reps, vazio = sem)<input class="input" data-f="aq" data-j="${j}" value="${esc(aqDe(e.dica) || '')}" placeholder="Ex.: 15 (leve, descanso 45s)"></label>
@@ -290,6 +291,10 @@ export function construtor({ db, titulo, treinos, cabecalho = '', salvarTxt = 'S
     });
     $$('[data-bi]', box).forEach(c => c.onchange = () => { lerCampos(); const ex = T[at].exercicios, j = +c.dataset.bi; ex[j].bi = c.checked; if (c.checked) { if (ex[j - 1]) ex[j - 1].bi = false; if (ex[j + 1]) ex[j + 1].bi = false; } desenha(); });
     $('#addE').onclick = () => { lerCampos(); seletor(); };
+    // Igual ao Mfit: toca no nome pra trocar (busca na biblioteca) ou renomear; ⧉ duplica; chips de método vão pra dica
+    $$('[data-troca]', box).forEach(b => b.onclick = () => { lerCampos(); seletor(+b.dataset.troca); });
+    $$('[data-dup]', box).forEach(b => b.onclick = () => { lerCampos(); const ex = T[at].exercicios, j = +b.dataset.dup, c = { ...ex[j], bi: false }; ex.splice(j + 1, 0, c); desenha(); toast(`${c.nome} duplicado. Toca no nome da cópia pra trocar.`); });
+    $$('[data-met]', box).forEach(b => b.onclick = () => { lerCampos(); const e = T[at].exercicios[+b.dataset.met]; e.dica = comAq(alternaMetodo(semAq(e.dica) || '', b.dataset.m), aqDe(e.dica)); desenha(); });
     extras.forEach(x => { const b = $('#' + x.id); if (b) b.onclick = () => { lerCampos(); x.fn(estado); }; });
     const mtx = $('#modoTexto'); if (mtx) mtx.onclick = () => { lerCampos(); modoTexto = true; desenha(); textoIni = $('#t', box)?.value ?? null; };
     $('#mtS').onclick = salvar;
@@ -315,33 +320,39 @@ export function construtor({ db, titulo, treinos, cabecalho = '', salvarTxt = 'S
   const paraSalvar = () => paraPlano(T, T.length === 1);
 
   // Escolher exercício: busca na biblioteca; se não tiver, cria na hora (e já guarda na biblioteca)
-  function seletor() {
+  function seletor(troca = null) {
     let q = '', g = '';
+    const trocando = troca != null ? T[at].exercicios[troca] : null;
     const camada = document.createElement('div'); camada.className = 'modal camada'; camada.style.cssText = 'align-items:flex-start;overflow:auto;z-index:55';
-    camada.innerHTML = `<div class="box" style="padding:16px;display:flex;flex-direction:column;gap:10px;margin:20px 0;max-width:460px;width:100%"><div class="row between"><h2>Adicionar exercício</h2><button class="btn ghost sm" id="sxC" style="width:auto">Pronto</button></div><p class="muted small" id="sxN">Toca pra colocar no treino ${esc(T[at].letra)}. Dá pra escolher vários.</p>
-      <input class="input" id="sxQ" placeholder="Buscar ou digitar um novo" autocomplete="off"><div class="chips" id="sxG"></div><div class="lista" id="sxL"><p class="muted">Carregando…</p></div></div>`;
+    camada.innerHTML = `<div class="box" style="padding:16px;display:flex;flex-direction:column;gap:10px;margin:20px 0;max-width:460px;width:100%"><div class="row between"><h2>${trocando ? 'Trocar exercício' : 'Adicionar exercício'}</h2><button class="btn ghost sm" id="sxC" style="width:auto">${trocando ? 'Cancelar' : 'Pronto'}</button></div><p class="muted small" id="sxN">${trocando ? `Trocando <b>${esc(trocando.nome)}</b>. Séries, reps, descanso e dica continuam iguais. Ou corrige o nome no campo e toca em "Usar esse nome".` : `Toca pra colocar no treino ${esc(T[at].letra)}. Dá pra escolher vários.`}</p>
+      <input class="input" id="sxQ" placeholder="${trocando ? 'Buscar o novo exercício ou corrigir o nome' : 'Buscar ou digitar um novo'}" autocomplete="off" value="${trocando ? esc(trocando.nome) : ''}"><div class="chips" id="sxG"></div><div class="lista" id="sxL"><p class="muted">Carregando…</p></div></div>`;
     $('#overlay').appendChild(camada);
     const fecha = () => { camada.remove(); desenha(); };
     $('#sxC', camada).onclick = fecha;
     let add = 0;
-    const poe = x => { T[at].exercicios.push({ nome: x.nome, series: 3, reps: x.grupo === 'Cardio' ? '10 min' : x.grupo === 'Core' && /prancha/i.test(x.nome) ? '30s' : '12', descanso_s: 60, video_url: x.video_url || null, dica: x.dica || null, alternativa: x.alternativa || null, bi: false }); add++; $('#sxN', camada).textContent = `✓ ${x.nome} no treino ${T[at].letra} (${add} ${add === 1 ? 'adicionado' : 'adicionados'}). Toca em Pronto quando terminar.`; };
+    if (trocando) q = trocando.nome;
+    const poe = x => {
+      if (trocando) { const lx = lib?.find(l => sem(l.nome) === sem(x.nome)); Object.assign(trocando, { nome: x.nome, video_url: x.video_url ?? lx?.video_url ?? (x.nome === trocando.nome ? trocando.video_url : null), alternativa: x.alternativa || lx?.alternativa || trocando.alternativa || null }); camada.remove(); desenha(); toast(`Trocado: ${x.nome}`); return; } T[at].exercicios.push({ nome: x.nome, series: 3, reps: x.grupo === 'Cardio' ? '10 min' : x.grupo === 'Core' && /prancha/i.test(x.nome) ? '30s' : '12', descanso_s: 60, video_url: x.video_url || null, dica: x.dica || null, alternativa: x.alternativa || null, bi: false }); add++; $('#sxN', camada).textContent = `✓ ${x.nome} no treino ${T[at].letra} (${add} ${add === 1 ? 'adicionado' : 'adicionados'}). Toca em Pronto quando terminar.`; };
     function lista() {
       if (!lib) { setTimeout(lista, 150); return; }
       lib.forEach(x => { x.grupo = x.grupo || grupoDe(x.nome); });
-      const s = sem(q), ls = lib.filter(x => (!g || x.grupo === g) && (!s || sem(x.nome).includes(s))).slice(0, 80);
+      const s = trocando && q === trocando.nome ? '' : sem(q), ls = lib.filter(x => (!g || x.grupo === g) && (!s || sem(x.nome).includes(s))).slice(0, 80);
       const exato = lib.some(x => sem(x.nome) === s);
       $('#sxG', camada).innerHTML = ['', ...GRUPOS].map(x => `<button class="pill ${x === g ? 'on' : ''}" data-g="${x}">${x || 'Todos'}</button>`).join('');
-      $('#sxL', camada).innerHTML = (q.trim() && !exato ? `<button class="aluna novo" id="sxNovo"><span class="av">+</span><span class="t"><b>Criar "${esc(q.trim())}"</b><span>novo exercício · vai pra biblioteca também</span></span></button>` : '') + ls.map(x => `<button class="aluna" data-lx="${x.id}"><span class="av">${x.video_url ? '▶' : '+'}</span><span class="t"><b>${esc(x.nome)}</b><span>${esc(x.grupo)}</span></span></button>`).join('') + (!ls.length && !q.trim() ? '<p class="muted">Biblioteca vazia. Digita o nome pra criar.</p>' : '');
+      const renomeia = trocando && q.trim() && q.trim() !== trocando.nome;
+      $('#sxL', camada).innerHTML = (renomeia ? `<button class="aluna novo" id="sxRen"><span class="av">✎</span><span class="t"><b>Usar esse nome: "${esc(q.trim())}"</b><span>só nesse treino (mantém vídeo e prescrição)</span></span></button>` : '') + (q.trim() && !exato && !trocando ? `<button class="aluna novo" id="sxNovo"><span class="av">+</span><span class="t"><b>Criar "${esc(q.trim())}"</b><span>novo exercício · vai pra biblioteca também</span></span></button>` : '') + ls.map(x => `<button class="aluna" data-lx="${x.id}"><span class="av">${x.video_url ? '▶' : '+'}</span><span class="t"><b>${esc(x.nome)}</b><span>${esc(x.grupo)}</span></span></button>`).join('') + (!ls.length && !q.trim() ? '<p class="muted">Biblioteca vazia. Digita o nome pra criar.</p>' : '');
       $$('[data-g]', camada).forEach(b => b.onclick = () => { g = b.dataset.g; lista(); });
       $$('[data-lx]', camada).forEach(b => b.onclick = () => { poe(lib.find(x => x.id === b.dataset.lx)); b.classList.add('feito'); });
+      const rn = $('#sxRen', camada); if (rn) rn.onclick = () => { trocando.nome = q.trim(); camada.remove(); desenha(); toast('Nome corrigido'); };
       const nv = $('#sxNovo', camada); if (nv) nv.onclick = async () => {
         const row = { nome: acentua(q.trim()), grupo: grupoDe(q) };
         try { const salvo = await db.admin.salvarExercicioLib(row); lib.push(salvo || row); } catch { /* sem biblioteca: entra só no treino */ }
         poe(row); q = ''; $('#sxQ', camada).value = ''; lista();
       };
     }
-    $('#sxQ', camada).oninput = e => { q = e.target.value; lista(); };
-    lista(); setTimeout(() => $('#sxQ', camada)?.focus(), 50);
+    $('#sxQ', camada).oninput = e => { q = e.target.value; if (trocando) g = ''; lista(); }; // trocando: a busca vale pra todos os grupos
+    if (trocando) g = (lib?.find(l => sem(l.nome) === sem(trocando.nome))?.grupo) || grupoDe(trocando.nome) || '';
+    lista(); setTimeout(() => { const i = $('#sxQ', camada); i?.focus(); if (trocando) i?.select(); }, 50);
   }
   desenha(); base = canon(); cabBase = cabVals();
   return estado;
@@ -351,6 +362,14 @@ function paraPlano(T, todos = false) {
   return T.filter(t => t.exercicios.length || todos).map((t, i) => ({ letra: LETRAS[i], nome: t.nome || `Treino ${LETRAS[i]}`, duracao_min: t.duracao_min || 40, exercicios: t.exercicios.map((e, j, ex) => ({ nome: e.nome, series: e.series || 3, reps: String(e.reps || '12'), descanso_s: e.descanso_s ?? 60, video_url: e.video_url || null, dica: e.dica || null, alternativa: e.alternativa || null, biset_com: e.bi ? j + 2 : ex[j - 1]?.bi ? j : null })) }));
 }
 
+// Métodos (igual aos do Mfit que o Igor usa): ficam escritos no começo da dica, que a aluna já vê no treino
+const METODOS = ['Drop-set', 'Rest-pause', 'Pirâmide', 'Cluster', 'Isometria', 'Cadência 2s', 'Até a falha', 'Unilateral'];
+const reMet = m => new RegExp('(^|[·,;]\\s*)' + m.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=\\s*([·,;]|$))', 'i');
+const temMetodo = (dica, m) => reMet(m).test(semAq(dica) || '');
+function alternaMetodo(d, m) {
+  if (reMet(m).test(d)) return d.replace(reMet(m), '$1').replace(/^\s*[·,;]\s*|\s*[·,;]\s*$/g, '').replace(/\s*·\s*·\s*/g, ' · ').trim();
+  return d.trim() ? `${m} · ${d.trim()}` : m;
+}
 const novoTreino = i => ({ letra: LETRAS[i], nome: '', duracao_min: 40, exercicios: [] });
 function deSalvo(treinos) { // do banco/modelo pro editor: biset_com vira "bi com o próximo"
   return (treinos || []).map((t, i) => {
