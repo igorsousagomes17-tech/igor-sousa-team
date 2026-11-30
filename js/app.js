@@ -1409,7 +1409,15 @@ async function cartaoRelogio() {
   let sd = null; if (P) try { sd = await P.disponivel(); } catch { /* sem suporte */ }
   if (!$('#rlg')) return;
   const ligado = !!db.LS.get('saude_on', false) && (plat === 'ios' || sd?.permissao);
-  const linhaDev = !P ? '' : plat === 'ios'
+  // Sem acesso ao app Saúde/Health Connect (navegador ou app da loja desatualizado): mostra o Apple Watch/relógio Android
+  // mesmo assim, explicando o que fazer (Igor 30/11: no iPhone da aluna só aparecia o Garmin)
+  const iosUA = /iPhone|iPad|iPod/.test(navigator.userAgent) || PLAT() === 'ios', andUA = /Android/i.test(navigator.userAgent);
+  const semAcesso = (nome, sub, txt, url, bt) => `<div class="row between mt" style="gap:8px"><span><b>${nome}</b><span class="muted small" style="display:block">${sub}</span><span class="muted small" style="display:block">${txt}</span></span><a class="btn ghost sm" href="${url}" target="_blank" rel="noopener" style="width:auto">${bt}</a></div>`;
+  const linhaSem = P ? '' : iosUA
+    ? semAcesso('Apple Watch', t('pelo app Saúde'), NATIVO ? t('Atualiza o app na App Store pra ligar.') : t('Funciona no app do iPhone (App Store), não pelo navegador.'), 'https://apps.apple.com/br/app/id6833244242', NATIVO ? t('Atualizar') : t('Baixar o app'))
+    : andUA ? semAcesso(t('Relógio Android'), 'Samsung, Xiaomi, Amazfit… ' + t('pelo Health Connect'), NATIVO ? t('Atualiza o app na Play Store pra ligar.') : t('Funciona no app do Android (Play Store), não pelo navegador.'), 'https://play.google.com/store/apps/details?id=br.com.igorsousa.team', NATIVO ? t('Atualizar') : t('Baixar o app'))
+    : '';
+  const linhaDev = !P ? linhaSem : plat === 'ios'
     ? `<div class="row between mt" style="gap:8px"><span><b>Apple Watch</b><span class="muted small" style="display:block">${t('pelo app Saúde')}</span></span>${ligado ? `<span class="pill good">${t('Ligado')}</span>` : `<button class="btn sm" id="rlgOn" style="width:auto">${t('Ligar')}</button>`}</div>`
     : sd?.healthConnect === 'ok' ? `<div class="row between mt" style="gap:8px"><span><b>${t('Relógio Android')}</b><span class="muted small" style="display:block">Samsung, Xiaomi, Amazfit… ${t('pelo Health Connect')}</span></span>${ligado ? `<span class="pill good">${t('Ligado')}</span>` : `<button class="btn sm" id="rlgOn" style="width:auto">${t('Ligar')}</button>`}</div>`
     : sd?.healthConnect === 'instalar' ? `<div class="mt"><b>${t('Relógio Android')}</b><p class="muted small">${t('Precisa do app Health Connect (grátis, do Google). O app do seu relógio manda os dados pra ele.')}</p><button class="btn sm mt" id="rlgOn" style="width:100%">${t('Instalar Health Connect')}</button></div>` : '';
