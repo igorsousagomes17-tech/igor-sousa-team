@@ -289,6 +289,7 @@ const avisoCorrida = async id => { try { const { data: { session } } = await sb.
 export const corridaPedidos = {
   async pedir(cfg, resumo) { const { data: { user } } = await sb.auth.getUser(); const { data, error } = await sb.from('planos_corrida').insert({ aluna_id: user.id, cfg, resumo }).select('id,status').single(); if (error) throw error; avisoCorrida(data.id); return data; },
   async meu(id) { const { data, error } = await sb.from('planos_corrida').select('id,status,cfg,nota_igor,decidido_em').eq('id', id).maybeSingle(); if (error) throw error; return data; },
+  async ultimaAprovada() { const { data: { user } } = await sb.auth.getUser(); if (!user) return null; const { data, error } = await sb.from('planos_corrida').select('id,cfg,decidido_em').eq('aluna_id', user.id).eq('status', 'aprovado').order('decidido_em', { ascending: false }).limit(1).maybeSingle(); if (error) throw error; return data; },
   async cancelar(id) { await sb.from('planos_corrida').update({ status: 'cancelado' }).eq('id', id).eq('status', 'aguardando'); },
   // Igor
   async pendentes() { const { data, error } = await sb.from('planos_corrida').select('id,aluna_id,cfg,resumo,criado_em,profiles!planos_corrida_aluna_id_fkey(*)').eq('status', 'aguardando').order('criado_em'); if (error) throw error; return data || []; },

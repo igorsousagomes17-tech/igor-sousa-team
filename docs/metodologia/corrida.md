@@ -23,3 +23,11 @@ Treino guiado por tempo (sem GPS). Vai pro histórico como `Corrida · <nome do 
 
 ## Fase 2 (precisa de mudança no banco)
 Igor ver e ajustar o plano de cada aluna no painel; puxar distância/pace do Strava ou do relógio.
+
+## Quem está começando (30/11/2026, pedido do Igor)
+- Iniciante sem base (sem tempo recente ou ≤ 15 km/semana, e maior corrida recente até 5 km) não usa a planilha de quem já corre.
+- Começa em 3 km (4 km na corrida mais longa) e sobe meio km por semana; semana leve volta 1 km. Teto no 5 km: 5 km nos dias de semana e 6 km na mais longa.
+- Duas primeiras semanas só corrida leve; depois acelerações curtas (base) e fartlek curto de 1' mais forte (construção/específica).
+- Sem tempo dela, a corrida leve aparece por tempo ("30 min leve (~4 km)").
+- A montagem não pergunta mais "máximo de km nos dias de semana" nem "longão máximo" (ninguém entendia).
+- Planilha liberada: se o Igor ajustar depois (nova versão aprovada no banco), o app da aluna pega a versão nova e mantém o que ela já fez.
