@@ -13,7 +13,8 @@ for (const vw of [375, 360]) {
   await p.addInitScript(() => { try { localStorage.setItem('demo:saudeDemo', 'true'); } catch {} });
   await p.goto('http://app.local/?demo'); await p.waitForTimeout(400); if (!(await p.$('#em'))) await p.click('.btn >> nth=0'); await p.waitForTimeout(300); await p.fill('#em', 'ana@demo.com'); await p.press('#pw', 'Enter'); await p.waitForTimeout(900);
   // Perfil › Configurações › Relógio
-  await p.click('.tabs [data-go="perfil"]'); await p.waitForTimeout(900); await p.evaluate(() => { const d = document.querySelector('#cfg'); if (d) d.open = true; }); await p.waitForTimeout(600);
+  await p.click('.tabs [data-go="perfil"]'); await p.waitForTimeout(1500);
+  ok(await p.$eval('#rlg', e => !e.closest('details')), `${vw} card Relógio à vista no Perfil (fora de Configurações)`);
   ok(/Relógio Android/.test(await p.innerText('#rlg')) && !!(await p.$('#rlgOn')), `${vw} card do relógio com botão Ligar`);
   await p.$eval('#rlg', e => e.scrollIntoView()); await p.locator('#rlg').screenshot({ path: `${D}/relogio-perfil-${vw}.png` });
   await p.click('#rlgOn'); await p.waitForTimeout(700);
@@ -26,6 +27,7 @@ for (const vw of [375, 360]) {
   await p.click('#fim'); await p.waitForTimeout(400); if (await p.$('#enc')) { await p.click('#enc'); await p.waitForTimeout(500); }
   await p.click('#esf button >> nth=3'); await p.click('#nota button >> nth=4'); await p.click('#env'); await p.waitForTimeout(1500);
   ok(!!(await p.$('#rlgFim')) && /138 bpm/.test(await p.innerText('#rlgFim')) && /412 kcal/.test(await p.innerText('#rlgFim')), `${vw} card do fim mostra FC e kcal do relógio`);
+  ok(/412/.test(await p.innerText('#kcalBig')) && !/~/.test(await p.innerText('#kcalBig')), `${vw} número grande das kcal vira o do relógio (412, sem ~)`);
   await p.screenshot({ path: `${D}/relogio-fim-${vw}.png`, fullPage: true });
   // histórico
   await p.click('.tabs [data-go="evolucao"]'); await p.waitForTimeout(1200);
