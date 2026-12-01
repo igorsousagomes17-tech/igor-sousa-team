@@ -769,3 +769,8 @@ Base antes de mexer: fluxo-treino e regressao ok. Foco novo: carga/pirâmide e h
 - [x] Demo: no modo demo os testes antigos (que terminam o treino em segundos) desligam a regra pela pré-carga `_abre-detalhes.mjs`; `?demo&regra10` liga. Teste no `tests/rodada-2811.mjs` (bloco 11). SW v92.
 - [ ] Igor rodar a migração 029 no SQL Editor (depois da 027). Sem ela o app já mostra "não pontua", mas o banco ainda dá os +50.
 - [ ] Publicar de novo a função `assistente` (a IA ainda diz "treino completo vale +50" sem falar dos 10 min).
+
+## 01/12/2026 — Planilha de corrida montada pelo Igor (cfg.fixo)
+- [x] Corrida: a planilha pode vir pronta do Igor (`cfg.fixo`: semana a semana, cada treino com trechos, ritmos `cfg.ritmos` e FC `cfg.fcs` dele). O app só calcula datas, tempo e o treino guiado; não muda nada do que ele escreveu. Primeira: a Meia das Pontes do próprio Igor (planos_corrida b447bd7a…, 14 semanas, 507 km).
+- [x] Celular sem planilha guardada puxa a última planilha liberada pelo Igor (antes só atualizava quem já tinha uma).
+- Teste: `CFG=… node tests/corrida-planilha-igor.mjs` (375 e 360). corrida, corrida-aprovacao e fluxo-treino passando. regressao.mjs quebra numa função do próprio teste (`terminarTudo` não existe), já antes desta mudança.

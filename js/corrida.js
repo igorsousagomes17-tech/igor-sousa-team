@@ -282,6 +282,7 @@ const kmTxt = x => String(r1(x));
 export const nivelDe = cfg => !cfg.vdot || (cfg.kmAtual || 0) <= 15 || cfg.lesaoRecente ? 'iniciante' : 'intermediaria';
 // Ritmo de prova (s/km): a meta, se for possível pelo que ela corre hoje (até 5% mais rápida que a previsão); senão, a previsão
 export function ritmoProva(cfg) {
+  if (cfg.ritmos?.RP) return Math.round((cfg.ritmos.RP[0] + cfg.ritmos.RP[1]) / 2); // planilha montada pelo Igor: ritmo dele
   const km = METAS[cfg.meta].km, prev = cfg.vdot ? previsao(cfg.vdot, km) : null;
   if (cfg.objetivo === 'terminar' && prev) return Math.round(prev * 1.03 / km); // terminar bem: um pouco mais tranquilo que a previsão
   if (cfg.metaSeg && prev) return Math.round(Math.max(cfg.metaSeg, prev * 0.95) / km);
@@ -296,11 +297,13 @@ export function avaliaMeta(cfg) {
   return { prev, possivel: Math.round(prev * (1 - ganho) / 5) * 5, diff: prev - cfg.metaSeg, nivel: d >= 1 ? 'ok' : d >= 1 - ganho ? 'puxada' : 'alta' };
 }
 export function paceSigla(sig, cfg) {
+  if (cfg.ritmos?.[sig]) return cfg.ritmos[sig];
   if (sig === 'RP') { const rp = ritmoProva(cfg); return rp ? [rp - 5, rp + 5] : null; }
   const s = SIGLAS[sig]; if (!cfg.vdot || !s?.f) return null;
   return [Math.round(paceDeFrac(cfg.vdot, s.f[1])), Math.round(paceDeFrac(cfg.vdot, s.f[0]))];
 }
 export function fcSigla(sig, cfg) {
+  if (cfg.fcs?.[sig]) return cfg.fcs[sig];
   const s = SIGLAS[sig], fc = s?.fc && (Array.isArray(s.fc) ? s.fc : s.fc[cfg.meta]); if (!fc || !cfg.fcMax) return null;
   return `${Math.round(cfg.fcMax * fc[0])}–${Math.round(cfg.fcMax * fc[1])}`;
 }
@@ -352,7 +355,7 @@ function blocosDe(trechos, cfg) {
   const ZS = { RG: 'trote', L: 'leve', LG: 'longao', RP: 'prova', LI: 'limiar', T: 'intervalo', RE: 'tiro', SUB: 'intervalo', CAM: 'caminhada', TR: 'trote' };
   const VEL = { RG: 125, L: 135, LG: 140, RP: 160, LI: 165, T: 180, RE: 195, SUB: 150, CAM: 95, TR: 125 };
   return trechos.map(x => {
-    const pace = x.sig === 'CAM' || x.sig === 'SUB' ? null : x.sig === 'TR' ? paceSigla('L', cfg)?.map(v => v + 20) : paceSigla(x.sig, cfg);
+    const pace = x.pace || (x.sig === 'CAM' || x.sig === 'SUB' ? null : x.sig === 'TR' ? paceSigla('L', cfg)?.map(v => v + 20) : paceSigla(x.sig, cfg));
     const sPorKm = pace ? (pace[0] + pace[1]) / 2 : 60000 / VEL[x.sig];
     const seg = x.seg ?? Math.round(x.km * sPorKm);
     const nome = x.nome || (x.sig === 'CAM' ? 'Descanso caminhando' : x.sig === 'TR' ? 'Trote' : SIGLAS[x.sig]?.nome || 'Trote');
@@ -533,7 +536,22 @@ function gerarNovata(cfg, meta, n, nivel) {
   const total = Math.round(semanas.reduce((a, s) => a + s.km, 0)), maxLg = Math.max(...semanas.flatMap(s => s.sessoes.filter(z => z.tipo === 'longao').map(z => z.km)));
   return { v: 2, meta, km: METAS[meta].km, n, dias: ordem.length, nivel, novata: true, pap, vdot: cfg.vdot || null, semanas, total, maxLg, testeW: semanas.some(s => s.teste) ? testeW : null, ensaios: 0, kmIni: semanas[0].km, kmPico: Math.max(...semanas.map(s => s.km)) };
 }
+// Planilha montada à mão pelo Igor (cfg.fixo): semana a semana, cada treino com seus trechos e ritmos.
+// O app só calcula tempo, datas e blocos do treino guiado; não muda nada do que ele escreveu.
+function planoFixo(cfg) {
+  const meta = METAS[cfg.meta] ? cfg.meta : '21k', inicio = segundaDe(new Date(cfg.inicio + 'T12:00:00'));
+  const semanas = cfg.fixo.map((wk, w) => {
+    const segunda = new Date(inicio.getTime() + w * 7 * 86400000), dataDe = d => { const z = new Date(segunda.getTime() + d * 86400000); return `${z.getFullYear()}-${String(z.getMonth() + 1).padStart(2, '0')}-${String(z.getDate()).padStart(2, '0')}`; };
+    const sess = wk.sessoes.map((x, j) => { const blocos = blocosDe(x.trechos, cfg);
+      return { dia: x.dia, tipo: x.tipo || 'leve', nome: x.nome, desc: x.desc, nota: x.nota || '', km: x.km, ...(x.testeKm ? { testeKm: x.testeKm } : {}), blocos, id: `r${w}-${x.dia}`, sem: w, ordem: j, data: dataDe(x.dia), min: Math.round(blocos.reduce((a, b) => a + b.seg, 0) / 60) }; });
+    return { n: w, fase: FASES2[wk.fase] ? wk.fase : 'base', alivio: wk.fase === 'leve', teste: !!wk.teste, inicio: dataDe(0), fim: dataDe(6), km: r1(sess.reduce((a, x) => a + (x.km || 0), 0)), sessoes: sess };
+  });
+  const lgs = semanas.flatMap(x => x.sessoes.filter(z => z.tipo === 'longao').map(z => z.km)), tw = semanas.findIndex(x => x.teste);
+  return { v: 2, meta, km: METAS[meta].km, n: semanas.length, dias: Object.keys(cfg.pap || {}).length, nivel: 'intermediaria', pap: cfg.pap || {}, vdot: cfg.vdot || null, semanas, fixo: true,
+    total: Math.round(semanas.reduce((a, x) => a + x.km, 0)), maxLg: lgs.length ? Math.max(...lgs) : 0, testeW: tw >= 0 ? tw : null, ensaios: 0, kmIni: semanas[0].km, kmPico: Math.max(...semanas.map(x => x.km)) };
+}
 export function gerarPlano2(cfg) {
+  if (Array.isArray(cfg.fixo) && cfg.fixo.length) return planoFixo(cfg);
   const meta = METAS[cfg.meta] ? cfg.meta : '21k', V = VOL[meta], n = Math.max(6, Math.min(20, cfg.semanas || PADRAO2[meta])), nivel = nivelDe(cfg);
   if (novataDe(cfg)) return gerarNovata(cfg, meta, n, nivel);
   const dias = (cfg.diasSem?.length ? cfg.diasSem : [1, 3, 6]).slice(0, 5), pap = papeis(dias, cfg.longao ?? dias[dias.length - 1], nivel);

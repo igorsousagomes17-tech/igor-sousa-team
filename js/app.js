@@ -1812,6 +1812,11 @@ routes.corrida = async (modo) => {
     else return telaEsperaCorrida(R, ped, !!cfgCorrida(), r?.status === 'refazer' ? r.nota_igor || '' : '');
   }
   let c = modo === 'novo' ? null : cfgCorrida();
+  // Celular novo (ou planilha que o Igor subiu direto pra ela): puxa a última planilha liberada
+  if (!c && modo !== 'novo' && db.corridaPedidos?.ultimaAprovada) {
+    const u = await db.corridaPedidos.ultimaAprovada().catch(() => null); if (rotaAtual !== 'corrida') return;
+    if (u?.cfg) { salvaCorrida({ ...u.cfg, feitos: {}, aprovadoEm: u.decidido_em || null }); c = cfgCorrida(); }
+  }
   // O Igor ajustou a planilha depois de liberada: a versão nova dele substitui a do celular (mantém o que ela já fez)
   if (c && db.corridaPedidos?.ultimaAprovada) {
     const u = await db.corridaPedidos.ultimaAprovada().catch(() => null); if (rotaAtual !== 'corrida') return;
