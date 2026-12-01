@@ -1,0 +1,22 @@
+// Igor 30/11 (ponto 3): erro no celular da aluna vai pro painel do Igor, sem repetir e sem quebrar o app.
+import { chromium } from 'playwright';
+import path from 'path'; const APP = process.env.APP || path.resolve(path.dirname(new URL(import.meta.url).pathname), '..'); const D = process.env.OUT || '/tmp';
+const b = await chromium.launch({ executablePath: '/opt/pw-browsers/chromium' });
+const errs = []; const ok = (c, m) => { console.log((c ? '✓ ' : '✗ ') + m); if (!c) errs.push(m); };
+const ctx = await b.newContext({ locale: 'pt-BR', viewport: { width: 375, height: 800 }, serviceWorkers: 'block' }); const p = await ctx.newPage();
+await ctx.route('**/*', r => { const u = new URL(r.request().url()); if (u.hostname === 'app.local') { const f = u.pathname === '/' ? '/index.html' : u.pathname; return r.fulfill({ path: APP + f }); } return r.abort(); });
+const w = ms => p.waitForTimeout(ms);
+await p.goto('http://app.local/?demo'); await w(400); if (!(await p.$('#em'))) await p.click('.btn >> nth=0'); await w(300); await p.fill('#em', 'ana@demo.com'); await p.press('#pw', 'Enter'); await w(2000);
+await p.evaluate(() => { for (let i = 0; i < 3; i++) setTimeout(() => { throw new Error('teste: botão quebrou'); }, 10); setTimeout(() => Promise.reject(new Error('teste: promessa falhou')), 20); });
+await w(800);
+const salvos = await p.evaluate(() => JSON.parse(localStorage.getItem('demo:erros') || '[]'));
+ok(salvos.filter(e => /botão quebrou/.test(e.msg)).length === 1, 'mesmo erro 3x é guardado 1x');
+ok(salvos.some(e => /promessa falhou/.test(e.msg)) && salvos.every(e => e.tela), 'promessa que falha também vai, com a tela');
+ok(!!(await p.$('.tabs')), 'app continua funcionando');
+const ctx2 = await b.newContext({ locale: 'pt-BR', viewport: { width: 375, height: 800 }, serviceWorkers: 'block' });
+await ctx2.route('**/*', r => { const u = new URL(r.request().url()); if (u.hostname === 'app.local') { const f = u.pathname === '/' ? '/index.html' : u.pathname; return r.fulfill({ path: APP + f }); } return r.abort(); });
+await ctx2.addInitScript(v => { try { if (!localStorage.getItem('demo:erros')) localStorage.setItem('demo:erros', v); } catch {} }, JSON.stringify(salvos));
+const p2 = await ctx2.newPage(); await p2.goto('http://app.local/?demo'); await p2.waitForTimeout(400); if (!(await p2.$('#em'))) await p2.click('.btn >> nth=0'); await p2.waitForTimeout(300); await p2.fill('#em', 'igor@demo.com'); await p2.press('#pw', 'Enter'); await p2.waitForTimeout(2800);
+ok(!!(await p2.$('#errosApp')), 'painel do Igor mostra "Erros no app"');
+await p2.click('#errosApp summary').catch(() => {}); await p2.waitForTimeout(300); await p2.locator('#errosApp').screenshot({ path: `${D}/erros-painel.png` }).catch(() => {});
+console.log(errs.length ? 'ERROS: ' + errs.join(' | ') : 'tudo certo'); await b.close(); process.exit(errs.length ? 1 : 0);

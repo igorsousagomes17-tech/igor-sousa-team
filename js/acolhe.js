@@ -122,14 +122,14 @@ export function periodoSemana(atual) {
   try { return new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'short' }).formatRange(seg, dom); } catch { return `${dataLocal(seg, { day: 'numeric', month: 'short' })} – ${dataLocal(dom, { day: 'numeric', month: 'short' })}`; }
 }
 // Imagem do resumo pro story (1080x1920), no mesmo estilo do card de treino feito.
-export async function imagemResumo(r, { nome, titulo, insta }) {
+export async function imagemResumo(r, { nome, titulo, insta, cabeca }) {
   const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   x.fillStyle = '#0b0b0c'; x.fillRect(0, 0, W, H);
   const g = x.createRadialGradient(W - 140, 140, 20, W - 140, 140, 700); g.addColorStop(0, 'rgba(255,106,0,.55)'); g.addColorStop(1, 'rgba(255,106,0,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
   const DISP = '"Barlow Condensed", Impact, "Noto Sans", "PingFang SC", "Microsoft YaHei", "Noto Sans Devanagari", system-ui, sans-serif', BODY = 'Barlow, Arial, "Noto Sans", "PingFang SC", "Microsoft YaHei", "Noto Sans Devanagari", system-ui, sans-serif';
   x.fillStyle = '#f4f2ee'; x.font = `800 54px ${DISP}`; x.fillText('IGOR SOUSA', 70, 120); x.fillStyle = '#ff6a00'; x.fillText('TEAM', 70 + x.measureText('IGOR SOUSA ').width, 120);
   x.fillStyle = '#9a968f'; x.font = `500 30px ${BODY}`; x.fillText(titulo, W - 70 - x.measureText(titulo).width, 118);
-  const [l1, l2] = t('MINHA|SEMANA').split('|'); let fs = 200; x.font = `800 ${fs}px ${DISP}`;
+  const [l1, l2] = (cabeca || t('MINHA|SEMANA')).split('|'); let fs = 200; x.font = `800 ${fs}px ${DISP}`;
   while (fs > 90 && Math.max(x.measureText(l1).width, x.measureText(l2).width) > W - 140) { fs -= 10; x.font = `800 ${fs}px ${DISP}`; }
   x.fillStyle = '#f4f2ee'; x.fillText(l1, 70, 520); x.fillStyle = '#ff6a00'; x.fillText(l2, 70, 520 + fs * 0.95);
   // anel de treinos
@@ -215,11 +215,22 @@ export function htmlTime(d) {
     <p class="muted small center">${t('No time aparece só o primeiro nome e a inicial. Dá pra sair do ranking no seu Perfil.')}</p>`;
 }
 // Ranking no Início (Igor, 26/11: "quero o ranking visível"): pódio do mês + a posição dela, toca e abre O time
-export function htmlRankHome(d) {
+// Você contra você (Igor 30/11): fora do top 3, em vez de "7º com 0 treinos" (desanima justo quem está faltando),
+// compara com ela mesma: mês passado até o mesmo dia e o recorde dela.
+export function voceContraVoce(meu) {
+  if (!meu) return '';
+  const { mes, antes, recorde } = meu, dif = mes - antes;
+  const frase = mes > 0 && recorde > mes && recorde - mes <= 3 ? t('Faltam {n} pra bater seu recorde ({r} num mês).', { n: recorde - mes, r: recorde })
+    : dif > 0 ? t('{n} a mais que o mês passado até hoje 💪', { n: tp(dif, '{n} treino', '{n} treinos') })
+    : dif === 0 && mes > 0 ? t('Igual ao mês passado até hoje. Mais um e você passa!')
+    : dif < 0 ? t('Mês passado até hoje foram {n}. Bora chegar lá!', { n: antes })
+    : t('Seu primeiro treino do mês já conta. Bora começar!');
+  return `<p class="small" style="margin-top:6px;font-weight:600">🎯 ${t('Você contra você')}: ${tp(mes, '{n} treino', '{n} treinos')} ${t('este mês')}</p><p class="muted small">${frase}</p>`;
+}
+export function htmlRankHome(d, meu) {
   const medalha = i => ['🥇', '🥈', '🥉'][i] || `${i + 1}º`, lista = rankComEmpate(d), top3 = lista.filter(x => x.i < 3).slice(0, 3), eu = lista.find(x => x.r.eu);
   if (!lista.length) return `<b style="font-size:0.9375rem">🏆 ${t('Ranking do mês')}</b><p class="muted">${t('O ranking começa com o primeiro treino do mês.')}</p>`;
   return `<div class="row between" style="align-items:baseline"><b style="font-size:0.9375rem">🏆 ${t('Ranking do mês')}</b><span class="small" style="color:var(--accent-t);font-weight:700">${t('ver tudo')} ›</span></div>
-    <div class="rank" style="margin-top:6px">${top3.map(({ r, i }) => `<div class="rk ${r.eu ? 'eu' : ''}" style="padding:6px"><span class="md">${medalha(i)}</span><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.nome)}${r.eu ? ` <span class="pill on" style="font-size:0.6875rem">${t('você')}</span>` : ''}</b><span class="n">${tp(r.n, '{n} treino', '{n} treinos')}</span></div>`).join('')}</div>
-    ${eu && !top3.includes(eu) ? `<p class="small" style="margin-top:6px;font-weight:600">${t('Você está em {p}º com {n}. Bora subir!', { p: eu.i + 1, n: tp(eu.r.n, '{n} treino', '{n} treinos') })}</p>` : ''}
-    <p class="muted small" style="margin-top:4px">${t('Top 3 ganha +{a}, +{b} e +{c} pontos no dia 1º.', { a: num(BONUS_RANKING[0]), b: num(BONUS_RANKING[1]), c: num(BONUS_RANKING[2]) })}</p>`;
+    <div class="rank" style="margin-top:6px">${top3.map(({ r, i }) => `<div class="rk ${r.eu ? 'eu' : ''}" style="padding:3px 6px"><span class="md">${medalha(i)}</span><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.nome)}${r.eu ? ` <span class="pill on" style="font-size:0.6875rem">${t('você')}</span>` : ''}</b><span class="n">${tp(r.n, '{n} treino', '{n} treinos')}</span></div>`).join('')}</div>
+    ${top3.includes(eu) ? `<p class="muted small" style="margin-top:4px">${t('Top 3 ganha +{a}, +{b} e +{c} pontos no dia 1º.', { a: num(BONUS_RANKING[0]), b: num(BONUS_RANKING[1]), c: num(BONUS_RANKING[2]) })}</p>` : voceContraVoce(meu)}`;
 }

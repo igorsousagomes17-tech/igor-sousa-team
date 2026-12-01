@@ -200,6 +200,18 @@ Deno.serve(async (req) => {
     // Planilhas de corrida cujo aviso não saiu na hora (sem sinal, app fechou)
     const { data: pend } = await db.from('planos_corrida').select('*').or('and(status.eq.aguardando,avisado_igor_em.is.null),and(status.in.(aprovado,refazer),avisada_aluna_em.is.null)').gt('criado_em', new Date(agora - 7 * 86400000).toISOString()).limit(50);
     for (const p of pend || []) enviados += await avisaCorrida(p);
+    // "Seu mês" (30/11): 2 dias antes do treino virar, às 10h (de Brasília) — o cron roda a cada 10 min, então só a 1ª rodada das 10h manda (sem coluna nova)
+    const sp = new Date(agora - 3 * 3600000);
+    if (sp.getUTCHours() === 10 && sp.getUTCMinutes() < 10) {
+      const alvo = new Date(sp.getTime() + 2 * 86400000).toISOString().slice(0, 10);
+      const { data: vencem } = await db.from('planos').select('aluna_id,profiles!inner(nome,ativa)').eq('fim', alvo).limit(500);
+      const ja = new Set<string>();
+      for (const v of vencem || []) {
+        if (ja.has(v.aluna_id) || !(v as any).profiles?.ativa) continue; ja.add(v.aluna_id);
+        const nome = String((v as any).profiles?.nome || '').trim().split(' ')[0];
+        enviados += await manda(v.aluna_id, { title: `Seu mês tá fechando${nome ? ', ' + nome : ''} 📊`, body: 'Vem ver quantos treinos você fez, as cargas que subiram e o que vem no próximo bloco.', url: './#seumes', tag: 'seu-mes' });
+      }
+    }
     return json({ ok: true, abertas: (abertas || []).length, enviados });
   }
   return json({ erro: 'acao' }, 400);

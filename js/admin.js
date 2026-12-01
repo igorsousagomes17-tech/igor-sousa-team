@@ -56,6 +56,9 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
   try { [alunas, fb, anam, venc] = await Promise.all([db.admin.alunas(), db.admin.feedbacks(), db.admin.anamneses().catch(() => []), db.admin.vencimentos().catch(() => { vencOk = false; return []; }), db.admin.presenciais?.().catch(() => []) || []]).then(r => { pres = r.pop() || []; return r; }); } catch (e) { toast(e.message, true); }
   novos = await db.admin.aguardando?.().catch(() => []) || [];
   const corridas = await db.corridaPedidos?.pendentes().catch(() => []) || []; // planilhas de corrida esperando o Igor (migração 033)
+  // Erros que aconteceram no celular das alunas nos últimos 3 dias (migração 035), agrupados pela mensagem
+  const errosL = await db.admin.erros?.(72).catch(() => []) || [];
+  const errosG = Object.values(errosL.reduce((m, e) => { const k = e.msg + '|' + (e.onde || ''); (m[k] = m[k] || { ...e, n: 0, quem: new Set() }).n++; if (e.profiles?.nome) m[k].quem.add(e.profiles.nome.split(' ')[0]); return m; }, {})).sort((a, b) => b.n - a.n);
   const fichas = new Map(anam.filter(temFicha).map(x => [x.id, x])); // sem resposta nenhuma = sem ficha (não mostra os valores padrão do banco)
   const ativas = alunas.filter(a => a.ativa);
   const dia = d => { d = new Date(d); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; }; // dia no fuso do celular
@@ -100,6 +103,10 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
       <p class="muted small">Montei a planilha de cada uma. Confere e libera (ou ajusta) que ela recebe o aviso na hora.</p>
       ${corridas.map(c => `<div class="linhacard" style="gap:8px"><span style="flex:1;min-width:0"><b>${esc(c.profiles?.nome || 'Aluna')}</b><span class="muted small" style="display:block">${esc(c.resumo || '')} · pediu ${fmtData(c.criado_em)}</span></span><button class="btn sm" style="width:auto" data-go="corridaRevisar" data-arg="${esc(c.id)}">Conferir</button></div>`).join('')}
     </section>` : ''}
+    ${errosG.length ? `<section class="bloco" id="errosApp"><details><summary><h3 style="display:inline">⚠️ Erros no app (3 dias) <span class="pill warn">${errosG.length}</span></h3></summary>
+      <p class="muted small">Coisas que quebraram no celular das alunas. Me manda print dessa lista que eu corrijo.</p>
+      ${errosG.slice(0, 15).map(e => `<div class="linhacard" style="display:block"><b class="small">${esc(e.msg)}</b><span class="muted small" style="display:block">${e.n}× · tela: ${esc(e.tela || '?')} · ${esc(e.onde || '')} · ${esc(e.versao || '')} · ${esc([...e.quem].slice(0, 3).join(', '))} · ${fmtData(e.criado_em)}</span></div>`).join('')}
+    </details></section>` : ''}
     <section class="bloco"><h3>Suas alunas</h3>
       <div class="grid2"><button class="tile cheio" id="nova">${svg('add')}<b>Cadastrar aluna</b></button><button class="tile cheio" id="lote">${svg('lote')}<b>Cadastro em lote</b></button></div>
       <button class="btn ghost mt" id="linkCad" style="width:100%">🔗 Link pra aluna se cadastrar</button>

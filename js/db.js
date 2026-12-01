@@ -307,7 +307,10 @@ export const garmin = {
 // Batimento e kcal lidos no celular (Apple Watch/Health Connect) gravados no treino (migração 032)
 export async function salvarRelogio(sessaoId, v) { const { error } = await sb.from('sessoes').update(v).eq('id', sessaoId); if (error) throw error; }
 export const precisaVer = f => !!(String(f.comentario || '').trim() || (f.nota != null && f.nota <= 4) || (f.esforco != null && f.esforco >= 9));
+// Erros do celular da aluna (migração 035): sem a tabela ainda, só não grava (nunca quebra o app)
+export async function registrarErro(e) { try { const { data: { session } } = await sb.auth.getSession(); if (!session) return; await sb.from('erros_app').insert(e); } catch { /* sem sinal ou sem tabela */ } }
 export const admin = {
+  async erros(horas = 72) { const { data, error } = await sb.from('erros_app').select('criado_em,msg,onde,tela,versao,aparelho,profiles(nome)').gt('criado_em', new Date(Date.now() - horas * 3600000).toISOString()).order('criado_em', { ascending: false }).limit(300); if (error) throw error; return data || []; },
   // Avaliação postural (só o Igor vê): fotos da evolução dela + achados marcados por ele
   async evolucaoDe(alunaId) { const { data, error } = await sb.from('evolucao').select('*').eq('aluna_id', alunaId).order('data'); if (error) throw error; return data || []; },
   async posturais(alunaId) { const { data, error } = await sb.from('postural').select('*').eq('aluna_id', alunaId).order('created_at', { ascending: false }).limit(20); if (error) throw error; return data || []; },

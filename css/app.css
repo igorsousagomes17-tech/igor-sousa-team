@@ -676,3 +676,7 @@ body:has(#rest-layer .ov:not(.mini)) .toast.topo{top:auto;bottom:calc(16px + env
 .pl-saude{display:flex;flex-direction:column;gap:6px}
 .pl-saude .chk{text-align:left;background:var(--card);border:1px solid var(--line,#333);border-radius:12px;padding:10px 12px;color:var(--fg);font:inherit;font-size:0.875rem}
 .pl-saude .chk.on{border-color:var(--accent);color:var(--accent-t)}
+.verDica{align-self:flex-start;color:var(--muted);min-height:40px;padding:0;font-size:.8125rem;text-decoration:underline}
+.home-atalhos .card{padding:12px 14px}.home-atalhos .card p{font-size:.8125rem;margin-top:2px}
+.bloco .rapidos{margin-top:10px}
+.sm-foto{aspect-ratio:3/4;border-radius:12px;background:var(--n2) center/cover no-repeat}
