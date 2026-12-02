@@ -9,7 +9,8 @@ const LOJA_IOS = 'https://apps.apple.com/br/app/id6833244242';
 const LOJA_ANDROID = 'https://play.google.com/store/apps/details?id=br.com.igorsousa.team';
 const bemVinda = sexo => sexo === 'M' ? 'bem-vindo' : 'bem-vinda';
 // Curta, do jeito que o Igor pediu (29/11): boas-vindas, links das lojas, login e senha. Nada mais.
-const msgAcesso = (nome, email, sexo) => `Olá, ${nome.split(' ')[0]}! Seja ${bemVinda(sexo)} ao time 🧡\n\nBaixe o app:\niPhone: ${LOJA_IOS}\nAndroid: ${LOJA_ANDROID}\n\nLogin: ${email}\nSenha: seu WhatsApp com DDD, só números`;
+// 01/12: senha provisória aleatória (migração 036) no lugar do WhatsApp; no 1º acesso o app obriga a criar a dela
+const msgAcesso = (nome, email, sexo, senha) => `Olá, ${nome.split(' ')[0]}! Seja ${bemVinda(sexo)} ao time 🧡\n\nBaixe o app:\niPhone: ${LOJA_IOS}\nAndroid: ${LOJA_ANDROID}\n\nLogin: ${email}\nSenha provisória: ${senha}\n(copia e cola do jeito que está. No 1º acesso o app pede pra você criar a sua)`;
 // Anamnese pelo WhatsApp (igual o "enviar anamnese" do MFit). Ela abre o app e a anamnese aparece logo na entrada.
 const msgAnamnese = (nome, deNovo) => deNovo
   ? `Oi, ${nome.split(' ')[0]}! Quero atualizar sua anamnese pra ajustar seu treino. Abre o app que ela aparece já preenchida, é só conferir o que mudou e enviar 😉`
@@ -271,20 +272,29 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     const { data } = await db.sb.from('profiles').select('*').eq('id', a.id).single(); // '*': planilha_auto (031) sem quebrar se a coluna ainda não existir
     const { data: u } = await db.sb.rpc('email_de', { uid: a.id }).then(r => r, () => ({ data: null })); // o rpc do Supabase não tem .catch: travava o "Acesso ao app"
     overlay(`<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:12px"><h2>${esc(data.nome)}</h2>
-      <a class="btn wa sm" href="${wa(data.whatsapp, msgAcesso(data.nome, u || '(e-mail dela)', data.sexo))}" target="_blank" rel="noopener">Enviar acesso no WhatsApp</a>
+      <button class="btn wa sm" id="envAc">Enviar acesso no WhatsApp</button>
       <div class="card" id="vol"><b>🏋️ Volume por semana</b><p class="muted small">Carregando…</p></div>
-      <button class="btn ghost sm" id="zera">Zerar senha (volta a ser o WhatsApp)</button>
+      <button class="btn ghost sm" id="zera">Zerar senha (gera uma senha provisória nova)</button>
       ${'planilha_auto' in data ? `<button class="btn ghost sm" id="pauto">${data.planilha_auto ? '📋 Planilha automática (R$ 29,90): ligada · desligar' : '📋 Ligar planilha automática (R$ 29,90)'}</button>` : ''}
       <button class="btn ghost sm" id="pausa">${data.ativa ? 'Pausar acesso' : 'Reativar acesso'}</button>
       <button class="btn ghost sm" id="c">Fechar</button></div></div>`);
     // Plano de planilha: ela recebe sozinha o modelo marcado na Biblioteca (pelos dias e local da anamnese) e, quando vence, o modelo do mês
     if ($('#pauto')) $('#pauto').onclick = async () => { const b = $('#pauto'), estava = !!data.planilha_auto; b.disabled = true; try { await db.admin.setPlanilhaAuto(a.id, !estava); closeOverlay(); toast(estava ? 'Planilha automática desligada: o treino dela volta a ser montado por você' : 'Planilha automática ligada ✓ Ela recebe a planilha quando abrir o app (se já mandou a anamnese e não tem treino valendo)'); } catch (e) { b.disabled = false; toast(traduzErro(e), true); } };
-    $('#zera').onclick = async () => { const b = $('#zera'); if (b.disabled) return; if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Toca de novo pra confirmar'; return; } b.disabled = true; b.textContent = 'Zerando…';
-      const { data: w, error } = await db.sb.rpc('zerar_senha', { uid: a.id }); if (error) { b.disabled = false; b.dataset.ok = ''; b.textContent = 'Zerar senha (volta a ser o WhatsApp)'; toast(traduzErro(error), true); return; }
-      closeOverlay(); const pn = String(data.nome || '').split(' ')[0];
-      overlay(`<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:12px"><h2>Senha zerada ✓</h2><p class="muted">A senha de ${esc(pn)} agora é o WhatsApp dela: <b>${esc(w)}</b>. Quando ela entrar, o app pede pra criar uma nova.</p>
-        <a class="btn wa sm" href="${wa(data.whatsapp, `Oi ${pn}! Zerei sua senha do app 🔑\n\nLogin: ${u || '(seu e-mail)'}\nSenha: seu número de WhatsApp (só números, com DDD)\n\nQuando entrar, o app pede pra você criar uma senha nova.`)}" target="_blank" rel="noopener">Avisar no WhatsApp</a>
+    // Gera a senha provisória (migração 036) e mostra o botão de mandar no WhatsApp (abrir o WhatsApp depois de esperar o servidor é bloqueado no celular)
+    const pn = String(data.nome || '').split(' ')[0];
+    const gera = (b, rotulo, boasVindas) => async () => {
+      if (b.disabled) return;
+      if (b.dataset.ok !== '1' && (!boasVindas || data.senha_trocada)) { b.dataset.ok = '1'; b.textContent = boasVindas ? `${pn} já criou senha própria. Toca de novo pra gerar uma nova` : 'Toca de novo pra confirmar'; return; }
+      b.disabled = true; b.textContent = 'Gerando senha…';
+      const { data: w, error } = await db.sb.rpc('zerar_senha', { uid: a.id });
+      if (error) { b.disabled = false; b.dataset.ok = ''; b.textContent = rotulo; toast(traduzErro(error), true); return; }
+      closeOverlay();
+      const msg = boasVindas ? msgAcesso(data.nome, u || '(e-mail dela)', data.sexo, w) : `Oi ${pn}! Gerei uma senha nova pro app 🔑\n\nLogin: ${u || '(seu e-mail)'}\nSenha provisória: ${w}\n(copia e cola do jeito que está)\n\nQuando entrar, o app pede pra você criar a sua.`;
+      overlay(`<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:12px"><h2>Senha provisória pronta ✓</h2><p class="muted">A senha de ${esc(pn)} agora é <b style="font-size:1.125rem;letter-spacing:.04em;user-select:all">${esc(w)}</b>. Ela vai na mensagem. No 1º acesso o app obriga ${esc(pn)} a criar a senha dela.</p>
+        <a class="btn wa sm" href="${wa(data.whatsapp, msg)}" target="_blank" rel="noopener">Mandar no WhatsApp</a>
         <button class="btn ghost sm" id="c">Fechar</button></div></div>`); $('#c').onclick = closeOverlay; };
+    $('#envAc').onclick = gera($('#envAc'), 'Enviar acesso no WhatsApp', true);
+    $('#zera').onclick = gera($('#zera'), 'Zerar senha (gera uma senha provisória nova)', false);
     db.admin.volumeSemanal(a.id).then(v => { const el = $('#vol'); if (!el) return; const mx = Math.max(1, ...v.map(x => x.kg)), ult = v[v.length - 1].kg, ant = v[v.length - 2].kg;
       el.innerHTML = `<b>🏋️ Volume por semana</b><p class="muted small">Peso × repetições de todas as séries com carga (últimas 6 semanas)</p>` + v.map(x => `<div class="row" style="gap:8px;align-items:center;margin-top:4px"><span class="small muted" style="width:44px">${x.semana.slice(8, 10)}/${x.semana.slice(5, 7)}</span><span style="flex:1;height:10px;border-radius:5px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${Math.round(x.kg / mx * 100)}%;background:var(--accent)"></i></span><span class="small" style="width:76px;text-align:right">${x.kg.toLocaleString('pt-BR')} kg</span></div>`).join('') + (ant ? `<p class="small mt">${ult >= ant ? '↑' : '↓'} ${Math.abs(Math.round((ult - ant) / ant * 100))}% em relação à semana passada</p>` : ''); })
       .catch(() => { const el = $('#vol'); if (el) el.innerHTML = '<b>🏋️ Volume por semana</b><p class="muted small">Não deu pra carregar agora.</p>'; });
@@ -338,7 +348,7 @@ function formAluna(_, go) {
   overlay(`<div class="modal" id="m" style="align-items:flex-start;overflow:auto"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:10px;margin-top:20px"><h2>Nova aluna</h2>
     <input class="input" id="n" placeholder="Nome completo"><input class="input" id="e" type="email" placeholder="E-mail (vai ser o login)"><input class="input" id="w" inputmode="tel" placeholder="WhatsApp com DDD (vai ser a senha inicial)">
     <div class="grid2"><input class="input" id="d" type="date" placeholder="Nascimento"><select class="input" id="s"><option value="F">Feminino</option><option value="M">Masculino</option></select></div>
-    <p class="muted small">Ela entra com e-mail + número do WhatsApp e troca a senha no app.</p>
+    <p class="muted small">Depois de cadastrar, toca na aluna e em "Enviar acesso no WhatsApp": o app gera uma senha provisória e ela cria a dela no 1º acesso.</p>
     <div class="row"><button class="btn ghost sm" id="c" style="flex:1">Cancelar</button><button class="btn sm" id="ok" style="flex:1">Cadastrar</button></div></div></div>`);
   $('#c').onclick = closeOverlay;
   $('#ok').onclick = async () => { $('#ok').disabled = true; try { const r = await criarAlunas([{ nome: $('#n').value.trim(), email: $('#e').value.trim(), whatsapp: $('#w').value.trim(), nascimento: $('#d').value || null, sexo: $('#s').value }]); closeOverlay(); toast(`Cadastrada ✓ (${r.criadas} ok, ${r.erros?.length || 0} erro)`); go('admin'); } catch (e) { toast(e.message, true); $('#ok').disabled = false; } };
