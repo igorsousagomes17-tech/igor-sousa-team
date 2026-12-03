@@ -2,7 +2,7 @@
 // e o montador visual de treino (o mesmo pra modelo e pro plano da aluna). Tudo em português: é só pro Igor.
 import { $, $$, esc, toast, overlay, closeOverlay, youtubeEmbed } from './ui.js';
 import { animDe, videoDe, ANIM_LISTA } from './animacoes.js';
-import { aqDe, semAq, comAq } from './conteudo.js';
+import { aqDe, semAq, comAq, equivalentes } from './conteudo.js';
 
 export const GRUPOS = ['Glúteo', 'Quadríceps', 'Posterior', 'Panturrilha', 'Costas', 'Peito', 'Ombro', 'Braços', 'Core', 'Cardio', 'Mobilidade', 'Outros'];
 const REGRAS = [
@@ -266,7 +266,7 @@ export function construtor({ db, titulo, treinos, cabecalho = '', salvarTxt = 'S
       <details><summary>dica, alternativa e vídeo${e.video_url ? ' · ▶' : ''}${semAq(e.dica) ? ' · dica' : ''}${aqDe(e.dica) ? ' · reconhecimento' : ''}</summary>
         <label class="campo">Dica<input class="input" data-f="dica" data-j="${j}" value="${esc(semAq(e.dica) || '')}"></label>
         <label class="campo">Série de reconhecimento (reps, vazio = sem)<input class="input" data-f="aq" data-j="${j}" value="${esc(aqDe(e.dica) || '')}" placeholder="Ex.: 15 (leve, descanso 45s)"></label>
-        <label class="campo">Alternativa<input class="input" data-f="alternativa" data-j="${j}" value="${esc(e.alternativa || '')}"></label>
+        <label class="campo">Alternativa (aparelho ocupado)<input class="input" data-f="alternativa" data-j="${j}" value="${esc(e.alternativa || '')}" placeholder="${esc((v => v.length ? 'automática: ' + v.join(' / ') : 'escreve a troca')(equivalentes(e.nome, null, null, [])))}"></label>
         <label class="campo">Vídeo<input class="input" data-f="video_url" data-j="${j}" value="${esc(e.video_url || '')}" inputmode="url"></label></details>
       ${j < n - 1 ? `<label class="biset"><input type="checkbox" data-bi="${j}" ${bi ? 'checked' : ''}> bi-set com o próximo (${esc(T[at].exercicios[j + 1].nome)})</label>` : ''}</div>`;
   }

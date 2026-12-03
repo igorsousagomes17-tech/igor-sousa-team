@@ -308,30 +308,36 @@ export function traduzConteudo(txt, id) {
 
 // Aparelho ocupado: exercícios equivalentes (mesmo movimento, outro equipamento). A alternativa que o Igor cadastrou vem sempre primeiro.
 const EQUIV = [
-  // Mesmo movimento em outro aparelho da academia (elástico/peso livre só quando não tem outro jeito)
-  [/puxada|pulldown|pull ?down|barra fixa/i, ['Puxada articulada', 'Pulldown na polia com pegada neutra', 'Puxada com elástico']],
-  [/remada (baixa|sentada|cavalinho)|remada na polia/i, ['Remada articulada (máquina)', 'Remada cavalinho', 'Remada unilateral com halter']],
-  [/remada (m[aá]quina|articulada)/i, ['Remada baixa na polia', 'Remada cavalinho', 'Remada unilateral com halter']],
-  [/remada/i, ['Remada baixa na polia', 'Remada articulada (máquina)', 'Remada unilateral com halter']],
-  [/supino inclinado/i, ['Supino inclinado articulado', 'Supino inclinado com halteres', 'Flexão de braço com pés elevados']],
-  [/supino|peitoral|chest press/i, ['Supino articulado (máquina)', 'Supino com halteres', 'Flexão de braço']],
-  [/crucifixo|voador|peck|crossover/i, ['Voador (peck deck)', 'Crossover na polia', 'Crucifixo com halteres']],
-  [/leg press|leg 45/i, ['Hack machine', 'Agachamento no Smith', 'Agachamento goblet', 'Agachamento livre']],
-  [/extensora/i, ['Leg press', 'Agachamento no Smith', 'Afundo', 'Agachamento livre', 'Extensão de joelho com caneleira']],
-  [/flexora/i, ['Flexora em pé', 'Flexora sentada', 'Stiff com halteres']],
-  [/hack/i, ['Leg press 45', 'Agachamento no Smith', 'Agachamento goblet']],
-  [/smith|agachamento/i, ['Hack machine', 'Leg press 45', 'Agachamento goblet']],
-  [/abdutora|abdu[cç][aã]o/i, ['Abdução na polia', 'Abdução com mini band', 'Caminhada lateral com mini band']],
-  [/adutora|adu[cç][aã]o/i, ['Adução na polia', 'Agachamento sumô com halter']],
-  [/eleva[cç][aã]o p[eé]lvica|hip ?thrust|ponte/i, ['Elevação pélvica na máquina', 'Elevação pélvica na barra', 'Ponte de glúteo com halter']],
-  [/coice|glute kick|kickback/i, ['Coice na polia', 'Coice na máquina', 'Coice com caneleira']],
-  [/panturrilha|g[eê]meos/i, ['Panturrilha no leg press', 'Panturrilha em pé na máquina', 'Panturrilha no degrau']],
-  [/desenvolvimento/i, ['Desenvolvimento articulado (máquina)', 'Desenvolvimento com halteres', 'Elevação lateral com halteres']],
-  [/eleva[cç][aã]o lateral/i, ['Elevação lateral na máquina', 'Elevação lateral na polia', 'Elevação lateral com halteres']],
-  [/tr[ií]ceps/i, ['Tríceps na polia com corda', 'Tríceps na máquina', 'Tríceps testa com halteres']],
-  [/rosca/i, ['Rosca na polia', 'Rosca Scott na máquina', 'Rosca direta com halteres']],
-  [/afundo|passada|b[uú]lgaro/i, ['Passada com halteres', 'Agachamento no Smith', 'Agachamento sumô com halter']],
-  [/stiff|terra|romeno/i, ['Stiff no Smith', 'Stiff com halteres', 'Bom dia com halter']],
+  // Igor 03/12: TODO exercício tem que ter troca pra quando o aparelho está ocupado. Nomes iguais aos da biblioteca (vêm com vídeo/animação).
+  // Ordem importa: o mais específico primeiro. Mesmo padrão de movimento e músculo, de preferência em outro aparelho (ou peso livre).
+  [/abdominal|\babs\b|prancha|dead ?bug|pallof|canivete|rodinha/i, ['Abdominal Reto solo', 'Prancha', 'Abdominal Infra Solo', 'Dead Bug']],
+  [/eleva[cç][aã]o (de )?quadril|eleva[cç][aã]o p[eé]lvica|hip ?thrust|ponte/i, ['Agachamento búlgaro com halter', 'Levantamento terra Sumo', 'Elevação de quadril na máquina', 'Abdução de Quadril Máquina']],
+  [/abdu[cç]|abdutora|caminhada lateral|ativa[cç][aã]o de gl[uú]teo/i, ['Abdução de Quadril Máquina', 'Abdução de Quadril na Polia Baixa Unilateral', 'Caminhada Lateral com Mini Band']],
+  [/adu[cç]|adutora/i, ['Adução de Quadril Máquina', 'Agachamento Sumô no Step com Halteres', 'Agachamento sumô máquina']],
+  [/coice|kickback|extens[aã]o de quadril|hiperextens/i, ['Glúteo coice polia', 'Extensão de Quadril banco romano', 'Elevação de Quadril Unilateral', 'Coice na polia em quatro apoios no banco']],
+  [/terra sum|levantamento terra sumo/i, ['Agachamento Sumô no Step com Halteres', 'Stiff com Halteres', 'Elevação de Quadril com Barra']],
+  [/stiff|terra|romanian|\brdl\b|good morning|romeno/i, ['Stiff com Halteres', 'Romanian deadlift com barra', 'Levantamento terra Sumo', 'Mesa Flexora']],
+  [/flexora|flex[aã]o de joelho|n[oó]rdica/i, ['Cadeira Flexora', 'Mesa Flexora', 'Flexão de joelho em pé maquina', 'Stiff com Halteres']],
+  [/panturrilha|g[eê]meos/i, ['Panturrilha maquina em pé', 'Panturrilha Sentado Máquina', 'Panturrilha no Leg Press Horizontal']],
+  [/b[uú]lgaro|afundo|passada|step ?up|lunge/i, ['Agachamento búlgaro com halter', 'Afundo no smith', 'Passada com Halteres', 'Step up com halter']],
+  [/leg ?press|leg 45/i, ['Agachamento Hack', 'Agachamento Smith', 'Agachamento goblet']],
+  [/hack|p[eê]ndulo/i, ['Leg Press 45', 'Agachamento Smith', 'Agachamento goblet']],
+  [/extensora/i, ['Leg Press 45', 'Agachamento goblet', 'Agachamento búlgaro com halter']],
+  [/agachamento|smith|goblet|cyclist|cossaco/i, ['Leg Press 45', 'Agachamento Hack', 'Agachamento goblet', 'Agachamento búlgaro com halter']],
+  [/puxada|pull ?down|barra fixa|graviton/i, ['Puxada articulada', 'Barra fixa no Graviton', 'Remada Unilateral Halteres - Pegada Neutra (Serrote)', 'Puxada Aberta Barra reta']],
+  [/remada alta/i, ['Elevação Lateral com Halteres', 'Remada Alta com Barra W', 'Desenvolvimento com Halteres Sentado']],
+  [/remada (baixa|sentada|cavalinho)|remada na polia/i, ['Remada Máquina (Pegada Neutra)', 'Remada Unilateral Halteres - Pegada Neutra (Serrote)', 'Remada Curvada com Halteres (Pegada Neutra)']],
+  [/remada/i, ['Remada baixa triângulo', 'Remada Unilateral Halteres - Pegada Neutra (Serrote)', 'Remada Máquina (Pegada Neutra)']],
+  [/face pull|crucifixo inverso|manguito/i, ['Crucifixo Inverso com Halteres', 'Face Pull', 'Crucifixo Inverso Máquina']],
+  [/supino inclinado/i, ['Supino Inclinado com Halteres', 'Supino inclinado maquina', 'Supino com Halteres Inclinado Baixo']],
+  [/supino|chest press|peitoral|flex[aã]o de bra/i, ['Supino reto com halter', 'Supino reto máquina', 'Flexão de Braços']],
+  [/crucifixo|voador|peck|crossover/i, ['Crucifixo com halter', 'Crucifixo Máquina', 'Crucifixo na polia']],
+  [/desenvolvimento|arnold/i, ['Desenvolvimento com Halteres Sentado', 'Desenvolvimento Máquina (Pegada Pronada)', 'Desenvolvimento sentado com barra']],
+  [/eleva[cç][aã]o lateral/i, ['Elevação Lateral com Halteres', 'Elevação lateral na máquina', 'Elevação Lateral Unilateral na Polia Baixa neutra']],
+  [/eleva[cç][aã]o frontal/i, ['Elevação Frontal com Halteres', 'Elevação Frontal na Polia com Corda', 'Desenvolvimento com Halteres Sentado']],
+  [/tr[ií]ceps|paralela|mergulho/i, ['Tríceps Francês Sentado com Halteres', 'Tríceps testa com halter', 'Tríceps na Polia com Corda']],
+  [/rosca|b[ií]ceps/i, ['Rosca Direta com Halteres', 'Rosca Martelo com Halteres', 'Rosca direta na polia com barra']],
+  [/swing|snatch|kettlebell/i, ['Agachamento goblet', 'Stiff com Halteres', 'Passada com Halteres']],
 ];
 // Família do exercício: sinônimos viram a mesma chave (Agachamento hack = Hack machine; búlgaro = afundo = passada)
 export function familia(n) {
@@ -349,7 +355,7 @@ export function equivalentes(nome, alternativa, original, jaNoTreino = []) {
   // a alternativa do Igor vale como ele escreveu; as genéricas não repetem o exercício de agora (nem sinônimo dele) nem o que já está no treino
   const fams = new Set([nome, original, ...jaNoTreino].filter(Boolean).map(familia)), vistos = new Set(), out = [];
   if (alternativa && !tem.has(alternativa.toLowerCase())) { out.push(alternativa); vistos.add(familia(alternativa)); }
-  for (const x of (EQUIV.find(([r]) => r.test(base)) || [])[1] || []) { if (out.length === 2) break; const f = familia(x); if (fams.has(f) || vistos.has(f)) continue; vistos.add(f); out.push(x); }
+  for (const x of (EQUIV.find(([r]) => r.test(base)) || EQUIV.find(([r]) => r.test(nome)) || [])[1] || []) { if (out.length === 3) break; const f = familia(x); if (casaEx(base, x) || casaEx(nome, x)) continue; /* o mesmo exercício (ou só variação de execução) não serve de troca */ if (f === 'panturrilha' ? tem.has(x.toLowerCase()) || out.includes(x) : fams.has(f) || vistos.has(f)) continue; /* panturrilha: toda variação é da mesma família, troca pelo nome */ vistos.add(f); out.push(x); }
   return out;
 }
 
