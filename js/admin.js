@@ -424,12 +424,23 @@ async function editorTreino(alunaId, nome, go, { renovar = false, slot = 1 } = {
     textoParaTreinos: parseTreinos, treinosParaTexto: tr => serializar({ treinos: tr.map(t => ({ ...t, exercicios: t.exercicios.map((e, j) => ({ ...e, ordem: j + 1 })) })) }),
     extras: [
       { id: 'usarLib', txt: '📚 usar da biblioteca', fn: est => escolherModelo(est) },
-      { id: 'pAlib', txt: '💾 salvar na biblioteca', fn: est => salvarComoModelo(est.get(), nome) }
+      { id: 'pAlib', txt: '💾 salvar na biblioteca', fn: est => salvarComoModelo(est.get(), nome) },
+      { id: 'pdfAl', txt: '📄 baixar PDF', fn: est => pdfDaAluna(est.get(), nome, $('#ini')?.value || hojeStr) } // 04/12: Igor baixar o treino da aluna em PDF (o mesmo PDF que ela baixa no app, com o que está na tela, publicado ou não)
     ],
     onSalvar: async treinos => { const ini = $('#ini').value || hojeStr, fim = somaFim(ini, +$('#sem').value || 4); await db.admin.salvarPlano(alunaId, ini.slice(0, 7) + '-01', treinos, { inicio: ini, fim, slot, titulo: ($('#plTit')?.value || '').trim() || (slot === 1 ? NOME_PADRAO : 'Planilha ' + slot) }); toast(`Publicado ✓ ${treinos.length} treinos, ${treinos.reduce((n, t) => n + t.exercicios.length, 0)} exercícios · vence em ${brDia(fim)}`); go('admin'); }
   });
   $$('[data-plslot]', $('#mt')).forEach(b => b.onclick = () => { closeOverlay(); editorTreino(alunaId, nome, go, { slot: +b.dataset.plslot }); }); // troca de planilha (o que não foi publicado nessa se perde, igual fechar)
   ligarDatas($('#mt')); // escuta no pop-up do editor (antes somava um listener no document a cada abertura)
+}
+async function pdfDaAluna(treinos, nome, ini) {
+  const b = $('#pdfAl'), rot = b?.textContent; if (b) { if (b.disabled) return; b.disabled = true; b.textContent = 'Gerando PDF…'; }
+  try {
+    const tr = (treinos || []).filter(x => x.exercicios?.length); if (!tr.length) throw new Error('vazio');
+    const m = await import('./pdf.js').catch(() => import('./pdf.js?r=' + Date.now()));
+    const r = await m.gerarPdfTreino({ mes: ini, treinos: tr.map(t => ({ ...t, exercicios: t.exercicios.map((e, j) => ({ ...e, ordem: j + 1 })) })) }, { nome }, null, () => true);
+    if (r === 'download') toast('PDF salvo na pasta Downloads ✓');
+  } catch (e) { toast(e?.message === 'vazio' ? 'Esse treino ainda não tem exercício.' : 'Não deu pra gerar o PDF agora. Confere a internet e tenta de novo.', true); }
+  if (b?.isConnected) { b.disabled = false; b.textContent = rot; }
 }
 async function escolherModelo(est) {
   let ms = []; try { ms = await db.admin.modelos(); } catch (e) { return toast(e.message, true); }
