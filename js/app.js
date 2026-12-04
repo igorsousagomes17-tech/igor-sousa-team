@@ -44,6 +44,7 @@ const fresco = {}, limpaFresco = () => Object.keys(fresco).forEach(k => { if (!/
 const cache3 = (k, fn) => { const c = fresco[k]; if (c && Date.now() - c.t < 180000) return Promise.resolve(c.v); return fn().then(v => { if (v != null) fresco[k] = { t: Date.now(), v }; return v; }); };
 const rapido = (p, fb, ms = 5000) => Promise.race([Promise.resolve(p).catch(() => fb), new Promise(r => setTimeout(() => r(fb), ms))]).then(v => v ?? fb);
 function go(name, arg, { hist = true } = {}) {
+  if (name !== 'admin') document.body.classList.remove('desk-admin'); // painel largo do computador é só do painel
   if (!routes[name]) name = 'home';
   if (recarregarDepois && TELA_CALMA.test('#' + name) && !document.querySelector('.modal')) { recarregarDepois = false; history.replaceState({ name, arg: null }, '', '#' + name); return location.reload(); } // versão nova chegou no meio de algo: atualiza na próxima aba
   if (!S.perfil && !['entrada', 'login', 'convite'].includes(name)) name = 'entrada';

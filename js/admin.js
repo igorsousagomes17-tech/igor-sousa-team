@@ -176,7 +176,18 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
 
   function desenhar() {
     const corpo = { inicio: telaInicio, alunas: telaAlunas, atencao: telaAtencao, feedbacks: telaFeedbacks, duvidas: telaDuvidas, atualizacoes: telaAtualizacoes, exercicios: telaExercicios, modelos: telaModelos }[secao] || telaInicio;
-    render(`<div class="view noTabs fx painel">${corpo()}</div>`);
+    // Computador (04/12): menu fixo à esquerda e área larga, parecido com o MFit. Celular continua igual.
+    const desk = matchMedia('(min-width: 1024px)').matches; document.body.classList.toggle('desk-admin', desk);
+    if (desk) {
+      const it = (s, txt, n, m) => `<button class="desk-it ${secao === s && (m === undefined || modo === m) ? 'on' : ''}" data-desk="${s}" ${m ? `data-dm="${m}"` : ''}>${txt}${n ? `<span class="desk-n">${n}</span>` : ''}</button>`;
+      render(`<div class="desk"><nav class="desk-nav" aria-label="Menu do painel"><div class="desk-logo">Igor Sousa<br><span>Team</span></div>
+        ${it('inicio', 'Início')}${it('alunas', 'Alunas', alunas.length, null)}${it('atualizacoes', 'Atualizações', pendentes.length)}${it('feedbacks', 'Feedbacks', semResposta.filter(escrever).length)}${it('atencao', 'Precisam de atenção', atencao.length)}
+        ${it('alunas', 'Montar treino', 0, 'treino')}${it('modelos', 'Biblioteca de treinos')}${it('exercicios', 'Exercícios e vídeos')}${it('duvidas', 'Dúvidas na IA')}
+        <span style="flex:1"></span><button class="desk-it desk-aluna" id="deskAluna">Ver o app como aluna</button></nav>
+        <div class="view noTabs fx painel desk-main">${corpo()}</div></div>`);
+      $$('[data-desk]').forEach(b => b.onclick = () => abrir(b.dataset.desk, b.dataset.dm || null));
+      $('#deskAluna').onclick = () => { document.body.classList.remove('desk-admin'); go('home'); };
+    } else render(`<div class="view noTabs fx painel">${corpo()}</div>`);
     window.scrollTo(0, 0); ligar();
   }
   const abrir = (s, m = null) => { secao = s; modo = m; desenhar(); };

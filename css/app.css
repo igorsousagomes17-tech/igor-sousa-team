@@ -680,3 +680,43 @@ body:has(#rest-layer .ov:not(.mini)) .toast.topo{top:auto;bottom:calc(16px + env
 .home-atalhos .card{padding:12px 14px}.home-atalhos .card p{font-size:.8125rem;margin-top:2px}
 .bloco .rapidos{margin-top:10px}
 .sm-foto{aspect-ratio:3/4;border-radius:12px;background:var(--n2) center/cover no-repeat}
+/* Editor de treino no computador (04/12, "igual ao MFit"): tabela + resumo ao lado */
+.montador.mt-desk{max-width:1280px;width:96vw}
+.mt-cols{display:flex;gap:20px;align-items:flex-start}.mt-esq{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:12px}
+.mt-res{flex:0 0 280px;position:sticky;top:12px}.mt-res .card{display:flex;flex-direction:column;gap:8px}
+.mt-res-t{font-family:var(--display);font-size:1.25rem;text-transform:uppercase}
+.mt-num{background:var(--panel2);border-radius:10px;padding:10px}.mt-num b{display:block;font-family:var(--display);font-size:1.75rem;color:var(--accent-t)}.mt-num span{font-size:.75rem;color:var(--muted)}
+.mt-trilho{height:6px;background:var(--line);border-radius:9px;margin-top:3px}.mt-trilho i{display:block;height:6px;background:var(--accent);border-radius:9px}
+.tabex{background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:visible}
+.tx-l{display:grid;grid-template-columns:22px 22px 26px minmax(0,2fr) 64px 130px 84px minmax(0,1.4fr) 78px;gap:8px;align-items:center;padding:8px 12px}
+.tx-h{color:var(--muted);font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--line)}
+.tx{border-bottom:1px solid var(--line);border-left:3px solid transparent}.tx:last-child{border-bottom:0}.tx.bi{border-left-color:var(--accent)}.tx.ab{background:var(--panel2)}
+.tx.arrasta{opacity:.4}.tx.alvo{box-shadow:inset 0 2px 0 var(--accent)}
+.tx-drag{color:var(--muted);cursor:grab;font-size:1.1rem;text-align:center}
+.tx .input{min-height:40px;padding:6px 8px;font-size:.9375rem}
+.tx input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.tx .num{color:var(--accent-t);font-weight:800}
+.tx-nome{display:flex;align-items:center;gap:6px;min-width:0}.tx-nome .exn-ed{min-height:40px;padding:0;text-align:left;hyphens:manual;overflow-wrap:break-word}
+.tx-bi{background:var(--accent);color:var(--accent-ink);border-radius:6px;padding:1px 6px;font-size:.6875rem;font-weight:800;text-transform:uppercase;flex:none}
+.tx-ac{display:flex;gap:2px;justify-content:flex-end;position:relative}
+.tx-menu{position:relative}.tx-menu summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:center}.tx-menu summary::-webkit-details-marker{display:none}
+.tx-pop{position:absolute;right:0;top:44px;z-index:5;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:6px;min-width:170px;display:flex;flex-direction:column;box-shadow:0 12px 32px rgba(0,0,0,.5)}
+.tx-pop button{text-align:left;min-height:40px;padding:0 12px;border:0;border-radius:8px;background:transparent;color:var(--fg);font:inherit}.tx-pop button:hover{background:var(--line)}.tx-pop button:disabled{opacity:.4}
+.tx-det{padding:4px 12px 14px 90px;display:flex;flex-direction:column;gap:10px}.tx-det-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+/* Painel do Igor no computador (04/12) */
+@media (min-width:1024px){
+body.desk-admin .app{max-width:none}
+.desk{display:flex;min-height:100vh;align-items:stretch}
+.desk-nav{flex:0 0 230px;position:sticky;top:0;height:100vh;box-sizing:border-box;background:#111113;border-right:1px solid var(--line);padding:24px 14px;display:flex;flex-direction:column;gap:4px;overflow:auto}
+.desk-logo{font-family:var(--display);font-weight:800;font-size:1.625rem;line-height:.95;text-transform:uppercase;margin:0 10px 22px}.desk-logo span{color:var(--accent)}
+.desk-it{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:0;border-left:3px solid transparent;border-radius:10px;background:transparent;color:var(--muted);font:600 .9375rem var(--body);text-align:left;cursor:pointer}
+.desk-it:hover{background:var(--panel)}.desk-it.on{background:var(--panel2);color:var(--fg);border-left-color:var(--accent);font-weight:700}
+.desk-n{background:var(--line);color:var(--fg);border-radius:99px;padding:1px 8px;font-size:.75rem;font-weight:800}
+.desk-aluna{border:1px solid var(--line);justify-content:center;color:var(--fg)}
+.desk-main.view{flex:1 1 auto;min-width:0;max-width:1240px;margin:0;padding:28px 36px 48px}
+.desk-main .lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:10px}
+.desk-main .grid2{grid-template-columns:repeat(4,minmax(0,1fr))}.desk-main .bloco{max-width:none}
+body.desk-admin .modal .box{max-width:760px}
+body.desk-admin .modal .box.montador.mt-desk{max-width:1280px}
+}
+:root[data-tema="claro"] .desk-nav{background:#f1efea}

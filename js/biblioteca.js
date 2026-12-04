@@ -218,6 +218,8 @@ export function construtor({ db, titulo, treinos, cabecalho = '', salvarTxt = 'S
   db.admin.libExercicios().then(l => { lib = l; }).catch(() => { lib = []; });
   overlay(`<div class="modal" id="m" style="align-items:flex-start;overflow:auto"><div class="box montador" id="mt"></div></div>`);
   const box = $('#mt');
+  // Computador (Igor 04/12, "igual ao MFit"): tabela com uma linha por exercício + resumo do treino ao lado. No celular continua em cartões.
+  const desk = matchMedia('(min-width: 1024px)').matches; box.classList.toggle('mt-desk', desk);
   const estado = { get: () => T, set: n => { T = clona(n); at = 0; if (!T.length) T = [novoTreino(0)]; desenha(); } };
   // "Fechar" com algo mudado pergunta antes (antes descartava sem avisar). Compara o conteúdo, não o jeito de escrever.
   const canon = () => JSON.stringify(T.map(t => [String(t.nome || '').trim(), +t.duracao_min || 40, t.exercicios.map(e => [e.nome, +e.series || 0, String(e.reps ?? '').trim() || '12', +e.descanso_s || 0, e.video_url || '', semAq(e.dica) || '', aqDe(e.dica) || '', e.alternativa || '', !!e.bi])]));
@@ -248,15 +250,54 @@ export function construtor({ db, titulo, treinos, cabecalho = '', salvarTxt = 'S
     box.innerHTML = `<div class="row between"><h2>${esc(titulo)}</h2><button class="btn ghost sm" id="mtC" style="width:auto">Fechar</button></div>
       <div class="cab">${cabecalho}</div>
       ${extras.length || textoParaTreinos ? `<div class="row wrap" style="gap:8px">${extras.map(x => `<button class="pill big-pill" id="${x.id}">${x.txt}</button>`).join('')}${textoParaTreinos ? '<button class="pill big-pill" id="modoTexto">modo texto</button>' : ''}</div>` : ''}
-      <div class="letras">${T.map((t, i) => `<button class="letra ${i === at ? 'on' : ''}" data-at="${i}">${esc(t.letra)}<small>${t.exercicios.length}</small></button>`).join('')}<button class="letra mais" id="addT" aria-label="Adicionar treino">+</button></div>
+      ${desk ? '<div class="mt-cols"><div class="mt-esq">' : ''}<div class="letras">${T.map((t, i) => `<button class="letra ${i === at ? 'on' : ''}" data-at="${i}">${esc(t.letra)}<small>${t.exercicios.length}</small></button>`).join('')}<button class="letra mais" id="addT" aria-label="Adicionar treino">+</button></div>
       <div class="grid2"><label class="campo">Nome do treino ${esc(tr.letra)}<input class="input" id="trN" value="${esc(tr.nome)}" placeholder="Ex.: Inferior · glúteo"></label><label class="campo">Duração (min)<input class="input" id="trD" type="number" inputmode="numeric" value="${tr.duracao_min || 40}"></label></div>
-      <div class="exs">${tr.exercicios.map((e, j) => cartaoEx(e, j, tr.exercicios.length)).join('') || '<p class="muted center">Nenhum exercício ainda.</p>'}</div>
+      ${desk ? tabelaEx(tr) : `<div class="exs">${tr.exercicios.map((e, j) => cartaoEx(e, j, tr.exercicios.length)).join('') || '<p class="muted center">Nenhum exercício ainda.</p>'}</div>`}
       <button class="btn ghost sm" id="addE">+ Adicionar exercício</button>
       <div class="row wrap" style="gap:8px;justify-content:center"><button class="back small" id="dupT">duplicar treino ${esc(tr.letra)}</button>${T.length > 1 ? `<button class="back small" id="delT" style="color:var(--bad)">apagar treino ${esc(tr.letra)}</button>` : ''}${apagar ? '<button class="back small" id="delTudo" style="color:var(--bad)">apagar da biblioteca</button>' : ''}</div>
+      ${desk ? `</div>${resumo()}</div>` : ''}
       <div class="rodape"><button class="btn sm" id="mtS">${esc(salvarTxt)}</button></div>`;
     ligar(); restaura(cab);
   }
   const restaura = cab => Object.entries(cab).forEach(([id, v]) => { const i = box.querySelector('#' + id); if (i) i.value = v; });
+  // ---- Computador: tabela (arrasta pelo ≡, "Bi" combina com o próximo, ▸ abre método, dica, vídeo) ----
+  const abertos = new Set();
+  function tabelaEx(tr) {
+    const ex = tr.exercicios, n = ex.length;
+    if (!n) return '<div class="tabex"><p class="muted center" style="padding:16px">Nenhum exercício ainda. Clica em "+ Adicionar exercício".</p></div>';
+    return `<div class="tabex" role="table" aria-label="Exercícios do treino ${esc(tr.letra)}"><div class="tx-l tx-h" role="row"><span></span><span title="Combina em bi-set com o próximo">Bi</span><span>#</span><span>Exercício</span><span>Séries</span><span>Reps</span><span>Descanso (s)</span><span>Troca (aparelho ocupado)</span><span></span></div>
+      ${ex.map((e, j) => linhaEx(e, j, n)).join('')}</div>`;
+  }
+  function linhaEx(e, j, n) {
+    const bi = !!e.bi, doBi = j > 0 && T[at].exercicios[j - 1].bi, ab = abertos.has(j), auto = equivalentes(e.nome, null, null, T[at].exercicios.map(x => x.nome));
+    return `<div class="tx ${bi || doBi ? 'bi' : ''} ${ab ? 'ab' : ''}" data-row="${j}" draggable="true">
+      <div class="tx-l" role="row"><span class="tx-drag" title="Arrasta pra mudar a ordem" aria-hidden="true">≡</span>
+      ${j < n - 1 ? `<input type="checkbox" data-bi="${j}" ${bi ? 'checked' : ''} aria-label="Bi-set com o próximo (${esc(T[at].exercicios[j + 1].nome)})" title="Bi-set com o próximo">` : '<span></span>'}
+      <span class="num">${j + 1}</span>
+      <span class="tx-nome">${doBi ? '<span class="tx-bi">bi-set</span>' : ''}<button type="button" class="exn-ed" data-troca="${j}" title="Trocar ou corrigir o nome">${esc(e.nome)} <span class="lapis" aria-hidden="true">✎</span></button></span>
+      <input class="input" data-f="series" data-j="${j}" type="number" inputmode="numeric" value="${e.series}" aria-label="Séries">
+      <input class="input" data-f="reps" data-j="${j}" value="${esc(e.reps)}" aria-label="Reps">
+      <input class="input" data-f="descanso_s" data-j="${j}" type="number" inputmode="numeric" value="${e.descanso_s}" aria-label="Descanso em segundos">
+      <input class="input" data-f="alternativa" data-j="${j}" value="${esc(e.alternativa || '')}" placeholder="${esc(auto.length ? auto[0] + ' (auto)' : 'escreve a troca')}" aria-label="Troca se o aparelho estiver ocupado">
+      <span class="tx-ac"><button class="ib" data-abre="${j}" aria-expanded="${ab}" title="Método, dica e vídeo">${ab ? '▾' : '▸'}</button><details class="tx-menu"><summary class="ib" aria-label="Mais opções">⋯</summary><div class="tx-pop">
+        <button data-dup="${j}">Duplicar</button><button data-up="${j}" ${j ? '' : 'disabled'}>Subir</button><button data-dn="${j}" ${j < n - 1 ? '' : 'disabled'}>Descer</button><button data-del="${j}" style="color:var(--bad)">Excluir</button></div></details></span></div>
+      ${ab ? `<div class="tx-det"><div class="metodos" role="group" aria-label="Método">${METODOS.map(m => `<button type="button" class="pill mini ${temMetodo(e.dica, m) ? 'on' : ''}" data-met="${j}" data-m="${m}">${m}</button>`).join('')}</div>
+        <div class="tx-det-g"><label class="campo">Dica pra aluna<input class="input" data-f="dica" data-j="${j}" value="${esc(semAq(e.dica) || '')}"></label>
+        <label class="campo">Série de reconhecimento (reps, vazio = sem)<input class="input" data-f="aq" data-j="${j}" value="${esc(aqDe(e.dica) || '')}" placeholder="Ex.: 15 (leve, descanso 45s)"></label>
+        <label class="campo">Vídeo${e.video_url ? ` · <a href="${esc(e.video_url)}" target="_blank" rel="noopener">abrir ▶</a>` : ''}<input class="input" data-f="video_url" data-j="${j}" value="${esc(e.video_url || '')}" inputmode="url"></label></div></div>` : ''}
+    </div>`;
+  }
+  function resumo() {
+    const tr = T[at], ex = tr.exercicios, ser = ex.reduce((a, e) => a + (+e.series || 0), 0);
+    const min = Math.round((ex.reduce((a, e) => a + (+e.series || 0) * (45 + (+e.descanso_s || 0)), 0)) / 60);
+    const sem = {}; T.forEach(t => t.exercicios.forEach(e => { const g = grupoDe(e.nome); if (!['Outros', 'Mobilidade', 'Cardio'].includes(g)) sem[g] = (sem[g] || 0) + (+e.series || 0); }));
+    const gs = Object.entries(sem).sort((a, b) => b[1] - a[1]), mx = Math.max(20, ...gs.map(g => g[1]));
+    return `<aside class="mt-res" aria-label="Resumo do treino"><div class="card"><b class="mt-res-t">Resumo do treino ${esc(tr.letra)}</b>
+      <div class="grid2"><div class="mt-num"><b>${ser}</b><span>séries no treino</span></div><div class="mt-num"><b>~${min}</b><span>minutos (estimado)</span></div></div>
+      <b class="small" style="margin-top:6px">Séries na semana (${T.map(t => t.letra).join('+')})</b>
+      ${gs.map(([g, v]) => `<div class="mt-bar"><div class="row between small"><span>${esc(g)}</span><span class="muted">${v}</span></div><div class="mt-trilho"><i style="width:${Math.round(v / mx * 100)}%;${v < 10 ? 'background:var(--warn)' : ''}"></i></div></div>`).join('') || '<p class="muted small">Sem exercícios ainda.</p>'}
+      <p class="muted small">Amarelo = menos de 10 séries na semana.</p></div></aside>`;
+  }
   function cartaoEx(e, j, n) {
     const bi = !!e.bi, doBi = j > 0 && T[at].exercicios[j - 1].bi;
     return `<div class="exc ${bi || doBi ? 'bi' : ''}" data-j="${j}">
@@ -291,6 +332,16 @@ export function construtor({ db, titulo, treinos, cabecalho = '', salvarTxt = 'S
     });
     $$('[data-bi]', box).forEach(c => c.onchange = () => { lerCampos(); const ex = T[at].exercicios, j = +c.dataset.bi; ex[j].bi = c.checked; if (c.checked) { if (ex[j - 1]) ex[j - 1].bi = false; if (ex[j + 1]) ex[j + 1].bi = false; } desenha(); });
     $('#addE').onclick = () => { lerCampos(); seletor(); };
+    $$('[data-abre]', box).forEach(b => b.onclick = () => { lerCampos(); const j = +b.dataset.abre; abertos.has(j) ? abertos.delete(j) : abertos.add(j); desenha(); });
+    // arrastar pra reordenar (computador)
+    let de = null;
+    $$('.tx[draggable]', box).forEach(r => {
+      r.ondragstart = ev => { if (ev.target.closest('input,button,summary')) { ev.preventDefault(); return; } de = +r.dataset.row; r.classList.add('arrasta'); ev.dataTransfer.effectAllowed = 'move'; };
+      r.ondragend = () => r.classList.remove('arrasta');
+      r.ondragover = ev => { ev.preventDefault(); r.classList.add('alvo'); };
+      r.ondragleave = () => r.classList.remove('alvo');
+      r.ondrop = ev => { ev.preventDefault(); r.classList.remove('alvo'); const para = +r.dataset.row; if (de == null || de === para) return; lerCampos(); const ex = T[at].exercicios, [m] = ex.splice(de, 1); ex.splice(para, 0, m); ex.forEach(e => e.bi = false); abertos.clear(); de = null; desenha(); };
+    });
     // Igual ao Mfit: toca no nome pra trocar (busca na biblioteca) ou renomear; ⧉ duplica; chips de método vão pra dica
     $$('[data-troca]', box).forEach(b => b.onclick = () => { lerCampos(); seletor(+b.dataset.troca); });
     $$('[data-dup]', box).forEach(b => b.onclick = () => { lerCampos(); const ex = T[at].exercicios, j = +b.dataset.dup, c = { ...ex[j], bi: false }; ex.splice(j + 1, 0, c); desenha(); toast(`${c.nome} duplicado. Toca no nome da cópia pra trocar.`); });
