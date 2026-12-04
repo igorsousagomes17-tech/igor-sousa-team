@@ -259,7 +259,7 @@ export const ANIM_LISTA = [
   ['Supino reto com halter', 'Peito'], ['Supino reto máquina', 'Peito'], ['Supino reto máquina articulada', 'Peito'], ['Crucifixo com halter', 'Peito'],
   ['Crucifixo máquina', 'Peito'], ['Crucifixo inverso na máquina', 'Ombro'], ['Crucifixo na polia', 'Peito'],
   ['Remada cavalinho com apoio no peito', 'Costas'], ['Remada na máquina', 'Costas'], ['Remada na máquina unilateral', 'Costas'], ['Remada na máquina articulada', 'Costas'],
-  ['Abdominal na paralela com perna estendida', 'Core'], ['Crucifixo na polia baixa', 'Peito'], ['Abdução de quadril na máquina', 'Glúteo'], ['Abdução de quadril na máquina em pé', 'Glúteo'],
+  ['Abdominal na paralela com perna estendida', 'Core'], ['Crucifixo na polia baixa', 'Peito'], ['Abdução de quadril na máquina', 'Glúteo'], ['Abdução de quadril na máquina em pé', 'Glúteo'], ['Abdução de quadril na máquina com tronco inclinado', 'Glúteo'], ['Rotação de tronco na polia', 'Core'],
   ['Abdução de quadril na máquina 45 graus', 'Glúteo'], ['Adução de quadril na máquina', 'Adutores'],
   ['Cadeira extensora unilateral', 'Quadríceps'], ['Agachamento com calcanhar elevado (cyclist)', 'Quadríceps'], ['Afundo reverso com déficit', 'Glúteo'],
   ['Afundo com halteres entre steps', 'Glúteo'], ['Búlgaro com déficit e tronco à frente', 'Glúteo'], ['Hip thrust B-stance', 'Glúteo'], ['Stiff B-stance com halteres', 'Posterior'],
@@ -290,6 +290,15 @@ const VIDEOS = [
   [/^remada curvada( (com |na )?barra( reta)?)?( (pegada )?pronada)?$|^remada curvada(?!.*(halter|supinad)).*pronad/, 'remada-curvada-pronada'],
   [/^puxada(?!.*(unilateral|maquina|articulad)).*triangulo/, 'puxada-triangulo'],
   [/^puxada( (alta|frontal|aberta|pela frente))?( (pronada|aberta|com barra|na polia))*$|^puxada aberta.*barra|^puxada(?!.*(unilateral|maquina|articulad|supinad|triangulo|fechad)).*pronad/, 'puxada-pronada'],
+  // Vídeos gravados pelo Igor em 04/12 (4 repetições, sem som)
+  [/^leg press horizontal(?!.*unilateral)/, 'leg-press-horizontal'],
+  [/^panturrilha (no |na )?leg press horizontal/, 'panturrilha-leg-press-horizontal'],
+  [/^agachamento (no |guiado no |guiado |na )?smith$/, 'agachamento-smith'],
+  [/^cadeira extensora(?!.*unilateral)/, 'cadeira-extensora'],
+  [/^aducao (de |do )?quadril.*maquina|^(cadeira )?adutora/, 'aducao-quadril-maquina'],
+  [/^abducao (de |do )?quadril.*maquina.*(tronco inclinado|inclinad)/, 'abducao-quadril-maquina-tronco-inclinado'],
+  [/^abducao (de |do )?quadril.*maquina(?!.*(inclinad|tronco|a frente|em pe|45))|^(cadeira )?abdutora( sentad[ao])?$/, 'abducao-quadril-maquina'],
+  [/^rotacao (de |do )?tronco (na |com )?polia/, 'rotacao-tronco-polia'],
 ];
 export function videoDe(nome) { const n = sem(nome); const m = VIDEOS.find(([rx]) => rx.test(n)); return m ? `./videos/${m[1]}.mp4` : null; }
 export function animDe(nome) { const n = sem(nome); const m = MAPA.find(([rx]) => rx.test(n)); return m && m[1] ? `./anim/${m[1]}.mp4` : null; }
