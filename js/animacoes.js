@@ -259,7 +259,7 @@ export const ANIM_LISTA = [
   ['Supino reto com halter', 'Peito'], ['Supino reto máquina', 'Peito'], ['Supino reto máquina articulada', 'Peito'], ['Crucifixo com halter', 'Peito'],
   ['Crucifixo máquina', 'Peito'], ['Crucifixo inverso na máquina', 'Ombro'], ['Crucifixo na polia', 'Peito'],
   ['Remada cavalinho com apoio no peito', 'Costas'], ['Remada na máquina', 'Costas'], ['Remada na máquina unilateral', 'Costas'], ['Remada na máquina articulada', 'Costas'],
-  ['Abdominal na paralela com perna estendida', 'Core'], ['Crucifixo na polia baixa', 'Peito'], ['Abdução de quadril na máquina', 'Glúteo'], ['Abdução de quadril na máquina em pé', 'Glúteo'], ['Abdução de quadril na máquina com tronco inclinado', 'Glúteo'], ['Rotação de tronco na polia', 'Core'],
+  ['Abdominal na paralela com perna estendida', 'Core'], ['Crucifixo na polia baixa', 'Peito'], ['Abdução de quadril na máquina', 'Glúteo'], ['Abdução de quadril na máquina em pé', 'Glúteo'], ['Abdução de quadril máquina com tronco inclinado', 'Glúteo'], ['Rotação de tronco na polia', 'Core'],
   ['Abdução de quadril na máquina 45 graus', 'Glúteo'], ['Adução de quadril na máquina', 'Adutores'],
   ['Cadeira extensora unilateral', 'Quadríceps'], ['Agachamento com calcanhar elevado (cyclist)', 'Quadríceps'], ['Afundo reverso com déficit', 'Glúteo'],
   ['Afundo com halteres entre steps', 'Glúteo'], ['Búlgaro com déficit e tronco à frente', 'Glúteo'], ['Hip thrust B-stance', 'Glúteo'], ['Stiff B-stance com halteres', 'Posterior'],

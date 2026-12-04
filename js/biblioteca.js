@@ -37,6 +37,14 @@ export async function montarExercicios(el, db) {
   let lib = [], filtro = '', grupo = '';
   try { lib = await db.admin.libExercicios(); } catch (e) { el.innerHTML = `<p class="muted">Não deu pra abrir a biblioteca (${esc(e.message)}).</p>`; return; }
   // Exercícios que já têm animação entram na biblioteca sozinhos (uma vez), pra o Igor trocar o nome ou o vídeo
+  // Nomes que o Igor trocou: o antigo sai da biblioteca e fica só o dele (04/12)
+  const TROCADOS = [[/^abducao (de |do )?quadril (na )?maquina com (tronco|corpo) a frente$/, 'Abdução de quadril máquina com tronco inclinado']];
+  for (const [rx, novo] of TROCADOS) {
+    const velho = lib.find(x => rx.test(sem(x.nome))); if (!velho) continue;
+    const jaTem = lib.some(x => sem(x.nome) === sem(novo));
+    if (jaTem) { lib = lib.filter(x => x !== velho); db.admin.apagarExercicioLib(velho.id).catch(() => null); }
+    else { velho.nome = novo; db.admin.salvarExercicioLib({ ...velho }).catch(() => null); }
+  }
   lib.forEach(x => { x.grupo = x.grupo || grupoDe(x.nome); });
   function desenha() {
     const q = sem(filtro), lista = lib.filter(x => (!grupo || x.grupo === grupo) && (!q || sem(x.nome).includes(q)));

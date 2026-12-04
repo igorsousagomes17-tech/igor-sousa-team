@@ -32,6 +32,7 @@ export const EXATO = {
   '90/90': ['90/90', '90/90', '90/90', '90/90', '90/90'],
   'Goblet com anilha no calcanhar': ['Goblet squat with plate under heels', 'Goblet con disco bajo los talones', '脚跟垫片高脚杯深蹲', 'एड़ी के नीचे प्लेट रखकर गॉबलेट स्क्वाट', 'Goblet avec disque sous les talons'],
   'Leg Press 45 pés mais fechados': ['45° leg press, feet closer together', 'Prensa 45° con pies más juntos', '45°腿举（双脚并拢些）', '45° लेग प्रेस, पैर पास-पास', 'Presse à 45°, pieds plus serrés'],
+  'Abdução de quadril máquina com tronco inclinado': ['Hip abduction machine, torso leaning forward', 'Abducción de cadera en máquina con tronco inclinado', '髋外展机（身体前倾）', 'हिप एब्डक्शन मशीन, धड़ आगे झुका', 'Abduction de hanche machine, buste penché'],
   'Abdução de Quadril Máquina com Tronco à Frente': ['Hip abduction machine, torso leaning forward', 'Abducción de cadera en máquina con tronco inclinado', '髋外展机（身体前倾）', 'हिप एब्डक्शन मशीन, धड़ आगे झुका', 'Abduction de hanche machine, buste penché'],
   'Cadeira Extensora Unilateral + Parciais Alongadas': ['Single-leg extension + lengthened partials', 'Extensión de piernas unilateral + parciales en estiramiento', '单腿腿屈伸 + 拉伸位半程', 'सिंगल-लेग एक्सटेंशन + स्ट्रेच पार्शियल', 'Leg extension unilatéral + partielles en étirement'],
   'Panturrilha em Pé + Parciais Alongadas': ['Standing calf raise + lengthened partials', 'Gemelos de pie + parciales en estiramiento', '站姿提踵 + 拉伸位半程', 'खड़े होकर काफ़ रेज़ + स्ट्रेच पार्शियल', 'Mollets debout + partielles en étirement'],
