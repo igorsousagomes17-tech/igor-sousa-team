@@ -53,7 +53,8 @@ export async function montarExercicios(el, db) {
   }
   desenha();
   // (em segundo plano: a lista abre na hora e os que faltam aparecem logo depois)
-  const faltam = ANIM_LISTA.filter(([n]) => !lib.some(x => animDe(x.nome) === animDe(n)));
+  const chave = n => animDe(n) || videoDe(n);
+  const faltam = ANIM_LISTA.filter(([n]) => !lib.some(x => chave(x.nome) === chave(n)));
   if (faltam.length) Promise.all(faltam.map(([nome, g]) => db.admin.salvarExercicioLib({ nome, grupo: g, video_url: null, dica: null, alternativa: null }).catch(() => null)))
     .then(novos => { novos.filter(Boolean).forEach(x => { x.grupo = x.grupo || grupoDe(x.nome); lib.push(x); }); lib.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')); if (el.isConnected && !document.querySelector('#fx')) { const q = document.activeElement?.id === 'bq'; desenha(); if (q) { const i = $('#bq', el); i.focus(); i.setSelectionRange(i.value.length, i.value.length); } } });
 }
