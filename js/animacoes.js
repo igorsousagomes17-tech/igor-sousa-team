@@ -296,7 +296,7 @@ const VIDEOS = [
   [/^agachamento (no |guiado no |guiado |na )?smith$/, 'agachamento-smith'],
   [/^cadeira extensora(?!.*unilateral)/, 'cadeira-extensora'],
   [/^aducao (de |do )?quadril.*maquina|^(cadeira )?adutora/, 'aducao-quadril-maquina'],
-  [/^abducao (de |do )?quadril.*maquina.*(tronco inclinado|inclinad)/, 'abducao-quadril-maquina-tronco-inclinado'],
+  [/^abducao (de |do )?quadril.*maquina.*(tronco inclinado|inclinad|(tronco|corpo) (a )?frente)/, 'abducao-quadril-maquina-tronco-inclinado'],
   [/^abducao (de |do )?quadril.*maquina(?!.*(inclinad|tronco|a frente|em pe|45))|^(cadeira )?abdutora( sentad[ao])?$/, 'abducao-quadril-maquina'],
   [/^rotacao (de |do )?tronco (na |com )?polia/, 'rotacao-tronco-polia'],
 ];
