@@ -19,9 +19,10 @@ const wa = (num, txt) => `https://wa.me/55${String(num || '').replace(/\D/g, '')
 
 let db;
 // Precisa da resposta do Igor: comentou, ou deu nota baixa / esforço no limite sem escrever nada
-const precisa = f => !f.resposta_igor && !!(String(f.comentario || '').trim() || (f.nota != null && f.nota <= 4) || (f.esforco != null && f.esforco >= 9));
+const txtDela = c => String(c || '').replace(/^⚡ Express(\s*·\s*)?/, '').trim(); // "⚡ Express" é marca do app, não texto dela (05/12)
+const precisa = f => !f.resposta_igor && !!(txtDela(f.comentario) || (f.nota != null && f.nota <= 4) || (f.esforco != null && f.esforco >= 9));
 // Dos que esperam: com texto dela ou nota baixa, o Igor escreve. Só "No limite" sem texto: regra dele (igual no Mfit) é responder com 👏, num toque.
-const escrever = f => precisa(f) && !!(String(f.comentario || '').trim() || (f.nota != null && f.nota <= 4));
+const escrever = f => precisa(f) && !!(txtDela(f.comentario) || (f.nota != null && f.nota <= 4));
 const soAplauso = f => precisa(f) && !escrever(f);
 const APLAUSO = '👏';
 const DOR = /⚠ dor|\bdor(es)?\b|doeu|doendo|les[aã]o|machuc|incomod|senti (a|o|na|no|minha|meu) (lombar|joelho|ombro|coluna|costas|quadril|tornozelo|punho|cotovelo|pesco[cç]o)|\blombar\b|\bpain|hurt|dolor|duel|doli|douleur|疼|痛|दर्द/i; // "senti a lombar" também é dor (Renata 07/11)

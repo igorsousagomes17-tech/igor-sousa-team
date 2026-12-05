@@ -774,3 +774,53 @@ Base antes de mexer: fluxo-treino e regressao ok. Foco novo: carga/pirâmide e h
 - [x] Corrida: a planilha pode vir pronta do Igor (`cfg.fixo`: semana a semana, cada treino com trechos, ritmos `cfg.ritmos` e FC `cfg.fcs` dele). O app só calcula datas, tempo e o treino guiado; não muda nada do que ele escreveu. Primeira: a Meia das Pontes do próprio Igor (planos_corrida b447bd7a…, 14 semanas, 507 km).
 - [x] Celular sem planilha guardada puxa a última planilha liberada pelo Igor (antes só atualizava quem já tinha uma).
 - Teste: `CFG=… node tests/corrida-planilha-igor.mjs` (375 e 360). corrida, corrida-aprovacao e fluxo-treino passando. regressao.mjs quebra numa função do próprio teste (`terminarTudo` não existe), já antes desta mudança.
+
+## 2026-12-05 (rodada automática, 5 críticas: Júlia, Carla, Márcia, Renata, Bia · 50 pontos, ~42 únicos)
+Base antes de mexer: fluxo-treino ok. Foco novo: o que entrou desde 28/11 (senha provisória, Aparelho ocupado por exercício, Seu mês, card Relógio, execução mais limpa, planilha Em casa).
+
+**Júlia (23, iniciante, iPhone):** card "8/7 exercícios" e "faz inteiro" pra quem fez tudo em menos de 10 min; 1º acesso dizendo que a senha é o WhatsApp; "Rest-pause · Cadência 2s" cru; "Seu mês" com "sem culpa" pra novata; Aparelho ocupado escondido no ⋯ e troca às cegas; etiquetas da lista sem explicação; "animação em todos" com 7 sem; ranking pula do 5º pro 7º; "Marca o Igor no story" sem botão de story; card Relógio mandando baixar outro app.
+**Carla (34, Android lento, veio do Mfit):** queda do drop sugerida (75%) não era salva; "Outro exercício" com nome parecido juntava o histórico sem avisar; troca oferecia a mesma máquina (flexora → flexora) ou outro movimento (elevação → abdução); troca no meio do exercício bagunça Meus treinos; pirâmide nunca dizia "sobe"; ✓→A2 lento sem resposta; fechar e abrir no descanso caía no Início; "22.5" com ponto; Minhas cargas com exercício no treino errado; tela do exercício com recado em todo exercício.
+**Márcia (52, letra grande):** textos de senha com WhatsApp; botão "▶ 1 min cada lado" cortado; Seu mês 15 x desafio 3; "TREINO REGISTRADO" cortado e data 1,7:1 no tema claro; estrelas vazias 1,9:1; Aparelho ocupado longe; cabeçalho das séries menor no Maior, ✓→A2 cortado, abas 15 px; filtros dos Vídeos com 30 px (voltou); "animação em todos"; meta da água com ~10 px. Menores: Garmin volta pro Início, erro de senha sem dizer o campo, aviso do Aa cobrindo "Esqueci".
+**Renata (29, mãe, Personalizado):** cardio que o iPhone fechou virava "✓ feito" de 20 min sem perguntar; Express sem texto virava feedback pra responder e "⚡ Express" aparecia como fala dela; aviso da volta sumia em 3 s em cima do relógio; pausa de 3 h sem lembrar de aquecer e "180 min"; Seu mês 16 x desafio 4 e "mês fechado" antes do fim; Express como "Treino completo" em Pontos e no card; "Próxima foto: janeiro" em janeiro; "pausado há 20h" sem ela pausar e "de sábado" no sábado; "Última série!" depois da 1ª de 2; SUSPEITA: chip da tela de bloqueio no iPhone promete o que não apita.
+**Bia (19, celular velho, sinal ruim, treina em casa):** sem sinal, trocar pra planilha Em casa não fazia nada; Mobilidade/Abdômen de 8 min feitos inteiros com "faz inteiro"; card prometendo "pontos quando a internet voltar" pra treino que não pontua; 9,5 s no logo com Wi-Fi sem internet; card "chama o Igor pra adaptar pra casa" tendo a planilha Em casa; Treino em casa em 4º nos programas; app pré-baixa spinning/corrida/PDF pra quem não usa; vídeo "uns 1,5 MB" pra arquivo de 480 KB; PDF do HIIT com frase emendada e texto de casa na bike/esteira; "SENTI / DOR" quebrado em 360.
+
+### Corrigido
+- [x] Drop na 1ª vez: a queda vazia grava o número sugerido na tela (75% da série), igual ao kg da série ("o que aparece é o que fica salvo").
+- [x] Cardio/prancha rodando quando o celular fechou o app: ao abrir pergunta "Fez tudo? / Fiz só mm:ss" (nunca marca o tempo inteiro sozinho).
+- [x] Senha: login, 1º acesso e Perfil falam da "senha provisória que o Igor mandou" (nada de "é o seu WhatsApp"); trocar senha com tudo vazio diz qual campo falta.
+- [x] Card do fim: conta só os obrigatórios (sem "8/7"); feito inteiro e curto diz "Feito inteiro ✓ … menos de 10 min não pontua (regra do time)"; sem sinal e sem pontos diz "envio quando a internet voltar"; Express aparece no card; título não corta com letra Maior; data legível no tema claro.
+- [x] Programas com menos de 10 min avisam "sozinho não pontua (menos de 10 min)".
+- [x] Aparelho ocupado: botão "🚧 Ocupado?" na linha de Execução/Dúvida/Dor (4 botões, ícone em cima; 2×2 com letra Maior); a troca nunca oferece a mesma máquina (flexora, máquina de glúteo, abdutora, smith, leg press…) e a elevação de quadril não oferece abdução; "Flexão de joelho em pé na máquina" com o nome da biblioteca.
+- [x] Troca por nome parecido com outro exercício de hoje ("Leg press" x "Leg Press 45 pés mais fechados") avisa que as cargas ficam juntas.
+- [x] Pirâmide: "Fez todas as reps: tenta subir um pouco em cada série" quando bateu tudo da última vez.
+- [x] Série marcada só no ⏱ grava "22,5" com vírgula; o botão da série acende no toque (celular lento).
+- [x] Abrir o app com treino em andamento (último toque há menos de 30 min) volta direto pro treino (aluna; o Igor continua no Início).
+- [x] Minhas cargas: exercício que é de um treino não vai pro outro só porque aparece como alternativa.
+- [x] Recado do Igor só no 1º exercício e no que ele cita (a linha "💬 Recado do Igor ›" saiu dos outros).
+- [x] Express: "⚡ Express" sozinho não vira feedback pra responder no painel, não aparece como fala dela no Perfil, e em Pontos aparece "Treino Express".
+- [x] Seu mês: conta desde que ela entrou (novata ganha "Seu começo com o Igor"), explica "conta o bloco do seu treino, não o mês do calendário", "Meta do bloco batida" antes do fim (não "mês fechado"), "Marca o Igor no story" só com o botão de story; card no Início só pra quem tem 2+ semanas.
+- [x] Pausa/volta: pausa de 10 min ou mais lembra de aquecer e mostra horas ("Pausa de 3 h"), aviso fixo; aviso junto da volta ("Ficou N min fora · Descanso acabou") fica fixo embaixo até tocar; "Treino parado há…" quando não foi ela que pausou; "Seu Treino B de hoje/ontem".
+- [x] Descanso: "Próxima: série 2 de 2 (a última)" no lugar de "Última série!".
+- [x] Evolução: quando o mês da próxima foto chega, o quadro chama "Foto deste mês + 📷 tirar foto".
+- [x] iPhone: ligar o cronômetro na tela de bloqueio avisa que no iPhone não apita com a tela apagada.
+- [x] Planilha Em casa sem sinal: todas as planilhas ficam guardadas no celular e a troca funciona sem sinal (se nunca abriu, avisa); quem treina em casa e tem a planilha de casa vê "Usar a planilha de casa" no lugar de "chama o Igor".
+- [x] Wi-Fi sem internet / 4G travado: depois que o login esperou a rede à toa, o Início usa o guardado na hora (antes 9,5 s no logo).
+- [x] Programas extras de quem treina em casa: Treino em casa em 1º, depois Mobilidade/Abdômen, HIIT; Corrida, Spinning e Hyrox no fim.
+- [x] Dados: spinning, corrida e PDF saíram da pré-baixa (entram no 1º uso e passam de versão pra versão); vídeo mostra o tamanho real.
+- [x] PDF do HIIT em casa: ponto antes do "Em casa:" e nada de texto de casa na bike/esteira.
+- [x] Técnicas do Igor com explicação curta embaixo (rest-pause, cluster, isometria, cadência, até a falha); ficha do exercício explica bi-set e opcional; etiquetas com "ⓘ".
+- [x] Vídeos: "animação na maioria" quando falta animação em algum.
+- [x] Ranking "O time": "⋯" quando pula do 5º pra posição dela.
+- [x] Perfil: card Relógio abaixo de "Chamar o Igor" e recolhido ("⌚ Usa relógio?") pra quem nunca ligou, com "Sem relógio? Não precisa de nada"; depois de conectar a Garmin o app volta pro Perfil.
+- [x] Letra Maior: botão de tempo "▶ 1:00" inteiro, cabeçalho das séries maior, "✓→A2" sem cortar, abas até 16,5 px; filtros dos Vídeos com 44 px; estrelas do feedback 3:1 no tema claro; meta da água maior.
+- [x] Testes: `tests/rodada-0512.mjs` novo; ocupado/sessao-critica/ux-2511/garmin-perfil/relogio-treino/admin-treino-volta/assistente-demo/feedbacks-saude atualizados pro fluxo novo. SW v113.
+
+### Pendente
+- [ ] Troca no meio do exercício (série 1 na Cadeira, 2 e 3 na Mesa) aparece separada em Meus treinos e sem "parcial": ligar a troca ao exercício original precisa de coluna nova no banco (ex.: series.trocado_de) — decisão do Igor.
+- [ ] Prévia (▶) de cada opção dentro do pop-up do Aparelho ocupado e "máquina primeiro pra iniciante": o pop-up hoje só tem texto; fica pra próxima rodada (a opção escolhida já abre com ▶ Execução).
+- [ ] Explicação da pirâmide virar só etiqueta (Carla) x iniciante que precisa da frase (Júlia): mantida a frase, críticas opostas.
+- [ ] Separar o app.js (408 KB) em pedaços que baixam só quando usa (painel, anamnese, loja): mudança grande, segue pendente de 28/11.
+- [ ] Aviso "Letra: Maior" cobre o "Esqueci minha senha" por ~2 s: já é o aviso curto; deixado.
+- [ ] SUSPEITA (sem iPhone de verdade): cronômetro na tela de bloqueio no iPhone; o texto agora não promete apito.
+- [ ] Testes antigos que já falhavam antes desta rodada (mesmo erro no código de ontem): animacoes (vídeos trocados em 04/12), apito-repetido (falta APP no teste), anamnese-envio, corrida-planilha-igor (precisa CFG), e rodada-2510/2510b/2610/fix-2611/salvar-sem-fundo (o descanso cobre o "Pular" no teste). Não são problema da aluna; arrumar os testes numa próxima.
+- [ ] Seguem os de antes: migrações 028/029 (decisão dos pontos), publicar de novo a função `assistente`, WhatsApp, vídeos, fotos dos prêmios, link da Kiwify, aviso no celular quando o Igor responde. Nada de banco novo nesta rodada.

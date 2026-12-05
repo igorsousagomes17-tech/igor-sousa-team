@@ -30,9 +30,9 @@ await p.click('.rest.tm'); await w(700); await p.click('#rest-skip'); await w(50
 // bi-set A1/A2: opções escondidas no "⋯"
 const det = await p.$('details.mais.opc');
 ok(!!det && !(await det.evaluate(d => d.open)), '"⋯ Mais opções" existe e começa fechado');
-ok(!(await p.isVisible('.ocup')), 'Aparelho ocupado escondido dentro do "⋯"');
+ok(await p.isVisible('[data-ocup]'), 'Aparelho ocupado à vista (05/12: escondido no ⋯ ela não achava)');
 ok(await p.isVisible('[data-vid]') && await p.isVisible('[data-dor]'), 'Execução e Senti dor continuam à vista');
-await p.click('details.mais.opc > summary'); await w(300); ok(await p.isVisible('.ocup') && await p.isVisible('[data-mais]'), 'abrindo o "⋯": aparelho ocupado e + série');
+await p.click('details.mais.opc > summary'); await w(300); ok(await p.isVisible('[data-mais]'), 'abrindo o "⋯": + série');
 ok(/Bi-set: faz uma série/.test(await txt('.view')), 'explicação do bi-set aparece na 1ª vez');
 // aviso da sessão não fica em cima do "1 de 7"
 await p.evaluate(() => window.scrollTo(0, 0)); await w(200); await p.evaluate(() => { const t = document.querySelector('#toast'); t.textContent = 'Mobilidade ✓'; t.className = 'toast on topo sess'; });

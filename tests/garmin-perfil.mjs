@@ -9,7 +9,7 @@ p.on('pageerror', e => errs.push(e.message)); const w = (ms = 600) => p.waitForT
 await p.goto('http://app.local/?demo'); await w(); await p.click('text=ENTRAR'); await p.fill('#em', 'ana@demo.com'); await p.press('#pw', 'Enter'); await w(1800);
 await p.evaluate(() => { history.pushState({ name: 'perfil' }, '', '#perfil'); dispatchEvent(new PopStateEvent('popstate', { state: { name: 'perfil' } })); }); await w(1500);
 ok(!!(await p.$('#rlg #rlgGm')), 'Perfil: botão Conectar Garmin no card Relógio (sem ter corrida)');
-await p.$eval('#rlg', e => e.scrollIntoView()); await p.screenshot({ path: `${D}/garmin-perfil.png` });
+await p.$eval('#rlg', e => { e.querySelector('details')?.setAttribute('open', ''); e.scrollIntoView(); }); /* sem relógio ligado o card vem recolhido (05/12) */ await p.screenshot({ path: `${D}/garmin-perfil.png` });
 await p.click('#rlgGm'); await w(2500);
 await p.evaluate(() => { history.pushState({ name: 'perfil' }, '', '#perfil'); dispatchEvent(new PopStateEvent('popstate', { state: { name: 'perfil' } })); }); await w(1500);
 ok(/Conectado/i.test(await p.innerText('#rlg')), 'depois de conectar: Garmin aparece Conectado');

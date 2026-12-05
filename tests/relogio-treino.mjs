@@ -15,6 +15,7 @@ for (const vw of [375, 360]) {
   // Perfil › Configurações › Relógio
   await p.click('.tabs [data-go="perfil"]'); await p.waitForTimeout(1500);
   ok(await p.$eval('#rlg', e => !e.closest('details')), `${vw} card Relógio à vista no Perfil (fora de Configurações)`);
+  await p.click('#rlg summary'); await p.waitForTimeout(200); // sem relógio ligado: "⌚ Usa relógio?" recolhido (05/12)
   ok(/Relógio Android/.test(await p.innerText('#rlg')) && !!(await p.$('#rlgOn')), `${vw} card do relógio com botão Ligar`);
   await p.$eval('#rlg', e => e.scrollIntoView()); await p.locator('#rlg').screenshot({ path: `${D}/relogio-perfil-${vw}.png` });
   await p.click('#rlgOn'); await p.waitForTimeout(700);

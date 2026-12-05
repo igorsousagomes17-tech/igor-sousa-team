@@ -61,15 +61,18 @@ export async function planoAtual(alunaId) {
   const { data, error } = await sb.from('planos')
     .select('id,mes,slot,titulo,obs,inicio,fim,treinos(id,letra,nome,duracao_min,ordem,exercicios(id,ordem,nome,series,reps,descanso_s,video_url,dica,alternativa,biset_com))')
     .eq('aluna_id', alunaId).lte('mes', mesStr).order('mes', { ascending: false }).limit(12);
-  if (error || !data?.length) return comAnimacoes(LS.get('plano'));
+  if (error || !data?.length) return planoGuardado();
   const porSlot = new Map(); data.forEach(x => { const k = x.slot || 1; if (!porSlot.has(k)) porSlot.set(k, x); });
   const lista = [...porSlot.values()].sort((a, b) => (a.slot || 1) - (b.slot || 1));
   const quero = +LS.get('slot', 0), p = lista.find(x => (x.slot || 1) === quero) || lista[0];
-  p.opcoes = lista.map(x => ({ slot: x.slot || 1, titulo: x.titulo || null, treinos: x.treinos.length }));
-  p.treinos.sort((a, b) => a.ordem - b.ordem || a.letra.localeCompare(b.letra));
-  p.treinos.forEach(t => { t.exercicios.sort((a, b) => a.ordem - b.ordem); t.exercicios.forEach(e => { const aq = aqDe(e.dica); if (aq) { e.aq = aq; e.dica = semAq(e.dica); } }); });
+  const opcoes = lista.map(x => ({ slot: x.slot || 1, titulo: x.titulo || null, treinos: x.treinos.length }));
+  lista.forEach(x => { x.opcoes = opcoes; x.treinos.sort((a, b) => a.ordem - b.ordem || a.letra.localeCompare(b.letra)); x.treinos.forEach(t => { t.exercicios.sort((a, b) => a.ordem - b.ordem); t.exercicios.forEach(e => { const aq = aqDe(e.dica); if (aq) { e.aq = aq; e.dica = semAq(e.dica); } }); }); });
+  // todas as planilhas ficam no celular: sem sinal, trocar pra "Em casa" abre a de casa (05/12: antes ficava a da academia, sem aviso)
+  LS.set('planosSlot', Object.fromEntries(lista.map(x => [x.slot || 1, x])));
   comAnimacoes(p); LS.set('plano', p); return p;
 }
+export function planoGuardado() { const q = +LS.get('slot', 0), m = LS.get('planosSlot', {}); return comAnimacoes(m[q] || LS.get('plano')); }
+export const temPlanoSlot = slot => !!LS.get('planosSlot', {})[slot];
 
 // Plano de planilha (R$ 29,90, migração 033): pede pro servidor entregar o modelo certo. Devolve 'entregue', 'tem_treino', 'sem_modelo'...
 // O rpc do Supabase não tem .catch: usa await com try (antes da migração rodar, a função não existe e devolve erro → ignora)

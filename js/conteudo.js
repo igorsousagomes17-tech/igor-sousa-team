@@ -312,13 +312,13 @@ const EQUIV = [
   // Igor 03/12: TODO exercício tem que ter troca pra quando o aparelho está ocupado. Nomes iguais aos da biblioteca (vêm com vídeo/animação).
   // Ordem importa: o mais específico primeiro. Mesmo padrão de movimento e músculo, de preferência em outro aparelho (ou peso livre).
   [/abdominal|\babs\b|prancha|dead ?bug|pallof|canivete|rodinha/i, ['Abdominal Reto solo', 'Prancha', 'Abdominal Infra Solo', 'Dead Bug']],
-  [/eleva[cç][aã]o (de )?quadril|eleva[cç][aã]o p[eé]lvica|hip ?thrust|ponte/i, ['Agachamento búlgaro com halter', 'Levantamento terra Sumo', 'Elevação de quadril na máquina', 'Abdução de Quadril Máquina']],
+  [/eleva[cç][aã]o (de )?quadril|eleva[cç][aã]o p[eé]lvica|hip ?thrust|ponte/i, ['Elevação de quadril com barra', 'Elevação de quadril na máquina', 'Agachamento búlgaro com halter', 'Levantamento terra Sumo']],
   [/abdu[cç]|abdutora|caminhada lateral|ativa[cç][aã]o de gl[uú]teo/i, ['Abdução de Quadril Máquina', 'Abdução de Quadril na Polia Baixa Unilateral', 'Caminhada Lateral com Mini Band']],
   [/adu[cç]|adutora/i, ['Adução de Quadril Máquina', 'Agachamento Sumô no Step com Halteres', 'Agachamento sumô máquina']],
   [/coice|kickback|extens[aã]o de quadril|hiperextens/i, ['Glúteo coice polia', 'Extensão de Quadril banco romano', 'Elevação de Quadril Unilateral', 'Coice na polia em quatro apoios no banco']],
   [/terra sum|levantamento terra sumo/i, ['Agachamento Sumô no Step com Halteres', 'Stiff com Halteres', 'Elevação de Quadril com Barra']],
   [/stiff|terra|romanian|\brdl\b|good morning|romeno/i, ['Stiff com Halteres', 'Romanian deadlift com barra', 'Levantamento terra Sumo', 'Mesa Flexora']],
-  [/flexora|flex[aã]o de joelho|n[oó]rdica/i, ['Cadeira Flexora', 'Mesa Flexora', 'Flexão de joelho em pé maquina', 'Stiff com Halteres']],
+  [/flexora|flex[aã]o de joelho|n[oó]rdica/i, ['Cadeira Flexora', 'Mesa Flexora', 'Flexão de joelho em pé na máquina', 'Stiff com Halteres']],
   [/panturrilha|g[eê]meos/i, ['Panturrilha maquina em pé', 'Panturrilha Sentado Máquina', 'Panturrilha no Leg Press Horizontal']],
   [/b[uú]lgaro|afundo|passada|step ?up|lunge/i, ['Agachamento búlgaro com halter', 'Afundo no smith', 'Passada com Halteres', 'Step up com halter']],
   [/leg ?press|leg 45/i, ['Agachamento Hack', 'Agachamento Smith', 'Agachamento goblet']],
@@ -351,12 +351,15 @@ export function familia(n) {
   if (/smith/.test(s)) return 'smith:' + (/stiff|terra/.test(s) ? 'stiff' : /supino/.test(s) ? 'supino' : 'agach');
   return s.replace(/\b(com|na|no|nos|de|da|do|em|e|o|a)\b/g, ' ').replace(/\s+/g, ' ').trim();
 }
+// Mesmo aparelho com nome diferente ("Cadeira Flexora com tronco inclinado" x "Cadeira Flexora"): se está ocupado, a troca não pode usar a mesma máquina (05/12)
+const APARELHO = [[/cadeira flexora/, 'cadflex'], [/mesa flexora/, 'mesaflex'], [/flex(ao|ora) de joelho em pe|flexora em pe/, 'flexpe'], [/(elevacao (de )?quadril|elevacao pelvica|hip ?thrust).*maquina|maquina.*(elevacao|pelvica|hip)/, 'maqgluteo'], [/abdu.*maquina|cadeira abdutora|abdutora/, 'abdutora'], [/adu[cç]?.*maquina|cadeira adutora|adutora/, 'adutora'], [/leg ?press horizontal/, 'lph'], [/leg ?press|leg 45/, 'lp45'], [/extensora/, 'extensora'], [/hack|pendulo/, 'hack'], [/smith/, 'smith'], [/graviton/, 'graviton'], [/puxada articulada/, 'pux-art'], [/panturrilha (maquina )?sentad/, 'pant-sent']];
+const aparelho = n => { const s = String(n || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return (APARELHO.find(([r]) => r.test(s)) || [])[1] || null; };
 export function equivalentes(nome, alternativa, original, jaNoTreino = []) {
   const base = original || nome, tem = new Set([nome, ...jaNoTreino].map(x => String(x).toLowerCase()));
   // a alternativa do Igor vale como ele escreveu; as genéricas não repetem o exercício de agora (nem sinônimo dele) nem o que já está no treino
   const fams = new Set([nome, original, ...jaNoTreino].filter(Boolean).map(familia)), vistos = new Set(), out = [];
   if (alternativa && !tem.has(alternativa.toLowerCase())) { out.push(alternativa); vistos.add(familia(alternativa)); }
-  for (const x of (EQUIV.find(([r]) => r.test(base)) || EQUIV.find(([r]) => r.test(nome)) || [])[1] || []) { if (out.length === 3) break; const f = familia(x); if (casaEx(base, x) || casaEx(nome, x)) continue; /* o mesmo exercício (ou só variação de execução) não serve de troca */ if (f === 'panturrilha' ? tem.has(x.toLowerCase()) || out.includes(x) : fams.has(f) || vistos.has(f)) continue; /* panturrilha: toda variação é da mesma família, troca pelo nome */ vistos.add(f); out.push(x); }
+  for (const x of (EQUIV.find(([r]) => r.test(base)) || EQUIV.find(([r]) => r.test(nome)) || [])[1] || []) { if (out.length === 3) break; const f = familia(x); if (casaEx(base, x) || casaEx(nome, x) || (aparelho(x) && (aparelho(x) === aparelho(nome) || aparelho(x) === aparelho(base)))) continue; /* o mesmo exercício (ou só variação de execução) não serve de troca */ if (f === 'panturrilha' ? tem.has(x.toLowerCase()) || out.includes(x) : fams.has(f) || vistos.has(f)) continue; /* panturrilha: toda variação é da mesma família, troca pelo nome */ vistos.add(f); out.push(x); }
   return out;
 }
 

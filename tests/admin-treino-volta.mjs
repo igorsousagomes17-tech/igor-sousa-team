@@ -13,5 +13,5 @@ const temSessao = await p.evaluate(()=>!!localStorage.getItem('demo:sessao')); o
 await p.evaluate(()=>history.replaceState(null,'','?demo#sessao')); await p.reload(); await p.waitForTimeout(1800); console.log('hash', await p.evaluate(()=>location.hash));
 ok(await p.locator('#fim').count() >= 1 || /Pausar treino/i.test(await p.innerText('body')), 'reabriu pelo aviso do descanso: volta pro treino, não pro painel');
 await p.evaluate(()=>history.replaceState(null,'','?demo')); await p.reload(); await p.waitForTimeout(1800);
-ok(/Continuar/i.test(await p.innerText('body')), 'reabriu pelo ícone: Início oferece Continuar o treino');
+ok(/Continuar|Pausar treino/i.test(await p.innerText('body')), 'reabriu pelo ícone: volta direto pro treino (05/12) ou o Início oferece Continuar');
 console.log(errs.length?'ERROS: '+errs.join(' | '):'tudo certo'); await b.close(); process.exit(errs.length?1:0);

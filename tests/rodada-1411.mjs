@@ -44,7 +44,7 @@ const estado = (p, fn) => p.evaluate(f => { const s = JSON.parse(localStorage.ge
   const lp = (await sess(p)).exs.findIndex(e => /Leg Press/.test(e.nome)); await p.click(`[data-passo] >> nth=${(await sess(p)).passos.findIndex(g => g.includes(lp))}`); await w(p, 500);
   ok(/Toca no ⏱ da linha/.test(await p.innerText('.restHint').catch(() => '')), 'Leg Press depois do bi-set: dica do ⏱ ainda aparece');
   await p.evaluate(() => document.querySelectorAll('details.mais').forEach(d => d.open = true));
-  const ocup = p.locator('.ocup'); if (await ocup.count()) { await ocup.first().click(); await w(p, 400); await p.click('#m [data-o="0"]'); await w(p, 700); }
+  const ocup = p.locator('[data-ocup]'); if (await ocup.count()) { await ocup.first().click(); await w(p, 400); await p.click('#m [data-o="0"]'); await w(p, 700); }
   else { await p.click('.swap'); await w(p, 700); }
   ok(await p.locator('.trocado-hoje .swap').isVisible(), 'trocou: "Trocado só hoje · ↺ Voltar pro…" à vista, fora do Dica e opções'); await shot(p, 'trocado');
   await p.click('.trocado-hoje .swap'); await w(p, 600); ok(/LEG PRESS/i.test(await p.innerText('.bloco h1')), 'voltar pro original funciona');

@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs';
 const src = readFileSync(process.env.APP ? process.env.APP + '/js/admin.js' : new URL('../js/admin.js', import.meta.url), 'utf8');
 const pega = nome => { const l = src.split('\n').find(x => x.startsWith(`const ${nome} =`)); if (!l) throw new Error('não achei ' + nome); return l; };
-const nomes = ['precisa', 'escrever', 'soAplauso', 'APLAUSO', 'SAUDE_SERIO', 'SAUDE_CUIDADO', 'alertaSaude', 'cuidadosSaude', 'vistoKey', 'saudeVista', 'marcarSaudeVista', 'alertaPendente'];
+const nomes = ['txtDela', 'precisa', 'escrever', 'soAplauso', 'APLAUSO', 'SAUDE_SERIO', 'SAUDE_CUIDADO', 'alertaSaude', 'cuidadosSaude', 'vistoKey', 'saudeVista', 'marcarSaudeVista', 'alertaPendente'];
 const mem = {}; const db = { LS: { get: (k, d) => mem[k] ?? d, set: (k, v) => { mem[k] = v; } } };
 const F = new Function('db', nomes.map(pega).join('\n') + `\nreturn { ${nomes.join(', ')} };`)(db);
 let falhas = 0; const ok = (c, msg) => { console.log((c ? '✓ ' : '✗ ') + msg); if (!c) falhas++; };

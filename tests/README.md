@@ -74,3 +74,7 @@ drop sem descanso antes das quedas, "Outro exercício" no Aparelho ocupado, anot
 voltar do Android entre as abas, Resumo da semana volta pra Evolução, Meus treinos do demo com séries, pirâmide que não sugere menos que a série anterior, Express com treino pausado,
 "ver exercício" no descanso, feedback "Falta enviar" e estrelas em 288 px, "Postar no story" só com a foto, uma 🥇 no ranking, Loja com letra Maior, planilha "Em casa" e filtro "Em casa"):
 `W=360 OUT=/tmp/shots NODE_OPTIONS=--import=./tests/_abre-detalhes.mjs node tests/rodada-2811.mjs`.
+
+`tests/rodada-0512.mjs` testa a rodada 05/12 (drop da 1ª vez salva as quedas sugeridas, "Ocupado?" à vista e troca sem a mesma máquina, cardio que o celular fechou pergunta "Fez tudo?",
+textos sem "senha é o WhatsApp", card do treino curto com o motivo e sem "8/7", "série 2 de 2 (a última)", Express sem texto fora dos feedbacks do Igor, "Seu mês" explica o bloco,
+"22,5" com vírgula, botão de tempo inteiro com letra Maior): `W=360 OUT=/tmp/shots NODE_OPTIONS=--import=./tests/_abre-detalhes.mjs node tests/rodada-0512.mjs`.

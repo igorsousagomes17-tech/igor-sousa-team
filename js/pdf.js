@@ -108,7 +108,7 @@ export async function gerarPdfTreino(plano, perfil, programa = null, ainda = nul
     y = 52;
     }
     const casa = /casa/.test(perfil?.local_treino || ''); // treina em casa: o HIIT do PDF não manda pra esteira
-    const exs = [...t.exercicios].sort((a, b) => a.ordem - b.ordem).map(e => casa && /hiit/i.test(e.nome) ? { ...e, dica: e.dica && programa ? e.dica + ' Em casa: corrida parada, polichinelo ou subir e descer um degrau.' : 'HIIT = cardio em tiros: forte (quase sem conseguir falar) e leve. Em casa: corrida parada, polichinelo ou subir e descer um degrau.' } : e); // programa: mantém os tempos dos tiros do Igor
+    const exs = [...t.exercicios].sort((a, b) => a.ordem - b.ordem).map(e => casa && /hiit/i.test(e.nome) && !/bike|bicicleta|esteira|el[ií]ptico|escada|remo|spinning/i.test(e.nome + ' ' + (t.nome || '')) /* HIIT da bike/esteira já diz o aparelho (05/12) */ ? { ...e, dica: e.dica && programa ? e.dica.trim().replace(/([^.!?…])$/, '$1.') + ' Em casa: corrida parada, polichinelo ou subir e descer um degrau.' : 'HIIT = cardio em tiros: forte (quase sem conseguir falar) e leve. Em casa: corrida parada, polichinelo ou subir e descer um degrau.' } : e); // programa: mantém os tempos dos tiros do Igor
     // Só o último (HIIT opcional) não cabe na folha: aperta o espaço entre os exercícios e tira a dica dele (não gasta uma folha só com ele)
     const altura = (e, semDica) => { const d = e.dica && !semDica ? doc.splitTextToSize(limpa(tc(e.dica)), W - 2 * M - 16).length : 0, an = !/hiit|cardio/i.test(e.nome) && !semCarga(e) && !/\d\s*(s|seg|min)\b/i.test(e.reps || ''); return 13 + d * 4.4 + (e.alternativa && !semDica ? 5 : 0) + (an ? 6 : 0); };
     const ultOpc = exs.length > 1 && /hiit|cardio|opcional/i.test(exs[exs.length - 1].nome);

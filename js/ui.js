@@ -1,5 +1,5 @@
 // Helpers de interface
-import { t, tp, dataLocal, idioma , tc } from './i18n.js';
+import { t, tp, dataLocal, idioma , tc, dec } from './i18n.js';
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -72,7 +72,8 @@ export function videoModal(nome, url, dica, temCache = false) {
     return;
   }
   // Vídeo gravado do Igor (~1,5 MB): no 4G só baixa quando ela tocar no ▶ (o 4G fraco do Android diz "4g" e baixava tudo na hora)
-  const gravado = /(^|\/)videos\/[a-z0-9-]+\.mp4$/.test(url || ''), dadosAviso = gravado && navigator.connection?.type !== 'wifi' ? `<br><span>${t('Toca no ▶ pra ver (uns 1,5 MB de internet).')}</span>` : '';
+  const gravado = /(^|\/)videos\/[a-z0-9-]+\.mp4$/.test(url || ''), dadosAviso = gravado && navigator.connection?.type !== 'wifi' ? `<br><span id="vm-mb">${t('Toca no ▶ pra ver (até 1,5 MB de internet).')}</span>` : '';
+  if (dadosAviso) fetch(url, { method: 'HEAD' }).then(r => { const b = +r.headers.get('content-length'), el = document.getElementById('vm-mb'); if (b > 0 && el) el.textContent = t('Toca no ▶ pra ver (uns {n} de internet).', { n: b < 1e6 ? Math.max(1, Math.round(b / 1024 / 10) * 10) + ' KB' : dec(Math.round(b / 1048576 * 10) / 10) + ' MB' }); }).catch(() => {}); // tamanho de verdade (05/12: 480 KB avisava 1,5 MB)
   const anim = /(^|\/)anim\/[a-z0-9-]+\.mp4$/.test(url || ''), img = /\.(jpe?g|png|webp|gif|heic)(\?|$)/i.test(url || '');
   const inner = yt ? `<iframe src="${yt}" allow="autoplay; encrypted-media" allowfullscreen></iframe>`
     : anim ? `<video id="vm-anim" autoplay loop muted playsinline></video>`
@@ -142,7 +143,7 @@ document.addEventListener('click', e => { if (!segura(e)) ultimoClique = e.timeS
 ['mousedown', 'touchstart'].forEach(ev => document.addEventListener(ev, segura, { capture: true, passive: false }));
 // Descanso que acabou com o app escondido: quando ela volta, um aviso fixo diz há quanto tempo acabou.
 function avisoNaVolta(fim, trabalho = false) {
-  const mostra = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', mostra); if (Date.now() - (+document.documentElement.dataset.veu || 0) < 60000) return; /* tela "Pausei seu treino" já explicou */ const m = Math.round((Date.now() - fim) / 60000); const x = trabalho ? (m >= 1 ? t('O cronômetro acabou há {n} min · série marcada ✓', { n: m }) : t('Tempo! Série feita ✓')) : m >= 1 ? t('Descanso acabou há {n} min · bora a próxima série', { n: m }) : t('Descanso acabou. Bora a próxima!'), a = avisoRecente(); toast(a && a !== x ? a + ' · ' + x : x); }; // some sozinho (antes ficava fixo cobrindo o topo do treino)
+  const mostra = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', mostra); if (Date.now() - (+document.documentElement.dataset.veu || 0) < 60000) return; /* tela "Pausei seu treino" já explicou */ const m = Math.round((Date.now() - fim) / 60000); const x = trabalho ? (m >= 1 ? t('O cronômetro acabou há {n} min · série marcada ✓', { n: m }) : t('Tempo! Série feita ✓')) : m >= 1 ? t('Descanso acabou há {n} min · bora a próxima série', { n: m }) : t('Descanso acabou. Bora a próxima!'), a = avisoRecente(); toast(a && a !== x ? a + ' · ' + x : x, false, { fixo: !!(a && a !== x) }); }; /* 05/12: junto com o "Ficou N min fora" fica fixo embaixo até ela tocar (sumia em 3 s) */ // some sozinho (antes ficava fixo cobrindo o topo do treino)
   if (document.hidden) document.addEventListener('visibilitychange', mostra); else mostra();
 }
 const trouxe = x => t(x === "Bora!" ? "Tempo" : x);
@@ -239,7 +240,7 @@ export function restTimer(segundos, proximo, titulo = 'Descanso', { meio = false
     const cancelarAviso = (acabou = false) => { try { navigator.serviceWorker?.controller?.postMessage({ tipo: 'cancelar' }); } catch {} if (idRemoto && (!acabou || (remoto?.local && !document.hidden))) { try { remoto?.cancelar(idRemoto); } catch {} } idRemoto = null; }; // app das lojas: acabou com ela no app = o apito já tocou, tira a notificação agendada
     pedirAviso(); avisar(); fecharToast();
     if (pausarTreino) q('#rest-pt').onclick = () => pausarTreino();
-    if (q('#rest-lock')) q('#rest-lock').onclick = e => { e.stopPropagation(); try { localStorage.setItem('chip_on', '1'); localStorage.setItem('chipPerg', '9'); } catch {} q('.rest-lock')?.remove(); toast(t('Ligado ✓ O tempo aparece na tela de bloqueio (pode pausar sua música). Desliga no Perfil.')); };
+    if (q('#rest-lock')) q('#rest-lock').onclick = e => { e.stopPropagation(); try { localStorage.setItem('chip_on', '1'); localStorage.setItem('chipPerg', '9'); } catch {} q('.rest-lock')?.remove(); toast(/iPhone|iPad|iPod/.test(navigator.userAgent) ? t('Ligado ✓ O tempo aparece na tela de bloqueio, mas no iPhone ele não apita com a tela apagada: dá uma olhada no tempo. Desliga no Perfil.') : t('Ligado ✓ O tempo aparece na tela de bloqueio (pode pausar sua música). Desliga no Perfil.'), false, { fixo: /iPhone|iPad|iPod/.test(navigator.userAgent) }); }; // iPhone: não promete apito (05/12)
     const left = () => Math.max(0, Math.ceil((fim - (pausado || Date.now())) / 1000)); // parado no ⏸: o tempo que falta não cai
     me.feito = () => total - left();
     // "1 min cada lado": mostra o tempo do lado (1:00 → 0:00 e de novo 1:00 → 0:00), não o total

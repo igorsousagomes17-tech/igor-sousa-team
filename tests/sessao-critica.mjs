@@ -19,21 +19,19 @@ const modal = async p => (await p.locator('#m').count()) ? (await p.innerText('#
 // ---------- Treino A ----------
 let p = await abrir(); await treino(p, 'A');
 ok(/Pausar treino/.test(await p.innerText('#sair')) && !/‹/.test(await p.innerText('#sair')), '13: topo "⏸ Pausar treino"');
-ok(await p.locator('.ocup').count() === 0, '5: sem "Aparelho ocupado" na Mobilidade de quadril');
-await passo(p, 6); ok(await p.locator('.ocup').count() === 0, '5: sem "Aparelho ocupado" no HIIT');
+ok(await p.locator('[data-ocup]').count() === 0, '5: sem "Aparelho ocupado" na Mobilidade de quadril');
+await passo(p, 6); ok(await p.locator('[data-ocup]').count() === 0, '5: sem "Aparelho ocupado" no HIIT');
 await passo(p, 2); // Leg press
-const g = await p.evaluate(() => { const o = document.querySelector('.ocup'), sets = [...document.querySelectorAll('.bloco .set[data-k]')], ul = sets[sets.length - 1].getBoundingClientRect(), r = o?.getBoundingClientRect(), st = o && getComputedStyle(o); return o && { top: r.top, h: r.height, w: r.width, bw: o.closest('.bloco').clientWidth, ultBottom: ul.bottom, bg: st.backgroundColor, cor: st.color, txt: o.innerText }; });
+const g = await p.evaluate(() => { const o = document.querySelector('[data-ocup]'), sets = [...document.querySelectorAll('.bloco .set[data-k]')], ul = sets[sets.length - 1].getBoundingClientRect(), r = o?.getBoundingClientRect(), st = o && getComputedStyle(o); return o && { top: r.top, h: r.height, w: r.width, bw: o.closest('.bloco').clientWidth, ultBottom: ul.bottom, bg: st.backgroundColor, cor: st.color, txt: o.innerText }; });
 ok(!!g, '1: leg press tem "Aparelho ocupado"');
 if (g) {
   ok(g.ultBottom <= 780, `1: as 3 séries cabem na 1ª tela (última termina em ${Math.round(g.ultBottom)}px)`);
   ok(g.top >= g.ultBottom, '1: botão fica abaixo das séries');
   ok(g.h >= 42 && g.h <= 50, `1: altura normal (${Math.round(g.h)}px)`);
-  ok(g.w >= g.bw - 30, '1: largura total do card');
-  ok(/rgba\(0, 0, 0, 0\)|transparent/.test(g.bg) && /255, 106, 0|rgb\(2[45]\d, 1[01]\d/.test(g.cor), `1: contorno laranja, fundo transparente (${g.bg} / ${g.cor})`);
-  ok(/Aparelho ocupado\? Trocar/i.test(g.txt), '1: texto "Aparelho ocupado? Trocar"');
+  ok(/Ocupado\?/i.test(g.txt), '1: "Ocupado?" à vista junto de Execução/Dúvida/Dor (05/12)');
 }
 ok(!/botão laranja/i.test(await p.innerText('.view')), '1: dica não fala mais em "botão laranja"');
-await p.click('.ocup'); await p.waitForTimeout(400);
+await p.click('[data-ocup]'); await p.waitForTimeout(400);
 const ops = await p.$$eval('#m [data-o]', bs => bs.map(x => x.textContent.trim().toLowerCase()));
 console.log('   opções:', ops.join(' / '));
 ok(!(ops.some(x => /agachamento hack/.test(x)) && ops.some(x => /hack machine/.test(x))), '6: não oferece "Agachamento hack" e "Hack machine" juntos');

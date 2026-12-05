@@ -50,7 +50,7 @@ const sessao = p => p.evaluate(() => JSON.parse(localStorage.getItem('demo:sessa
 // 4. Carla: "Outro exercício" no Aparelho ocupado; anotação de regulagem; último exercício só com "Finalizar"
 { const { ctx, p } = await nova(); await entrar(p); await treino(p, 'A'); if (await p.$('#q-s')) { await p.click('#q-s'); await w(p); }
   await passo(p, 'Smith');
-  await p.click('.ocup'); await w(p); const ops = await p.locator('#m [data-o]').allInnerTexts(); ok(ops.some(x => /outro exerc/i.test(x)), 'Aparelho ocupado tem "Outro exercício"');
+  await p.click('[data-ocup]'); await w(p); const ops = await p.locator('#m [data-o]').allInnerTexts(); ok(ops.some(x => /outro exerc/i.test(x)), 'Aparelho ocupado tem "Outro exercício"');
   await p.locator('#m [data-o]').filter({ hasText: /outro exerc/i }).click(); await w(p); await p.fill('#oxN', 'Búlgaro no Smith'); await p.click('#oxS'); await w(p, 600);
   ok(/búlgaro no smith/i.test(await p.innerText('h1')), 'trocou pelo exercício que ela escreveu');
   await p.click('[data-nota]'); await w(p); await p.fill('#ntx', 'banco no 4'); await p.click('#nts'); await w(p, 500);
