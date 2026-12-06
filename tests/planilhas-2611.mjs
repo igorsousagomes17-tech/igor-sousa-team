@@ -37,7 +37,7 @@ const go = async (p, name, arg) => { await p.evaluate(([name, arg]) => { history
   const { ctx, p } = await nova();
   await p.goto('http://app.local/?demo'); await w(p, 600); await p.click('text=ENTRAR'); await p.fill('#em', 'igor@demo.com'); await p.press('#pw', 'Enter'); await w(p, 1500);
   await p.click('#ir-alunas'); await w(p, 400); await p.click('[data-fa="todas"]').catch(() => {}); await w(p, 300);
-  await p.click('#lista .aluna >> nth=0'); await w(p, 700); await p.click('#m [data-treino]'); await w(p, 1200);
+  await p.click('#lista .aluna >> nth=0'); await w(p, 700); await p.click('#m [data-treino]'); await w(p, 900); await p.click('#rot [data-rslot] >> nth=0'); await w(p, 1200);
   ok((await p.$$('[data-plslot]')).length >= 1 && !!(await p.$('#plTit')), 'editor: planilhas dela e nome da planilha');
   await p.click('[data-plslot="2"]'); await w(p, 1200);
   ok(/2 · nova/i.test(await txt(p, '.cab-planilhas')), 'abre a planilha 2 vazia');
@@ -50,7 +50,7 @@ const go = async (p, name, arg) => { await p.evaluate(([name, arg]) => { history
   const st = await p.evaluate(() => JSON.parse(localStorage.getItem('demo:state') || '{}').planos || {});
   const k = Object.keys(st).find(x => x.endsWith(':2'));
   ok(!!k && st[k].titulo === 'Em casa' && st[k].slot === 2, `salvou a planilha 2 "Em casa" (${k})`);
-  await p.click('#lista .aluna >> nth=0').catch(() => {}); await w(p, 700); if (await p.$('#m [data-treino]')) { await p.click('#m [data-treino]'); await w(p, 1200); }
+  await p.click('#lista .aluna >> nth=0').catch(() => {}); await w(p, 700); if (await p.$('#m [data-treino]')) { await p.click('#m [data-treino]'); await w(p, 900); await p.click('#rot [data-rslot] >> nth=0'); await w(p, 1200); }
   ok(/Em casa/i.test(await txt(p, '.cab-planilhas').catch(() => '')), 'editor lista a planilha nova');
   await p.screenshot({ path: `${D}/planilhas-painel.png`, fullPage: true });
   await ctx.close();

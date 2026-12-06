@@ -9,7 +9,7 @@ await p.goto('http://app.local/?demo'); await w(400); if (!(await p.$('#em'))) a
 await p.screenshot({ path: `${D}/desk-inicio.png` });
 await p.click('[data-desk="alunas"] >> nth=0'); await w(800); await p.screenshot({ path: `${D}/desk-alunas.png` });
 await p.click('#lista .aluna >> nth=0'); await w(800); await p.screenshot({ path: `${D}/desk-aluna.png` });
-await p.click('#m [data-treino]'); await w(1500);
+await p.click('#m [data-treino]'); await w(900); await p.click('#rot [data-rslot] >> nth=0'); await w(1500);
 await p.click('[data-abre="1"]').catch(e => errs.push('abre ' + e.message)); await w(500);
 await p.click('.tx-menu summary >> nth=3').catch(()=>{}); await w(300);
 await p.screenshot({ path: `${D}/desk-editor.png` });

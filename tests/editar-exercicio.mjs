@@ -11,7 +11,7 @@ const w = (ms = 600) => p.waitForTimeout(ms);
 const nomes = () => p.$$eval('#mt .exc .exn-ed', a => a.map(x => x.textContent.replace('✎', '').replace(/^\d+/, '').trim()));
 await p.goto('http://app.local/?demo'); await w(); await p.click('text=ENTRAR'); await p.fill('#em', 'igor@demo.com'); await p.press('#pw', 'Enter'); await w(1500);
 await p.click('#ir-alunas'); await w(400); await p.click('[data-fa="todas"]').catch(() => {}); await w(300);
-await p.click('#lista .aluna >> nth=0'); await w(700); await p.click('#m [data-treino]'); await w(1200);
+await p.click('#lista .aluna >> nth=0'); await w(700); await p.click('#m [data-treino]'); await w(900); await p.click('#rot [data-rslot] >> nth=0'); await w(1200);
 const n0 = await nomes(); ok(n0.length > 1, 'editor abriu com exercícios: ' + n0.slice(0, 3).join(', '));
 // duplicar o 1º (simula as 2 elevações iguais)
 await p.click('#mt [data-dup="0"]'); await w(400);
@@ -39,7 +39,7 @@ await p.click('#mt [data-met="0"][data-m="Rest-pause"]'); await w(200);
 await p.screenshot({ path: `${D}/editar-exercicio.png`, fullPage: true });
 // publicar e reabrir
 await p.click('#mtS'); await w(1200);
-await p.click('#lista .aluna >> nth=0').catch(() => {}); await w(700); if (await p.$('#m [data-treino]')) { await p.click('#m [data-treino]'); await w(1200); }
+await p.click('#lista .aluna >> nth=0').catch(() => {}); await w(700); if (await p.$('#m [data-treino]')) { await p.click('#m [data-treino]'); await w(900); await p.click('#rot [data-rslot] >> nth=0'); await w(1200); }
 const n2 = await nomes(); ok(n2[0] === 'Elevação pélvica com pausa' && n2[1] === novo, 'publicado: reabrindo continua editado');
 ok(/Rest-pause/.test(await p.inputValue('#mt [data-f="dica"][data-j="0"]')), 'método salvo');
 console.log(errs.length ? 'ERROS: ' + errs.join(' | ') : 'tudo certo'); await b.close(); process.exit(errs.length ? 1 : 0);

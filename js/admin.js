@@ -45,7 +45,8 @@ const ic = {
   alerta: '<path d="M12 3 2 20h20z"/><path d="M12 10v4"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>',
   libT: '<path d="M4 4h4v16H4zM10 4h4v16h-4z"/><path d="m16 5 3.5-1 3 15.5-3.5 1z"/>',
   libE: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M10 12.5v5l4-2.5z"/>',
-  seta: '<path d="m9 5 7 7-7 7"/>'
+  seta: '<path d="m9 5 7 7-7 7"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M7 14h4"/>'
 };
 const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic[k]}</svg>`;
 let secao = 'inicio', modo = null, vtab = 'pend', filtroA = 'todas'; // seção aberta do painel; modo = o que acontece ao tocar numa aluna da lista; filtroA = pílula da lista de alunas
@@ -225,7 +226,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     $$('[data-ficha]').forEach(b => b.onclick = () => fichaAnamnese(fichas.get(b.dataset.ficha), desenhar));
     $$('[data-semficha]').forEach(b => b.onclick = () => semAnamnese(alunas.find(x => x.id === b.dataset.semficha) || { id: b.dataset.semficha, nome: 'Aluna' }));
     $$('[data-postural]').forEach(b => b.onclick = () => avaliacaoPostural(alunas.find(x => x.id === b.dataset.postural)));
-    $$('[data-treino]').forEach(b => b.onclick = () => editorTreino(b.dataset.treino, b.dataset.n, go, { renovar: b.dataset.renova === '1', slot: +b.dataset.slot || 1 }));
+    $$('[data-treino]').forEach(b => b.onclick = () => b.dataset.renova === '1' ? editorTreino(b.dataset.treino, b.dataset.n, go, { renovar: true, slot: +b.dataset.slot || 1 }) : rotinasAluna(b.dataset.treino, b.dataset.n, go));
     $$('[data-resp],[data-edita],[data-resp2]').forEach(b => b.onclick = () => responder(b));
     // 👏 num toque (um ou todos os "No limite" sem texto): grava a resposta e já tira da contagem
     const aplaudir = async (ids, b) => { if (b) b.disabled = true; try { await db.admin.aplaudir(ids); const agora = new Date().toISOString(); fb.forEach(f => { if (ids.includes(f.id)) { f.resposta_igor = APLAUSO; f.respondida_em = agora; } }); semResposta = fb.filter(precisa); toast(ids.length > 1 ? `${APLAUSO} Respondido em ${ids.length} treinos ✓` : `${APLAUSO} Respondido ✓`); desenhar(); } catch (e) { if (b) b.disabled = false; toast(e.message, true); } };
@@ -260,7 +261,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     </div></div>`);
     $('#c').onclick = closeOverlay;
     const box = $('#m');
-    box.querySelector('[data-treino]').onclick = () => { closeOverlay(); editorTreino(a.id, a.nome, go); };
+    box.querySelector('[data-treino]').onclick = () => { closeOverlay(); rotinasAluna(a.id, a.nome, go); };
     box.querySelector('[data-ficha],[data-semficha]').onclick = () => { closeOverlay(); fi ? fichaAnamnese(fi, desenhar) : semAnamnese(a); };
     box.querySelector('[data-postural]').onclick = () => { closeOverlay(); avaliacaoPostural(a); };
     box.querySelector('[data-ac]').onclick = () => { closeOverlay(); acesso(a).catch(e => toast('Não abriu o acesso: ' + (e?.message || e), true)); };
@@ -444,6 +445,54 @@ async function editorTreino(alunaId, nome, go, { renovar = false, slot = 1 } = {
   $$('[data-plslot]', $('#mt')).forEach(b => b.onclick = () => { closeOverlay(); editorTreino(alunaId, nome, go, { slot: +b.dataset.plslot }); }); // troca de planilha (o que não foi publicado nessa se perde, igual fechar)
   ligarDatas($('#mt')); // escuta no pop-up do editor (antes somava um listener no document a cada abertura)
 }
+// Rotinas da aluna (06/12, Igor: "a mesma página de visualização de quanto treino as pessoas têm", igual à do Mfit, só no painel).
+// Ativas = a mais recente de cada planilha (até 3); Anteriores = as que já foram substituídas (só pra consultar/baixar PDF).
+const OBJ_TXT = { 'Emagrecer': 'Redução de gordura', 'Ganhar massa': 'Hipertrofia', 'Os dois': 'Redução de gordura/hipertrofia', 'Correr melhor': 'Corrida', 'Saúde e disposição': 'Saúde e disposição' };
+const NIVEL_TXT = { 'Nunca treinei': 'Iniciante', 'Menos de 6 meses': 'Iniciante', '6 meses a 2 anos': 'Intermediário', 'Mais de 2 anos': 'Avançado' };
+const dataCheia = d => d ? d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4) : "";
+async function rotinasAluna(alunaId, nome, go, { verAnt = false } = {}) {
+  let dados; try { dados = await db.admin.rotinasDe(alunaId); } catch (e) { return toast(traduzErro(e), true); }
+  const vistos = new Set(), ativas = [], antigas = [];
+  dados.planos.forEach(p => { const k = p.slot || 1; (vistos.has(k) ? antigas : (vistos.add(k), ativas)).push(p); });
+  ativas.sort((a, b) => (a.slot || 1) - (b.slot || 1));
+  const pf = dados.perfil || {}, sub = [OBJ_TXT[pf.objetivo] || pf.objetivo, NIVEL_TXT[pf.experiencia]].filter(Boolean).join(' | ');
+  const hoje = hojeIso(), dias = d => Math.round((new Date(d + 'T12:00') - new Date(hoje + 'T12:00')) / 864e5);
+  const status = p => { if (!p.fim) return ''; const n = dias(p.fim); return n < 0 ? `<span class="pill warn">venceu há ${pl(-n, 'dia', 'dias')}</span>` : n <= 5 ? `<span class="pill warn">vence ${n === 0 ? 'hoje' : n === 1 ? 'amanhã' : 'em ' + n + ' dias'}</span>` : `<span class="pill on">em dia</span>`; };
+  const tit = p => esc(p.titulo && p.titulo !== NOME_PADRAO ? p.titulo : 'Treino mensal');
+  const card = (p, velha) => `<div class="rot-card${velha ? ' velha' : ''}">
+      <button class="rot-abre" ${velha ? `data-rpdf="${p.id}"` : `data-rslot="${p.slot || 1}"`}>
+        <span class="rot-ico">${svg('treino')}</span>
+        <span class="rot-tx"><b>${tit(p)}</b>
+          ${p.inicio ? `<span class="rot-dt">${svg('cal')}${dataCheia(p.inicio)} – ${dataCheia(p.fim)}</span>` : '<span class="rot-dt">sem datas</span>'}
+          ${sub ? `<span class="muted small">${esc(sub)}</span>` : ''}
+          <span class="muted small">${(p.treinos || []).length ? (p.treinos || []).sort((a, b) => (a.letra || '').localeCompare(b.letra || '')).map(t => esc(t.letra + (t.nome ? ' ' + t.nome : ''))).join(' · ') : 'sem treinos'}</span>
+          ${velha ? '' : status(p)}</span>
+      </button>
+      <details class="rot-menu"><summary aria-label="Mais opções">⋮</summary><div>
+        ${velha ? '' : `<button data-rslot="${p.slot || 1}">Editar</button><button data-rrenova="${p.slot || 1}">Renovar (nova rotina a partir desta)</button>`}
+        <button data-rpdf="${p.id}">Baixar PDF</button></div></details>
+    </div>`;
+  const livre = [1, 2, 3].find(n => !ativas.some(x => (x.slot || 1) === n));
+  overlay(`<div class="modal" id="rot" style="align-items:flex-start;overflow:auto"><div class="box rot-box">
+    <div class="row between"><div class="rot-cab"><span class="av">${esc((nome || '?').trim()[0] || '?')}</span><h2>${esc(nome)}</h2></div><button class="btn ghost sm" id="rotF" style="width:auto">Fechar</button></div>
+    <p class="muted small">Rotinas de treino</p>
+    <button class="rot-criar" id="rotN">＋ Criar rotina</button>
+    ${ativas.length ? ativas.map(p => card(p, false)).join('') : '<p class="muted">Ela ainda não tem rotina. Cria a primeira aqui em cima.</p>'}
+    ${antigas.length ? `<button class="btn ghost sm" id="rotAnt">${verAnt ? 'Esconder anteriores' : `Anteriores (${antigas.length})`}</button>${verAnt ? `<p class="muted small">Rotinas que já foram substituídas. Toca pra baixar o PDF.</p>${antigas.map(p => card(p, true)).join('')}` : ''}` : ''}
+  </div></div>`);
+  const box = $('#rot');
+  box.addEventListener('click', e => $$('.rot-menu[open]', box).forEach(d => { if (!d.contains(e.target)) d.open = false; })); // abre um ⋮ por vez; toque fora fecha
+  $('#rotF').onclick = closeOverlay;
+  $('#rotN').onclick = () => { if (!livre) return toast('Ela já tem 3 rotinas ativas. Edita ou renova uma delas.', true); closeOverlay(); editorTreino(alunaId, nome, go, { slot: livre }); };
+  $('#rotAnt') && ($('#rotAnt').onclick = () => rotinasAluna(alunaId, nome, go, { verAnt: !verAnt }));
+  $$('[data-rslot]', box).forEach(b => b.onclick = () => { closeOverlay(); editorTreino(alunaId, nome, go, { slot: +b.dataset.rslot }); });
+  $$('[data-rrenova]', box).forEach(b => b.onclick = () => { closeOverlay(); editorTreino(alunaId, nome, go, { renovar: true, slot: +b.dataset.rrenova }); });
+  $$('[data-rpdf]', box).forEach(b => b.onclick = async () => {
+    if (b.disabled) return; b.disabled = true; const rot = b.innerHTML; if (b.tagName === 'BUTTON' && !b.classList.contains('rot-abre')) b.textContent = 'Gerando PDF…';
+    try { const pl0 = await db.admin.planoPorId(b.dataset.rpdf); await pdfDaAluna(pl0?.treinos || [], nome, pl0?.inicio || pl0?.mes || hoje); } catch (e) { toast('Não deu pra gerar o PDF agora. Tenta de novo.', true); }
+    if (b.isConnected) { b.disabled = false; b.innerHTML = rot; }
+  });
+}
 async function pdfDaAluna(treinos, nome, ini) {
   const b = $('#pdfAl'), rot = b?.textContent; if (b) { if (b.disabled) return; b.disabled = true; b.textContent = 'Gerando PDF…'; }
   try {
@@ -486,7 +535,7 @@ const temFicha = x => !!(x && (x.anamnese_em || x.objetivo));
 // "Enviada em" fica guardado no aparelho do Igor (igual o "já vi" da saúde)
 const pedidaEm = id => (db?.LS?.get('anamPedida', {}) || {})[id] || null;
 const marcarPedida = id => { const m = db?.LS?.get('anamPedida', {}) || {}; m[id] = new Date().toISOString(); db?.LS?.set('anamPedida', m); };
-const brData = d => new Date(d).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+
 const statusAnamnese = (fi, id) => !fi ? (pedidaEm(id) ? 'enviada em ' + brData(pedidaEm(id)) : 'não respondeu') : !fi.anamnese_em ? 'esperando ela enviar' : '';
 const saudeVista = fi => !!(db?.LS?.get('saudeVista', {}) || {})[vistoKey(fi)];
 const marcarSaudeVista = fi => { const m = db?.LS?.get('saudeVista', {}) || {}; m[vistoKey(fi)] = new Date().toISOString(); db?.LS?.set('saudeVista', m); };

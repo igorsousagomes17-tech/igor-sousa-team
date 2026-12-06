@@ -730,3 +730,23 @@ body.desk-admin .modal .box.montador.mt-desk{max-width:1280px}
 html.letra-gg .set .rest.tm{white-space:normal;line-height:1.05}
 .set .rest.pressing{filter:brightness(1.25);transform:scale(.94)} /* toque responde na hora (celular lento) */
 .ex .etq-i{font-size:.875rem;color:var(--muted);line-height:1.3} /* etiqueta: toca no exercício pra ver o que é (05/12) */
+
+/* Rotinas da aluna no painel (06/12, tipo a tela do Mfit) */
+.rot-box{padding:16px;display:flex;flex-direction:column;gap:12px;margin:20px auto;width:100%;max-width:640px}
+.rot-cab{display:flex;align-items:center;gap:10px;min-width:0}.rot-cab h2{margin:0;overflow:hidden;text-overflow:ellipsis}
+.rot-cab .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#000;font-weight:800;flex-shrink:0}
+.rot-criar{border:1.5px dashed var(--accent);background:transparent;color:var(--accent-t);border-radius:14px;min-height:64px;font-size:1.05rem;font-weight:700}
+.rot-card{position:relative;background:#121214;border:1px solid #26262a;border-radius:14px}
+.rot-card.velha{opacity:.75}
+.rot-abre{display:flex;gap:14px;align-items:flex-start;width:100%;background:none;border:0;color:var(--fg);text-align:left;padding:14px 44px 14px 14px}
+.rot-ico{width:48px;height:48px;border-radius:50%;background:rgba(255,106,0,.14);display:grid;place-items:center;flex-shrink:0}
+.rot-ico svg{width:24px;height:24px;color:var(--accent-t)}
+.rot-tx{display:flex;flex-direction:column;gap:4px;min-width:0}.rot-tx b{font-size:1.08rem}
+.rot-tx .pill{align-self:flex-start;margin-top:2px}
+.rot-dt{display:flex;align-items:center;gap:6px;color:var(--fg)}.rot-dt svg{width:16px;height:16px;color:var(--muted,#9a9a9a)}
+.rot-menu{position:absolute;top:8px;right:6px}
+.rot-menu summary{list-style:none;cursor:pointer;width:36px;height:36px;display:grid;place-items:center;font-size:1.3rem;color:var(--fg);border-radius:8px}
+.rot-menu summary::-webkit-details-marker{display:none}
+.rot-menu[open]>div{position:absolute;right:0;top:38px;z-index:5;background:#1c1c1f;border:1px solid #2e2e33;border-radius:12px;padding:6px;display:flex;flex-direction:column;min-width:240px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.rot-menu[open]>div button{background:none;border:0;color:var(--fg);text-align:left;padding:12px;border-radius:8px;font-size:.95rem}
+.rot-menu[open]>div button:hover{background:#26262a}

@@ -370,6 +370,15 @@ export const admin = {
     const { data } = await sb.from('planos').select('id,mes,slot,titulo,inicio,fim,treinos(id,letra,nome,ordem,exercicios(*))').eq('aluna_id', alunaId).eq('slot', slot).order('mes', { ascending: false }).limit(1);
     return data?.[0] || null;
   },
+  // Rotinas da aluna (06/12, pedido do Igor: tela igual à do Mfit no painel): todos os planos dela, com os treinos, e o objetivo/nível da ficha
+  async rotinasDe(alunaId) {
+    const [r, pf] = await Promise.all([
+      sb.from('planos').select('id,mes,slot,titulo,inicio,fim,treinos(id,letra,nome)').eq('aluna_id', alunaId).order('mes', { ascending: false }),
+      sb.from('profiles').select('objetivo,experiencia').eq('id', alunaId).maybeSingle()
+    ]); if (r.error) throw r.error;
+    return { planos: r.data || [], perfil: pf.data || {} };
+  },
+  async planoPorId(id) { const { data, error } = await sb.from('planos').select('id,mes,slot,titulo,inicio,fim,treinos(id,letra,nome,ordem,duracao_min,exercicios(*))').eq('id', id).maybeSingle(); if (error) throw error; return data; },
   // As planilhas dela (até 3): a mais recente de cada slot, pro seletor do editor
   async planilhasDe(alunaId) {
     const { data, error } = await sb.from('planos').select('id,mes,slot,titulo,inicio,fim').eq('aluna_id', alunaId).order('mes', { ascending: false }); if (error) throw error;
