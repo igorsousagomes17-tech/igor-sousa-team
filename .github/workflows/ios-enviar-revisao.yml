@@ -30,6 +30,7 @@ jobs:
           VERSAO: ${{ inputs.versao }}
           NOTAS: ${{ inputs.notas }}
           FICHA: ${{ inputs.ficha }}
+          CANCELAR_ANTES: ${{ inputs.ficha != '' && '1' || '0' }}
         run: |
           python3 -m pip install --quiet pyjwt cryptography
           printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/k.p8"

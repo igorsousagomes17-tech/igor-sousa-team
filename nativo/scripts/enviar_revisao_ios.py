@@ -38,6 +38,19 @@ for i in range(90):
 if not build: sys.exit('build não ficou pronto a tempo')
 print('build', build)
 
+# 1b. Já foi pra revisão e precisa mexer na ficha? (CANCELAR_ANTES=1) tira da fila e espera voltar a ser editável
+if os.environ.get('CANCELAR_ANTES') == '1':
+    for sb in chamar('GET', f'/v1/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&limit=10')['data']:
+        if sb['attributes'].get('state') in ('WAITING_FOR_REVIEW', 'READY_FOR_REVIEW'):
+            chamar('PATCH', f'/v1/reviewSubmissions/{sb["id"]}', {'data': {'type': 'reviewSubmissions', 'id': sb['id'], 'attributes': {'canceled': True}}})
+            print('revisão anterior cancelada pra ajustar a ficha')
+    for i in range(40):
+        vs0 = chamar('GET', f'/v1/apps/{app}/appStoreVersions?filter[platform]=IOS&filter[versionString]={VERSAO}&limit=1')['data']
+        st = vs0[0]['attributes'].get('appStoreState') if vs0 else None
+        print('estado da versão:', st)
+        if st in ('PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED'): break
+        time.sleep(15)
+
 # 2. versão da loja
 vs = chamar('GET', f'/v1/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=10')['data']
 v = next((x for x in vs if x['attributes']['versionString'] == VERSAO), None)
@@ -70,12 +83,14 @@ def ficha():
             chamar('PATCH', f'/v1/appStoreVersionLocalizations/{loc["id"]}', {'data': {'type': 'appStoreVersionLocalizations', 'id': loc['id'], 'attributes': {'description': novo}}})
             print('descrição atualizada em', loc['attributes']['locale'])
     if f.get('subtitulo'):
+      try:
         infos = chamar('GET', f'/v1/apps/{app}/appInfos')['data']
         info = next((x for x in infos if (x['attributes'].get('appStoreState') or x['attributes'].get('state')) not in ('READY_FOR_SALE', 'READY_FOR_DISTRIBUTION', 'REPLACED_WITH_NEW_INFO')), infos[0])
         for loc in chamar('GET', f'/v1/appInfos/{info["id"]}/appInfoLocalizations')['data']:
             if loc['attributes']['locale'].startswith('pt'):
                 chamar('PATCH', f'/v1/appInfoLocalizations/{loc["id"]}', {'data': {'type': 'appInfoLocalizations', 'id': loc['id'], 'attributes': {'subtitle': f['subtitulo']}}})
                 print('subtítulo em', loc['attributes']['locale'])
+      except Exception as e: print('AVISO subtítulo:', e)
     if f.get('nota_revisao'):
         rd = chamar('GET', f'/v1/appStoreVersions/{vid}/appStoreReviewDetail').get('data')
         if rd:
