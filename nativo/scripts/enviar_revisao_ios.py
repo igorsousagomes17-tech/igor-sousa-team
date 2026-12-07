@@ -54,6 +54,38 @@ vid = v['id']; print('versão', vid, v['attributes'].get('appStoreState'))
 for loc in chamar('GET', f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations')['data']:
     chamar('PATCH', f'/v1/appStoreVersionLocalizations/{loc["id"]}', {'data': {'type': 'appStoreVersionLocalizations', 'id': loc['id'], 'attributes': {'whatsNew': NOTAS}}})
     print('notas em', loc['attributes']['locale'])
+# Ficha da loja (opcional, FICHA = caminho de um .json): subtítulo, troca/acréscimo na descrição e nota pro revisor.
+FICHA = os.environ.get('FICHA') or ''
+def ficha():
+    f = json.load(open(FICHA))
+    for loc in chamar('GET', f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations')['data']:
+        d = loc['attributes'].get('description') or ''
+        if not loc['attributes']['locale'].startswith('pt'): continue
+        novo = d
+        for de, para in f.get('descricao_troca', []):
+            novo = novo.replace(de, para)
+        for linha in f.get('descricao_acrescenta', []):
+            if linha not in novo: novo = novo.rstrip() + '\n' + linha
+        if novo != d:
+            chamar('PATCH', f'/v1/appStoreVersionLocalizations/{loc["id"]}', {'data': {'type': 'appStoreVersionLocalizations', 'id': loc['id'], 'attributes': {'description': novo}}})
+            print('descrição atualizada em', loc['attributes']['locale'])
+    if f.get('subtitulo'):
+        infos = chamar('GET', f'/v1/apps/{app}/appInfos')['data']
+        info = next((x for x in infos if (x['attributes'].get('appStoreState') or x['attributes'].get('state')) not in ('READY_FOR_SALE', 'READY_FOR_DISTRIBUTION', 'REPLACED_WITH_NEW_INFO')), infos[0])
+        for loc in chamar('GET', f'/v1/appInfos/{info["id"]}/appInfoLocalizations')['data']:
+            if loc['attributes']['locale'].startswith('pt'):
+                chamar('PATCH', f'/v1/appInfoLocalizations/{loc["id"]}', {'data': {'type': 'appInfoLocalizations', 'id': loc['id'], 'attributes': {'subtitle': f['subtitulo']}}})
+                print('subtítulo em', loc['attributes']['locale'])
+    if f.get('nota_revisao'):
+        rd = chamar('GET', f'/v1/appStoreVersions/{vid}/appStoreReviewDetail').get('data')
+        if rd:
+            notas = rd['attributes'].get('notes') or ''
+            if f['nota_revisao'] not in notas:
+                chamar('PATCH', f'/v1/appStoreReviewDetails/{rd["id"]}', {'data': {'type': 'appStoreReviewDetails', 'id': rd['id'], 'attributes': {'notes': (f['nota_revisao'] + '\n\n' + notas).strip()[:3900]}}})
+            print('nota pro revisor ok')
+if FICHA and os.path.exists(FICHA):
+    try: ficha()
+    except Exception as e: print('AVISO: ficha da loja não atualizou sozinha, conferir no App Store Connect:', e)
 chamar('PATCH', f'/v1/appStoreVersions/{vid}/relationships/build', {'data': {'type': 'builds', 'id': build}})
 print('build ligado à versão')
 

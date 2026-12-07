@@ -56,8 +56,11 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
   let alunas = [], fb = [], venc = [], vencOk = true;
   let anam = [], pres = [];
   let novos = []; // cadastros pelo convite esperando liberar (migração 026)
+  let desafio = []; // desafio grátis de 21 dias (migração 037)
   try { [alunas, fb, anam, venc] = await Promise.all([db.admin.alunas(), db.admin.feedbacks(), db.admin.anamneses().catch(() => []), db.admin.vencimentos().catch(() => { vencOk = false; return []; }), db.admin.presenciais?.().catch(() => []) || []]).then(r => { pres = r.pop() || []; return r; }); } catch (e) { toast(e.message, true); }
   novos = await db.admin.aguardando?.().catch(() => []) || [];
+  desafio = await db.admin.noDesafio?.().catch(() => []) || [];
+  { const ids = new Set(desafio.map(d => d.id)); alunas = alunas.filter(a => !ids.has(a.id)); } // quem está no desafio não é aluna (não entra na lista nem nas contas)
   const corridas = await db.corridaPedidos?.pendentes().catch(() => []) || []; // planilhas de corrida esperando o Igor (migração 033)
   // Erros que aconteceram no celular das alunas nos últimos 3 dias (migração 035), agrupados pela mensagem
   const errosL = await db.admin.erros?.(72).catch(() => []) || [];
@@ -66,7 +69,11 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
   const ativas = alunas.filter(a => a.ativa);
   const dia = d => { d = new Date(d); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; }; // dia no fuso do celular
   const treinaramHoje = ativas.filter(a => a.ultimo_treino && dia(a.ultimo_treino) === dia(Date.now())).length;
-  const atencao = ativas.filter(a => a.dias_sem_treinar >= 4).sort((a, b) => b.dias_sem_treinar - a.dias_sem_treinar);
+  // Semana protegida (migração 038): quem protegeu a semana (viagem, doença) não aparece como sumida; vira uma linha 🛡️
+  const semanaAgora = (d => { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const day = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - day); const y = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return `${t.getUTCFullYear()}-${Math.ceil((((t - y) / 86400000) + 1) / 7)}`; })(new Date());
+  const protegeram = new Set(await db.admin.protegidas?.(semanaAgora).catch(() => []) || []);
+  const atencao = ativas.filter(a => a.dias_sem_treinar >= 4 && !protegeram.has(a.id)).sort((a, b) => b.dias_sem_treinar - a.dias_sem_treinar);
+  const comEscudo = ativas.filter(a => protegeram.has(a.id));
   let semResposta = fb.filter(precisa), delasNovas = fb.filter(f => f.resposta_aluna && !f.resposta_aluna_lida_em); // ela respondeu a resposta dele (migração 020)
   // Atualizações (igual ao Mfit): treino vencido ou vencendo em até 3 dias. Pendentes = ainda não marcou como lida.
   const hojeD = new Date(); hojeD.setHours(12, 0, 0, 0);
@@ -97,10 +104,24 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
       <button class="atalho" id="recado"><span class="ico">${svg('rec')}</span>Recado</button>
       <button class="atalho" data-go="home"><span class="ico">${svg('ver')}</span>Ver como aluna</button>
     </div>
+    ${(() => { // "Hoje você precisa" (crítico 06/12): o que pede ação hoje, cada um com o botão da ação
+      const itens = [
+        semTreino.length && [`${pl(semTreino.length, 'aluna sem plano', 'alunas sem plano')} de treino`, 'Montar', 'hp-semplano'],
+        pendentes.length && [`${pl(pendentes.length, 'treino vencendo', 'treinos vencendo')} (até 3 dias)`, 'Renovar', 'hp-venc'],
+        semResposta.filter(escrever).length + delasNovas.length && [`${pl(semResposta.filter(escrever).length + delasNovas.length, 'feedback pra responder', 'feedbacks pra responder')}`, 'Responder', 'hp-fb'],
+        atencao.length && [`${pl(atencao.length, 'aluna sumida', 'alunas sumidas')} (4+ dias sem treinar)`, 'Ver', 'hp-sumidas']
+      ].filter(Boolean);
+      return `<section class="bloco hoje-precisa" id="hojePrecisa"><h3>Hoje você precisa</h3>${itens.length ? itens.map(([txt, bt, id]) => `<div class="linhacard"><span><b>${txt}</b></span><button class="btn sm" style="width:auto" id="${id}">${bt}</button></div>`).join('') : '<p class="muted">Nada pendente agora ✓</p>'}
+        ${comEscudo.length ? `<p class="muted small" style="margin-top:4px">🛡️ Protegeram a semana: ${esc(comEscudo.map(a => a.nome.split(' ')[0]).join(', '))}</p>` : ''}</section>`; })()}
     ${novos.length ? `<section class="bloco" id="novos"><h3>Cadastros novos pelo convite <span class="pill warn">${novos.length}</span></h3>
       <p class="muted small">Se cadastraram sozinhas pelo link. Só entram no time quando você liberar.</p>
       ${novos.map(n => `<div class="linhacard" style="flex-wrap:wrap;gap:8px"><span style="flex:1;min-width:150px"><b>${esc(n.nome)}</b><span class="muted small" style="display:block">${esc(n.whatsapp || '')} · ${n.anamnese_em ? 'anamnese ✓' : 'ainda sem anamnese'}</span></span>
         <span class="row" style="gap:6px;width:auto">${n.anamnese_em && fichas.get(n.id) ? `<button class="btn ghost sm" style="width:auto" data-ficha="${n.id}">ficha</button>` : ''}<button class="btn ghost sm" style="width:auto" data-dispensa="${n.id}">não é aluna</button><button class="btn sm" style="width:auto" data-libera="${n.id}">Liberar</button></span></div>`).join('')}
+    </section>` : ''}
+    ${desafio.length ? `<section class="bloco" id="desafioG"><h3>🔥 No desafio grátis <span class="pill">${desafio.length}</span></h3>
+      <p class="muted small">Ainda não são alunas: fazem o desafio de 21 dias pelo app. Chama no WhatsApp e, se fechar, toca em Liberar.</p>
+      ${desafio.map(n => { const d = Math.min(21, Math.floor((Date.now() - new Date(n.desafio_ini + 'T03:00:00Z')) / 864e5) + 1); return `<div class="linhacard" style="flex-wrap:wrap;gap:8px"><span style="flex:1;min-width:150px"><b>${esc(n.nome)}</b><span class="muted small" style="display:block">dia ${Math.max(1, d)} de 21 · ${pl(n.treinos || 0, 'treino', 'treinos')}${d >= 21 || (n.treinos || 0) >= 12 ? ' · <b>terminou</b>' : ''}</span></span>
+        <span class="row" style="gap:6px;width:auto">${n.whatsapp ? `<a class="btn wa sm" style="width:auto" href="${wa(n.whatsapp, `Oi ${n.nome.split(' ')[0]}! Aqui é o Igor. Vi que você tá fazendo o desafio de 21 dias no app 🔥 `)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}<button class="btn sm" style="width:auto" data-libera="${n.id}">Liberar</button></span></div>`; }).join('')}
     </section>` : ''}
     ${corridas.length ? `<section class="bloco" id="corridasPed"><h3>🏃 Planilhas de corrida pra conferir <span class="pill warn">${corridas.length}</span></h3>
       <p class="muted small">Montei a planilha de cada uma. Confere e libera (ou ajusta) que ela recebe o aviso na hora.</p>
@@ -159,7 +180,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     const acoes = f => precisa(f) ? `<div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" style="flex:1;min-height:44px" data-resp="${f.id}">Responder</button><button class="btn ghost sm" style="flex:0 0 auto;width:auto;min-height:44px;padding:7px 14px" data-aplaude="${f.id}" aria-label="Responder com palmas">${APLAUSO}</button></div>` : '';
     return `${topo('Feedbacks')}<p class="muted">${esc1.length ? pl(esc1.length, 'feedback com texto ou nota baixa esperando sua resposta', 'feedbacks com texto ou nota baixa esperando sua resposta') + ' (em cima).' : semResposta.length ? '' : 'Tudo respondido ✓'}${delasNovas.length ? ' ' + pl(delasNovas.length, 'aluna te respondeu', 'alunas te responderam') + '.' : ''}</p>
     ${aplau.length ? `<div class="card" style="display:flex;flex-direction:column;gap:8px"><b>${pl(aplau.length, 'treino marcado "No limite" sem nada escrito', 'treinos marcados "No limite" sem nada escrito')}</b><span class="muted small">Do jeito que você faz no Mfit: responde com ${APLAUSO} e sai da lista. A aluna vê as palmas na tela inicial dela.</span><button class="btn sm" id="aplaudeTodos" style="min-height:44px">${APLAUSO} Responder ${aplau.length === 1 ? 'esse' : 'os ' + aplau.length} com palmas</button></div>` : ''}
-    <div class="card">${ord.length ? ord.map(f => `<div class="r" style="grid-template-columns:1fr"><div><b>${esc(f.profiles?.nome || '')}${f.profiles?.plano === 'personalizado' ? ' <span class="pill">Personalizado</span>' : ''} · ${esc(f.titulo)}${selo(f)}</b><span>${fmtData(f.finalizada_em)} · esforço ${f.esforco ?? '–'} · nota ${f.nota ?? '–'}${f.exercicios_total ? ` · ${f.exercicios_feitos ?? 0} de ${f.exercicios_total} exercícios` : ''}${f.duracao_s ? ` · ${f.duracao_s < 60 ? "&lt;1" : Math.round(f.duracao_s / 60)} min` : ''}${f.fc_media ? ` · ❤️ ${f.fc_media} bpm${f.kcal_relogio ? ' · 🔥 ' + f.kcal_relogio + ' kcal' : ''} (relógio)` : ''}${f.comentario ? ' · "' + esc(f.comentario) + '"' : ''}${f.resposta_igor ? `<br>↳ você: ${esc(f.resposta_igor)} <button class="back small" data-edita="${f.id}" style="color:var(--accent-t);padding:6px 4px">editar</button>` : ''}${f.resposta_aluna ? `<br>↳ ${esc(String(f.profiles?.nome || 'ela').split(' ')[0])}: "${esc(f.resposta_aluna)}"${f.resposta_aluna_lida_em ? '' : ` <span class="pill on">nova</span> <button class="back small" data-lida="${f.id}" style="color:var(--accent-t);padding:6px 4px;min-height:40px">já vi</button>`} <button class="back small" data-resp2="${f.id}" style="color:var(--accent-t);padding:6px 4px;min-height:40px">responder ela</button>` : ''}</span>${acoes(f)}</div></div>`).join('') : '<p class="muted">Nenhum feedback ainda.</p>'}</div>
+    <div class="card">${ord.length ? ord.map(f => `<div class="r" style="grid-template-columns:1fr"><div><b>${esc(f.profiles?.nome || 'Aluna')}${f.profiles?.plano === 'personalizado' ? ' <span class="pill">Personalizado</span>' : ''}${f.titulo ? ' · ' + esc(f.titulo) : ''}${selo(f)}</b><span>${fmtData(f.finalizada_em)} · esforço ${f.esforco ?? '–'} · nota ${f.nota ?? '–'}${f.exercicios_total ? ` · ${f.exercicios_feitos ?? 0} de ${f.exercicios_total} exercícios` : ''}${f.duracao_s ? ` · ${f.duracao_s < 60 ? "&lt;1" : Math.round(f.duracao_s / 60)} min` : ''}${f.fc_media ? ` · ❤️ ${f.fc_media} bpm${f.kcal_relogio ? ' · 🔥 ' + f.kcal_relogio + ' kcal' : ''} (relógio)` : ''}${f.comentario ? ' · "' + esc(f.comentario) + '"' : ''}${f.resposta_igor ? `<br>↳ você: ${esc(f.resposta_igor)} <button class="back small" data-edita="${f.id}" style="color:var(--accent-t);padding:6px 4px">editar</button>` : ''}${f.resposta_aluna ? `<br>↳ ${esc(String(f.profiles?.nome || 'ela').split(' ')[0])}: "${esc(f.resposta_aluna)}"${f.resposta_aluna_lida_em ? '' : ` <span class="pill on">nova</span> <button class="back small" data-lida="${f.id}" style="color:var(--accent-t);padding:6px 4px;min-height:40px">já vi</button>`} <button class="back small" data-resp2="${f.id}" style="color:var(--accent-t);padding:6px 4px;min-height:40px">responder ela</button>` : ''}</span>${acoes(f)}</div></div>`).join('') : '<p class="muted">Nenhum feedback ainda.</p>'}</div>
     <h3 class="mt">🤝 Treinos presenciais (últimos 30 dias)</h3><p class="muted small">A aluna registra o dia que treinou com você, com uma foto de prova.</p>
     <div class="card">${pres.length ? pres.map(x => `<div class="r" style="grid-template-columns:1fr auto"><div><b>${esc(x.profiles?.nome || '')}</b><span>${fmtData(x.finalizada_em)}</span></div>${x.foto_path ? `<button class="btn ghost sm" style="padding:7px 10px;font-size:13px;min-height:40px" data-pfoto="${esc(x.foto_path)}" data-pnome="${esc(x.profiles?.nome || '')}">📸 Ver foto</button>` : '<span class="muted small">sem foto</span>'}</div>`).join('') : '<p class="muted">Nenhum treino presencial registrado ainda.</p>'}</div>`;
   }
@@ -197,11 +218,11 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
   function ligar() {
     const on = (sel, fn) => { const e = $(sel); if (e) e.onclick = fn; };
     // Cadastro do convite: Liberar pergunta o plano; "não é aluna" só tira da lista (a conta continua pausada)
-    $$('[data-libera]').forEach(b => b.onclick = () => { const n = novos.find(x => x.id === b.dataset.libera); if (!n) return;
+    $$('[data-libera]').forEach(b => b.onclick = () => { const n = novos.find(x => x.id === b.dataset.libera) || desafio.find(x => x.id === b.dataset.libera); if (!n) return;
       overlay(`<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:10px"><h2>Liberar ${esc(n.nome.split(' ')[0])}</h2><p class="muted small">Qual o plano dela? Depois é só montar o treino em "Montar treino da aluna".</p>
         <button class="btn" data-pl="planilha">Planilha R$ 29,90 (treino sai sozinho)</button><button class="btn" data-pl="basico">Essencial</button><button class="btn" data-pl="personalizado">Personalizado</button><button class="btn ghost sm" id="c">Cancelar</button></div></div>`);
       $('#c').onclick = closeOverlay;
-      $$('[data-pl]').forEach(x => x.onclick = async () => { $$('[data-pl]').forEach(y => y.disabled = true); try { const pl = x.dataset.pl; await db.admin.liberarCadastro(n.id, pl === 'planilha' ? 'basico' : pl, pl === 'planilha'); closeOverlay(); toast(pl === 'planilha' ? `${n.nome.split(' ')[0]} liberada ✓ A planilha dela sai sozinha pelos dias da anamnese.` : `${n.nome.split(' ')[0]} liberada ✓ Agora monta o treino dela.`); go('admin'); } catch (e) { toast(traduzErro(e), true); $$('[data-pl]').forEach(y => y.disabled = false); } });
+      $$('[data-pl]').forEach(x => x.onclick = async () => { $$('[data-pl]').forEach(y => y.disabled = true); try { const pl = x.dataset.pl; if (n.desafio_ini && db.admin.liberarDesafio) await db.admin.liberarDesafio(n.id); else await db.admin.liberarCadastro(n.id, pl === 'planilha' ? 'basico' : pl, pl === 'planilha', !!n.desafio_ini); closeOverlay(); toast(pl === 'planilha' ? `${n.nome.split(' ')[0]} liberada ✓ A planilha dela sai sozinha pelos dias da anamnese.` : `${n.nome.split(' ')[0]} liberada ✓ Agora monta o treino dela.`); go('admin'); } catch (e) { toast(traduzErro(e), true); $$('[data-pl]').forEach(y => y.disabled = false); } });
     });
     $$('[data-dispensa]').forEach(b => b.onclick = () => { const n = novos.find(x => x.id === b.dataset.dispensa); if (!n) return;
       overlay(`<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:10px"><h2>Tirar da lista?</h2><p class="muted">${esc(n.nome)} sai dos cadastros novos e a conta fica pausada, sem acesso a nada. Dá pra liberar depois em Alunas.</p>
@@ -212,6 +233,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     on('#volta', () => { if (recarregar) { recarregar = false; secao = 'inicio'; modo = null; go('admin'); } else abrir('inicio'); }); // mandou treino pra várias: recarrega os vencimentos
     $$('[data-fa]').forEach(b => b.onclick = () => { filtroA = b.dataset.fa; const q = $('#busca')?.value || ''; desenhar(); const bu = $('#busca'); if (bu && q) { bu.value = q; bu.oninput(); } });
     on('#ir-semplano', () => { filtroA = 'semplano'; abrir('alunas', 'treino'); });
+    on('#hp-semplano', () => { filtroA = 'semplano'; abrir('alunas', 'treino'); }); on('#hp-venc', () => abrir('atualizacoes')); on('#hp-fb', () => abrir('feedbacks')); on('#hp-sumidas', () => abrir('atencao'));
     on('#out', async () => { await db.logout(); S.perfil = null; secao = 'inicio'; go('entrada'); });
     on('#minhaSenha', trocarMinhaSenha);
     on('#a-fb', () => abrir('feedbacks')); on('#t-fb', () => abrir('feedbacks'));

@@ -2,6 +2,8 @@
 // A própria aluna cria a conta pelo app (nome, WhatsApp, e-mail e senha dela). A conta nasce
 // PAUSADA (ativa=false) e "aguardando": ela preenche a anamnese e o Igor libera no painel.
 // Nada é liberado sem o Igor: quem não é aluna e se cadastrar fica parado, sem ver nada do time.
+// Desafio grátis (06/12, migração 037): com desafio=true a conta nasce também pausada pro time, mas com desafio_ini = hoje:
+// o app mostra só os 21 dias de treino do desafio. O Igor vê no painel ("No desafio grátis") e libera se ela virar aluna.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' };
@@ -25,12 +27,14 @@ Deno.serve(async (req) => {
 
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   const umaHora = new Date(Date.now() - 3600000).toISOString();
-  const { count } = await admin.from('profiles').select('id', { count: 'exact', head: true }).eq('aguardando', true).gte('created_at', umaHora);
+  const { count } = await admin.from('profiles').select('id', { count: 'exact', head: true }).eq('ativa', false).eq('role', 'aluna').gte('created_at', umaHora);
   if ((count || 0) >= LIMITE_HORA) return json({ erro: 'muitos' }, 429);
 
-  const { data: u, error } = await admin.auth.admin.createUser({ email, password: senha, email_confirm: true, user_metadata: { nome, origem: 'convite' } });
+  const { data: u, error } = await admin.auth.admin.createUser({ email, password: senha, email_confirm: true, user_metadata: { nome, origem: b.desafio === true ? 'desafio' : 'convite' } });
   if (error) return json({ erro: /already|registered|exists/i.test(error.message) ? 'ja_existe' : 'falhou' }, /already|registered|exists/i.test(error.message) ? 409 : 500);
-  const { error: e2 } = await admin.from('profiles').insert({ id: u.user.id, nome, whatsapp, role: 'aluna', ativa: false, aguardando: true, senha_trocada: true });
+  const desafio = b.desafio === true;
+  const hojeSP = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+  const { error: e2 } = await admin.from('profiles').insert({ id: u.user.id, nome, whatsapp, role: 'aluna', ativa: false, aguardando: !desafio, senha_trocada: true, ...(desafio ? { desafio_ini: hojeSP } : {}) });
   if (e2) { await admin.auth.admin.deleteUser(u.user.id).catch(() => {}); return json({ erro: 'falhou' }, 500); }
   return json({ ok: true });
 });

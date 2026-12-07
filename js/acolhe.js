@@ -181,9 +181,21 @@ export function cardVolta(perfil, sessoes, prox) {
   const ult = sessoes.find(s => s.finalizada_em); if (!ult) return '';
   const dias = Math.floor((Date.now() - new Date(ult.finalizada_em)) / 86400000);
   const hoje = new Date().toDateString(); if (dias < 3 || LSget('volta') === hoje) return '';
+  // 8+ dias parada (crítico 06/12): volta mais leve, sugerindo o ⚡ Express (menos séries, mesmo treino). Nunca cobra.
+  if (dias >= 8 && prox) return `<div class="card volta" id="volta"><b style="font-size:1rem">${t('Que bom te ver de volta 💪')}</b><p class="muted">${t('Faz {n} dias desde o último treino. Sem culpa: hoje começa pelo ⚡ Express, que é o mesmo treino mais curto, e o corpo volta no ritmo.', { n: dias })}</p><div class="row mt" style="gap:8px"><button class="btn sm" style="flex:1" id="voltaExpress" data-letra="${esc(prox.letra)}">⚡ ${t('Começar pelo Express')}</button><button class="btn ghost sm volta-x" aria-label="${t('Fechar')}" style="width:48px;padding:0">✕</button></div></div>`;
   return `<div class="card volta" id="volta"><b style="font-size:1rem">${t('Que bom te ver de volta, {nome}! 🧡', { nome: esc(primeiroNome(perfil.nome)) })}</b><p class="muted">${t('Faz {n} dias desde o último treino. Sem culpa, sem recomeçar do zero: é só continuar.', { n: dias })}</p><div class="row mt" style="gap:8px">${prox ? `<button class="btn sm" style="flex:1" data-go="treino" data-arg="${esc(prox.letra)}">${t('Bora pro {x}', { x: esc(t('Treino {l}', { l: prox.letra })) })}</button>` : ''}<button class="btn ghost sm volta-x" aria-label="${t('Fechar')}" style="${prox ? 'width:48px;padding:0' : 'flex:1'}">${prox ? '✕' : t('ok, bora')}</button></div></div>`;
 }
 export const voltaVisto = () => LSset('volta', new Date().toDateString());
+
+// Dupla do mês (crítico 06/12, migração 037): só soma. Quando as duas chegam em 12 dias de treino no mês, cada uma ganha +40.
+export function cardDupla(d) {
+  if (!d?.parceira) return '';
+  const barra = n => `<div class="dupla-barra"><i style="width:${Math.round(100 * Math.min(n, d.meta) / d.meta)}%"></i></div>`;
+  const ok = d.eu >= d.meta && d.ela >= d.meta;
+  return `<div class="card dupla" id="duplaHome"><b style="font-size:0.9375rem">👯 ${t('Sua dupla do mês: {n}', { n: esc(d.parceira) })}</b>
+    <div class="dupla-linhas"><span>${t('Você')}</span>${barra(d.eu)}<b>${d.eu}/${d.meta}</b><span>${esc(String(d.parceira).split(' ')[0])}</span>${barra(d.ela)}<b>${d.ela}/${d.meta}</b></div>
+    <p class="muted small">${ok ? t('As duas bateram! +{n} pontos pra cada uma no dia 1º 🎉', { n: d.bonus }) : t('Bora 💪 Quando as duas chegam em {m} dias de treino no mês, cada uma ganha +{n}. Não tira ponto de ninguém.', { m: d.meta, n: d.bonus })}</p></div>`;
+}
 
 // 5) O TIME (comunidade) -----------------------------------------------------------------
 // Bônus do ranking do mês (Igor, 25/11/2026): 1º, 2º e 3º lugar. Quem paga é o banco no dia 1º (migração 027).

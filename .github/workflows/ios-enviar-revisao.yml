@@ -10,6 +10,10 @@ on:
       notas:
         description: 'O que há de novo (texto da loja)'
         required: true
+      ficha:
+        description: 'Opcional: arquivo .json com subtítulo, descrição e nota pro revisor (ex. nativo/scripts/ficha-1.0.5.json)'
+        required: false
+        default: ''
 
 jobs:
   revisao:
@@ -25,6 +29,7 @@ jobs:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
           VERSAO: ${{ inputs.versao }}
           NOTAS: ${{ inputs.notas }}
+          FICHA: ${{ inputs.ficha }}
         run: |
           python3 -m pip install --quiet pyjwt cryptography
           printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/k.p8"

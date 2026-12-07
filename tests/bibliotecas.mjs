@@ -43,7 +43,7 @@ ok(m && m.treinos[0].exercicios[0].dica === 'pés bem abertos', 'dica da bibliot
 await p.click('#volta'); await w(300);
 
 // 3. Treino da aluna: carrega da biblioteca, publica; modo texto continua lá
-await p.click('#t-treino'); await w(300); await p.click('[data-treino] >> nth=0'); await w(600);
+await p.click('#t-treino'); await w(300); await p.click('[data-treino] >> nth=0'); await w(600); if (await p.$('#rot')) { await p.click('#rot [data-rslot] >> nth=0'); await w(600); }
 ok((await p.$$('.letra:not(.mais)')).length >= 3, 'abre o treino atual da aluna no visual');
 await p.click('#usarLib'); await w(400); await p.click('[data-em] >> nth=0'); await w(300);
 ok((await p.$$('.letra:not(.mais)')).length === 2 && /Agachamento sumô/.test(await txt('.exs')), 'usar da biblioteca carrega o modelo');

@@ -2,6 +2,7 @@ const C0 = window.ISTEAM_CONFIG;
 const DEMO = !!(C0.DEMO || new URLSearchParams(location.search).has('demo'));
 const db = DEMO ? await import('./db-mock.js') : await import('./db.js');
 import { ligarAvisoRemoto, beep, $, $$, esc, toast, fecharToast, overlay, closeOverlay, fmtMin, hoje, primeiroNome, fmtData, videoModal, restTimer, tabs, cardImagem, salvarGaleria, baixarImagem, pararDescanso, congelarTrabalho, descansoAtivo, minimizarDescanso, campoSenha, traduzErro, semCarga, marcarSemPeso, semPesoMarcado, trabalhoFim, abrirTimer, encerrarTrabalho, avisoAtual, ajustaAbas , nativoApp, compartilharNativo } from './ui.js';
+import { DESAFIO } from './desafio.js';
 import { t, t as T, tp, num, dec, dataLocal, idioma, setIdioma, IDIOMAS, infoIdioma, loc, tc, tlivre, ligarTradutor } from './i18n.js';
 import * as A from './acolhe.js';
 import { cargaPorNome, equivalentes, chaveEx, casaEx } from './conteudo.js';
@@ -45,11 +46,13 @@ const cache3 = (k, fn) => { const c = fresco[k]; if (c && Date.now() - c.t < 180
 let redeTravada = 0; // boot esperou a rede à toa (Wi-Fi sem internet, 4G travado): por 1 min, quem tem o guardado no celular usa ele na hora (05/12: 9,5 s no logo)
 const rapido = (p, fb, ms = 5000) => (ms = fb != null && Date.now() - redeTravada < 60000 ? Math.min(ms, 600) : ms,  Promise.race([Promise.resolve(p).catch(() => fb), new Promise(r => setTimeout(() => r(fb), ms))]).then(v => v ?? fb));
 function go(name, arg, { hist = true } = {}) {
+  if (name === 'admin' && S.perfil && S.perfil.role !== 'admin') name = 'home'; // #admin digitado pela aluna: abre o Início, não a casca do painel (crítico 06/12)
   if (name !== 'admin') document.body.classList.remove('desk-admin'); // painel largo do computador é só do painel
   if (!routes[name]) name = 'home';
   if (recarregarDepois && TELA_CALMA.test('#' + name) && !document.querySelector('.modal')) { recarregarDepois = false; history.replaceState({ name, arg: null }, '', '#' + name); return location.reload(); } // versão nova chegou no meio de algo: atualiza na próxima aba
   if (!S.perfil && !['entrada', 'login', 'convite'].includes(name)) name = 'entrada';
   if (S.perfil?.senha_trocada === false && S.perfil.role !== 'admin' && !['entrada', 'login', 'convite'].includes(name)) { fecharToast(); return criarSenha(); }
+  if (emDesafio() && !['entrada', 'login', 'convite', 'desafio', 'sessao', 'fim', 'card'].includes(name)) name = 'desafio'; // desafio grátis: não vê time, ranking nem nada das alunas
   if (S.perfil?.aguardando && !S.perfil.ativa && S.perfil.role !== 'admin' && !['entrada', 'login', 'convite'].includes(name)) { fecharToast(); return telaAguardando(); } // cadastro do convite: só a espera e a anamnese até o Igor liberar // 1º acesso: voltar/URL não pula a troca da senha
   fecharToast(); A.fecharPasseio(); if (name !== 'spinAula' && name !== 'corridaTreino') { pararSpin?.(); pararSpin = null; }
   // "? Dúvida" no meio do treino: abre o tira-dúvidas sem pausar o treino nem matar o descanso (só minimiza)
@@ -130,12 +133,18 @@ function streakDias(sessoes) {
   for (let i = 0; i < 400; i++) { const k = diaLocal(d); if (dias.has(k)) n++; else if (i > 0 && n > 0 && !dias.has(k)) { /* tolera dias sem treino dentro da semana */ } d.setDate(d.getDate() - 1); if (i > 7 && n === 0) break; }
   // simplificação v1: dias com treino nos últimos 30 dias contínuos sem semana vazia
   const semanas = new Set(sessoes.map(s => isoWeek(new Date(s.finalizada_em))));
-  // Semana atual ainda sem treino (segunda de manhã) não zera a sequência: conta a partir da semana passada
-  let k = semanas.has(isoWeek(new Date())) ? 0 : 1, count = 0, w = isoWeek(new Date(Date.now() - k * 7 * 86400000));
-  while (semanas.has(w)) { count++; w = isoWeek(new Date(Date.now() - (count + k) * 7 * 86400000)); }
-  return { dias: n, semanas: count };
+  // Semana protegida (crítico 06/12, migração 038): viagem, doença... ela protege a semana e a sequência não zera.
+  // E 1 semana sem treino a cada 2 meses passa sozinha (não pune quem escorregou uma vez). Semana sem treino não soma, só não quebra.
+  const prot = new Set(S.perfil?.semanas_protegidas || []), wkDe = j => isoWeek(new Date(Date.now() - j * 7 * 86400000));
+  let k = semanas.has(wkDe(0)) || prot.has(wkDe(0)) ? 0 : 1, count = 0, folgaEm = -99;
+  for (let j = k; j < 400; j++) { const w = wkDe(j);
+    if (semanas.has(w)) { count++; continue; }
+    if (prot.has(w)) continue;
+    if (count > 0 && j - folgaEm >= 8 && semanas.has(wkDe(j + 1))) { folgaEm = j; continue; } // 1 folga a cada 8 semanas, só no meio da sequência
+    break; }
+  return { dias: n, semanas: count, protegida: prot.has(wkDe(0)) || (!semanas.has(wkDe(0)) && prot.has(wkDe(1))) };
 }
-const fogo = st => '🔥 ' + tp(st.semanas, '{n} semana', '{n} semanas');
+const fogo = st => (st.protegida ? '🛡️ ' : '🔥 ') + tp(st.semanas, '{n} semana', '{n} semanas');
 // "Treino A" é o nome gravado no banco (fica em português); na tela aparece no idioma dela.
 const nomeTreino = x => String(x || '').replace(/^Treino ([A-Z])$/, (_, l) => t('Treino {l}', { l }));
 // Programa extra ("Fortalecimento pra corrida · Base 1 · pernas e core") → só "Base 1" onde falta espaço
@@ -169,7 +178,7 @@ function isoWeek(d) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(),
 // ENTRADA / LOGIN ---------------------------------------------------------
 routes.entrada = () => { render(`<div class="view noTabs"><div class="topo-bts">${botaoLetra(true)}${botaoIdioma().replace('langbtn', 'langbtn inline')}</div><div class="hero-entrada"><img src="icons/igor_s.jpg" alt="Igor Sousa" fetchpriority="low">
   <div class="c"><div class="logo big">IGOR<br>SOUSA <b>TEAM</b></div><p class="muted">${t('Treino, comunidade e evolução. Tudo no seu celular.')}</p>
-  <button class="btn" data-go="login">${t('Entrar')}</button><button class="btn ghost" data-go="convite">${t('Recebi o convite do Igor')}</button>${NATIVO ? '' : `<a class="btn ghost" href="${esc(C.KIWIFY_CHECKOUT)}" target="_blank" rel="noopener">${t('Sou nova, quero começar')}</a>`}</div></div></div>`); $('#lang').onclick = escolherIdioma; };
+  <button class="btn" data-go="login">${t('Entrar')}</button><button class="btn ghost" data-go="convite">${t('Recebi o convite do Igor')}</button><button class="btn ghost" data-go="convite" data-arg="desafio">🔥 ${t('Testar grátis: desafio de 21 dias')}</button>${NATIVO ? '' : `<a class="btn ghost" href="${esc(C.KIWIFY_CHECKOUT)}" target="_blank" rel="noopener">${t('Sou nova, quero começar')}</a>`}</div></div></div>`); $('#lang').onclick = escolherIdioma; };
 
 routes.login = () => {
   render(`<div class="view noTabs"><div class="topbar"><button class="back" data-go="entrada">‹ ${t('Voltar')}</button><div class="row" style="gap:8px;width:auto">${botaoLetra(true)}${botaoIdioma().replace('langbtn', 'langbtn inline')}</div></div>
@@ -209,9 +218,10 @@ routes.login = () => {
 // CADASTRO POR CONVITE (migração 026) -------------------------------------------
 // Aluna que já treina com o Igor (vinda do Mfit) cria a própria conta. Nasce pausada: ela faz a anamnese
 // e espera o Igor liberar no painel. Ninguém entra no time sem ele liberar.
-routes.convite = () => {
+routes.convite = (modo) => {
+  const DES = modo === 'desafio';
   render(`<div class="view noTabs"><div class="topbar"><button class="back" data-go="entrada">‹ ${t('Voltar')}</button><div class="row" style="gap:8px;width:auto">${botaoLetra(true)}${botaoIdioma().replace('langbtn', 'langbtn inline')}</div></div>
-  <div><h1>${t('Seu cadastro no app')}</h1><p class="muted mt">${t('Pra quem já é aluna do Igor. Leva 1 minuto: depois vem sua ficha (umas perguntas rápidas) e o Igor libera seu treino.')}</p></div>
+  <div><h1>${DES ? t('Desafio grátis de 21 dias') : t('Seu cadastro no app')}</h1><p class="muted mt">${DES ? t('Pra quem ainda não é aluna: 21 dias de treino com o método do Igor, em casa ou na academia. Grátis, sem cartão.') : t('Pra quem já é aluna do Igor. Leva 1 minuto: depois vem sua ficha (umas perguntas rápidas) e o Igor libera seu treino.')}</p></div>
   <form id="fc" novalidate style="display:flex;flex-direction:column;gap:14px">
     <div class="field"><label class="l" for="cn">${t('Nome completo')}</label><input class="input" id="cn" autocomplete="name" autocapitalize="words" maxlength="120"></div>
     <div class="field"><label class="l" for="cw">${t('WhatsApp com DDD')}</label><input class="input" id="cw" type="tel" inputmode="tel" autocomplete="tel" placeholder="62 99999-0000" maxlength="20"></div>
@@ -221,7 +231,7 @@ routes.convite = () => {
     <p class="muted small" style="margin-top:-6px">🔑 ${t('Anota essa senha: é com ela (e não com o WhatsApp) que você entra no app.')}</p>
     <input id="csite" name="site" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
     <p class="err" id="cerr" hidden></p>
-    <button class="btn" id="cbt">${t('Criar meu cadastro')}</button>
+    <button class="btn" id="cbt">${DES ? t('Começar o desafio') : t('Criar meu cadastro')}</button>
     <p class="muted center small">${t('Já tem conta?')} <a href="#" data-go="login" style="display:inline-block;padding:12px 4px">${t('Entrar')}</a></p></form></div>`);
   $('#lang').onclick = escolherIdioma;
   const erro = (m, foco) => { $('#cerr').textContent = m; $('#cerr').hidden = false; if (foco) $(foco).focus(); };
@@ -234,10 +244,10 @@ routes.convite = () => {
     if (senha.length < 6) return erro(t('A senha precisa ter pelo menos 6 letras ou números.'), '#cs');
     { const es = erroSenha(senha, $('#cs2').value); if (es) return erro(es, senha.length < 6 || senha !== senha.trim() ? '#cs' : '#cs2'); }
     $('#cbt').disabled = true; $('#cbt').textContent = t('Criando…');
-    try { await db.cadastroConvite({ nome, whatsapp: wpp, email, senha, site: $('#csite').value }); await db.login(email, senha); await boot(); }
+    try { await db.cadastroConvite({ nome, whatsapp: wpp, email, senha, site: $('#csite').value, ...(DES ? { desafio: true } : {}) }); await db.login(email, senha); await boot(); }
     catch (x) {
       const c = x?.codigo;
-      $('#cbt').disabled = false; $('#cbt').textContent = t('Criar meu cadastro');
+      $('#cbt').disabled = false; $('#cbt').textContent = DES ? t('Começar o desafio') : t('Criar meu cadastro');
       if (c === 'ja_existe') { erro(t('Esse e-mail já tem cadastro. Toca em Entrar aqui embaixo (se esqueceu a senha, lá tem "Esqueci minha senha").')); return; }
       if (c === 'nome') return erro(t('Escreve seu nome completo (nome e sobrenome).'), '#cn');
       if (c === 'whatsapp') return erro(t('Confere o WhatsApp: DDD + número (ex. 62 99999-0000).'), '#cw');
@@ -269,6 +279,62 @@ function telaAguardando() {
   }
   $('#sairC').onclick = async () => { if ((await perguntar(t('Sair da conta?'), t('Pra voltar, você entra com o e-mail e a senha que acabou de criar.'), t('Ficar'), t('Sair'))) !== false) return; await db.logout(); S.perfil = null; go('entrada'); };
 }
+
+// Pedido de avaliação nas lojas (crítico 06/12): só no app da loja, depois de um treino 5 estrelas ou da semana fechada,
+// no máximo 1 vez a cada 4 meses (a Apple e o Google ainda decidem se mostram). Nunca no meio do treino.
+async function pedirAvaliacao() {
+  if (!NATIVO || DEMO) return; const ult = db.LS.get('avaliacaoEm', 0); if (Date.now() - ult < 120 * 86400000) return;
+  const R = window.Capacitor?.Plugins?.InAppReview; if (!R?.requestReview) return;
+  db.LS.set('avaliacaoEm', Date.now()); try { await R.requestReview(); } catch {}
+}
+// Tocou no 🔥: explica a sequência e deixa proteger a semana (viagem, doença). Até 2 semanas a cada 2 meses.
+async function protegerSemana(st, sessoes) {
+  const wk = isoWeek(new Date()), prot = S.perfil?.semanas_protegidas || [], ja = prot.includes(wk);
+  const treinou = sessoes.some(x => x.finalizada_em && isoWeek(new Date(x.finalizada_em)) === wk && treinoCompleto(x));
+  const recentes = prot.filter(w => { const [y, n] = w.split('-').map(Number), [y0, n0] = wk.split('-').map(Number); return (y0 - y) * 52 + (n0 - n) < 9; }).length;
+  overlay(`<div class="modal" id="m"><div class="box" style="padding:18px;display:flex;flex-direction:column;gap:12px"><h2>${fogo(st)}</h2>
+    <p class="muted">${t('São as semanas seguidas em que você treinou. Uma semana sem treino a cada 2 meses não zera.')}</p>
+    ${ja ? `<p>🛡️ ${t('Esta semana já está protegida. Pode descansar sem culpa.')}</p>` : treinou ? `<p class="muted small">${t('Você já treinou esta semana: ela já conta.')}</p>`
+      : recentes >= 2 ? `<p class="muted small">${t('Você já protegeu 2 semanas nos últimos 2 meses. Um treino curto (o ⚡ Express) já segura a sequência.')}</p>`
+      : `<p>${t('Viagem, doença ou semana corrida? Protege esta semana e a sequência não zera.')}</p><button class="btn" id="protOk">🛡️ ${t('Proteger esta semana')}</button>`}
+    <button class="btn ghost sm" id="protX">${t('Fechar')}</button></div></div>`);
+  $('#protX').onclick = closeOverlay;
+  if ($('#protOk')) $('#protOk').onclick = async () => { $('#protOk').disabled = true;
+    try { S.perfil = await db.salvarPerfil({ semanas_protegidas: [...prot, wk].slice(-12) }); closeOverlay(); toast(t('Semana protegida 🛡️ Descansa e volta com tudo.')); routes.home(); }
+    catch { $('#protOk').disabled = false; toast(t('Não deu pra proteger agora. Confere a internet e tenta de novo.'), true); } };
+}
+// DESAFIO GRÁTIS (crítico 06/12) ------------------------------------------------
+// Quem ainda não é aluna faz 21 dias de treino (meta 12). Conta pausada pro resto do app: não vê time, ranking nem alunas.
+const emDesafio = () => !!(S.perfil?.desafio_ini && !S.perfil.ativa && S.perfil.role !== 'admin');
+routes.desafio = async () => {
+  const p = S.perfil; if (!emDesafio()) return go('home');
+  const [pr, ses] = await Promise.all([rapido(db.programaDesafio(), db.LS.get('desafioProg', null)), rapido(db.minhasSessoes(p.id, 60), [])]);
+  if (rotaAtual !== 'desafio') return;
+  if (pr) db.LS.set('desafioProg', pr);
+  const ini = p.desafio_ini, dia = Math.max(1, Math.min(DESAFIO.dias, Math.floor((new Date(diaLocal()) - new Date(ini)) / 86400000) + 1));
+  const feitos = ses.filter(x => x.finalizada_em && diaLocal(x.finalizada_em) >= ini && (x.exercicios_feitos ?? 0) > 0 && !curto(x.exercicios_total, x.duracao_s)).length;
+  const acabou = feitos >= DESAFIO.meta || Math.floor((new Date(diaLocal()) - new Date(ini)) / 86400000) >= DESAFIO.dias;
+  const local = db.LS.get('desafioLocal', /casa/.test(p.local_treino || '') ? 'casa' : 'academia');
+  const treinos = (pr?.programa_treinos || []).filter(x => (/casa/i.test(x.nome) ? 'casa' : 'academia') === local);
+  const fezHoje = ses.some(x => x.finalizada_em && diaLocal(x.finalizada_em) === diaLocal() && (x.exercicios_feitos ?? 0) > 0);
+  const zap = C.WHATSAPP_IGOR ? `https://wa.me/${esc(C.WHATSAPP_IGOR)}?text=${encodeURIComponent(t('Oi Igor! Fiz o desafio de 21 dias no app e quero saber da consultoria.'))}` : '';
+  render(`<div class="view noTabs fx"><div class="topbar"><div class="logo sm">IGOR SOUSA <b>TEAM</b></div><button class="back" id="sairD">${t('Sair')}</button></div>
+  <div><p class="muted">${hoje()}</p><h1>${t('Bora, {nome}?', { nome: esc(primeiroNome(p.nome)) })}</h1></div>
+  ${acabou ? `<div class="card hero"><span class="pill" style="background:rgba(0,0,0,.18);color:#1a0d00">${t('Desafio concluído')}</span><div class="logo" style="font-size:1.75rem;margin:8px 0 4px;color:#1a0d00">${tp(feitos, '{n} treino em 21 dias', '{n} treinos em 21 dias')}</div><p style="color:#1a0d00;font-weight:600">${feitos >= DESAFIO.meta ? t('Você bateu a meta! É esse ritmo que muda o corpo.') : t('Cada treino conta. O próximo passo é ter um treino feito só pra você.')}</p>
+      ${zap ? `<a class="btn dark" style="margin-top:8px" href="${zap}" target="_blank" rel="noopener">${t('Quero a consultoria com o Igor')}</a>` : ''}</div>
+      <p class="muted small">${t('Na consultoria o Igor monta o seu treino pela sua ficha, acompanha cada semana e você entra no time (ranking, prêmios e as meninas treinando junto).')}</p>`
+    : `<div class="card hero"><div class="row between"><span class="pill" style="background:rgba(0,0,0,.18);color:#1a0d00">🔥 ${t('Desafio 21 dias')}</span><span class="small" style="font-weight:700;color:#1a0d00">${t('Dia {d} de {t}', { d: dia, t: DESAFIO.dias })}</span></div>
+      <div class="logo" style="font-size:2.25rem;margin:8px 0 2px;color:#1a0d00">${feitos}<small style="font-size:1.125rem">/${DESAFIO.meta} ${t('treinos')}</small></div>
+      <div class="desaf-barra"><i style="width:${Math.round(100 * Math.min(feitos, DESAFIO.meta) / DESAFIO.meta)}%"></i></div>
+      <p style="color:#1a0d00;font-weight:600;margin-top:6px">${fezHoje ? t('Treino de hoje feito ✓ Amanhã tem mais.') : t('4 treinos por semana e você chega lá. Escolhe um aqui embaixo.')}</p></div>`}
+  ${acabou ? '' : `<div class="row" style="gap:6px"><button class="pill big-pill ${local === 'casa' ? 'on' : ''}" data-dl="casa">🏠 ${t('Em casa')}</button><button class="pill big-pill ${local === 'academia' ? 'on' : ''}" data-dl="academia">🏋️ ${t('Academia')}</button></div>
+  ${treinos.length ? treinos.map(x => `<div class="card"><div class="row between"><div style="min-width:0"><b>${esc(tc(String(x.nome).replace(/^(Em casa|Academia) · /, '')))}</b><p class="muted">${tp((x.exercicios || []).length, '{n} exercício', '{n} exercícios')} · ~${t('{n} min', { n: x.duracao_min || 30 })}</p></div><button class="btn sm" style="width:auto" data-dt="${esc(x.id)}">${t('Começar')}</button></div></div>`).join('') : `<div class="card"><p class="muted">${t('Sem internet pra carregar os treinos agora. Abre de novo com sinal.')}</p></div>`}
+  ${zap ? `<p class="muted small center">${t('Quer um treino feito só pra você?')} <a href="${zap}" target="_blank" rel="noopener" style="display:inline-block;padding:10px 4px">${t('Fala com o Igor')}</a></p>` : ''}`}
+  </div>`);
+  $$('[data-dl]').forEach(b => b.onclick = () => { db.LS.set('desafioLocal', b.dataset.dl); routes.desafio(); });
+  $$('[data-dt]').forEach(b => b.onclick = () => { const x = treinos.find(y => String(y.id) === b.dataset.dt); b.disabled = true; iniciarSessao({ titulo: `Desafio 21 dias · ${x.nome}`, programa_treino_id: x.id, exercicios: exsProg(pr, x), duracao_min: x.duracao_min }).finally(() => { b.disabled = false; }); });
+  $('#sairD').onclick = async () => { if ((await perguntar(t('Sair da conta?'), t('Pra voltar, você entra com o e-mail e a senha que criou.'), t('Ficar'), t('Sair'))) !== false) return; await db.logout(); S.perfil = null; go('entrada'); };
+};
 
 // HOME -----------------------------------------------------------------------
 // Treinos feitos sem sinal entram na contagem na hora (sequência, meta, treino de hoje), antes de subir pro banco.
@@ -334,7 +400,8 @@ routes.home = async () => {
   const prox = proximoTreino(plano, sessoes);
   const sf = sa ? seriesFeitas(sa) : 0;
   const dow = new Date().getDay(), resumoAnt = [1, 2, 3].includes(dow) ? A.resumoSemana({ sessoes, cargas: db.LS.get('cargas', {}), perfil: p, semanaKey: isoWeek(new Date(Date.now() - 7 * 86400000)), isoWeek, kcalDe: x => K.kcalFeito(S.perfil, Math.round((x.duracao_s || 0) / 60), x.esforco), semanasSeguidas: st.semanas }) : null;
-  render(`<div class="view fx"><div class="topbar"><div class="logo sm">IGOR SOUSA <b>TEAM</b></div>${st.semanas ? `<span class="pill on" title="${t('semanas seguidas treinando')}">${fogo(st)}</span>` : ''}</div>
+  let cardsDia = [];
+  render(`<div class="view fx"><div class="topbar"><div class="logo sm">IGOR SOUSA <b>TEAM</b></div>${st.semanas ? `<button class="pill on" id="fogo" title="${t('semanas seguidas treinando')}" style="border:0;min-height:36px">${fogo(st)}</button>` : ''}</div>
   <div><p class="muted">${hoje()}${p.plano === 'personalizado' ? ` <span class="pill" style="vertical-align:middle">${t('Personalizado')}</span>` : ''}</p><h1>${t('Bora, {nome}?', { nome: esc(primeiroNome(p.nome)) })}</h1></div>
   ${!p.anamnese_em && p.role !== 'admin' ? (p.objetivo ? `<div class="card" style="border:1px solid var(--accent)"><b style="font-size:1rem">${t('Confere sua ficha')}</b><p class="muted">${t('O Igor já preencheu o que você respondeu antes. É só conferir e completar o que faltar.')}</p><button class="btn sm mt" id="anam" style="width:100%">${t('Conferir agora')}</button></div>` : `<div class="card" style="border:1px solid var(--accent)"><b style="font-size:1rem">${t('Falta me contar de você')}</b><p class="muted">${t('Perguntas rápidas (uns 3 min) pro Igor montar o seu treino.')}</p><button class="btn sm mt" id="anam" style="width:100%">${t('Responder agora')}</button></div>`) : ''}
   ${sa && sa.fimEm ? `<div class="card hero"><span class="pill" style="background:rgba(0,0,0,.18);color:#1a0d00">${t('Falta enviar')}</span><div class="logo" style="font-size:1.75rem;margin:8px 0 4px;color:#1a0d00">${esc(nomeTreino(sa.titulo))}</div><p style="color:#1a0d00;font-weight:600">${t('Seu treino ainda não foi registrado: falta tocar em Enviar (o esforço e o recado pro Igor).')}</p><button class="btn dark" style="margin-top:8px" data-go="fim">${t('Enviar agora')}</button></div>`
@@ -346,15 +413,12 @@ routes.home = async () => {
     <button class="btn dark" style="margin-top:8px" data-go="treino" data-arg="${esc(prox.letra)}">${t('Abrir treino')}</button>${prox.repete ? `<button class="back" id="seguirMeia" style="color:#1a0d00;text-decoration:underline">${t('Não, seguir pro próximo')}</button>` : ''}${inicioDaSemana(plano) === prox.letra && !semCount ? `<button class="back" id="semTroca" style="color:#1a0d00;text-decoration:underline">${t('Você escolheu começar a semana por ele · trocar')}</button>` : ''}</div>`
     : `<div class="card"><b>${t('Seu treino do mês tá chegando.')}</b><p class="muted">${t('O Igor tá montando com base na sua ficha. Enquanto isso, os programas extras já estão liberados.')}</p></div>`)}
   ${!sa ? seletorPlanilha(plano) : '' /* Início focado (30/11): o treino de hoje vem primeiro, a troca de planilha logo abaixo */}
-  ${avisoVencimento(plano)}${!sa ? cardSeuMes(plano) : ''}
-  ${p.local_treino === 'casa' && (plano?.opcoes || []).some(o => o.slot !== (plano.slot || 1) && /casa/i.test(o.titulo || '')) ? `<div class="card" style="border:1px solid var(--line)"><b style="font-size:0.9375rem">🏠 ${t('Hoje vai treinar em casa?')}</b><p class="muted">${t('O Igor já fez sua planilha {x}.', { x: esc(nomePlanilha(plano.opcoes.find(o => o.slot !== (plano.slot || 1) && /casa/i.test(o.titulo || '')))) })}</p><button class="btn sm mt" data-planilha="${plano.opcoes.find(o => o.slot !== (plano.slot || 1) && /casa/i.test(o.titulo || '')).slot}">${t('Usar a planilha de casa')}</button></div>` /* 05/12: ela já tem a planilha de casa, não manda chamar o Igor */ : p.local_treino === 'casa' && !db.LS.get('casaOk') && (plano?.treinos || []).some(x => x.exercicios.some(e => /m[aá]quina|cadeira|mesa|leg|polia|cabo|puxada|smith|graviton|hack|crossover|banco/i.test(e.nome))) ? `<div class="card" id="casa" style="border:1px solid var(--line)"><b style="font-size:0.9375rem">🏠 ${t('Você treina em casa?')}</b><p class="muted">${(S.programas || db.LS.get('programas', [])).some(x => /casa/.test(x.slug) && (x.programa_treinos || []).length) ? t('Seu treino do mês tem aparelhos de academia. Chama o Igor pra adaptar pra casa. Enquanto isso, os programas extras sem aparelho estão liberados.') : t('Seu treino do mês tem aparelhos de academia. Chama o Igor pra ele adaptar pra casa.')}</p><div class="row mt" style="gap:8px"><a class="btn sm" style="flex:2" href="https://wa.me/${esc(C.WHATSAPP_IGOR)}?text=${encodeURIComponent('Oi Igor! Treino em casa, dá pra adaptar meu treino do mês?')}" target="_blank" rel="noopener">${t('Chamar o Igor')}</a><button class="btn ghost sm" id="casaOk" style="flex:1">${t('Ok')}</button></div></div>` : ''}${(pc => /casa/.test(p.local_treino || '') && pc ? `<button class="card row" data-go="programa" data-arg="${esc(pc.slug)}" style="gap:12px;text-align:left;border:1px solid var(--line);color:var(--fg);width:100%"><div style="font-size:1.5rem">🏠</div><div style="flex:1"><b style="font-size:0.9375rem">${t('Treino em casa')}</b><p class="muted">${t('Treinos sem aparelho, prontos pra fazer aí.')}</p></div><span style="color:var(--accent-t)">›</span></button>` : '')((S.programas || db.LS.get('programas', [])).find(x => /casa/.test(x.slug) && (x.programa_treinos || []).length))}
-  ${!sa ? A.cardVolta(p, sessoes, prox) : ''}
-  ${resp ? `<button class="card" id="resp" style="text-align:left;border:1px solid var(--accent);color:var(--fg);width:100%"><b style="font-size:0.9375rem">💬 ${t('O Igor te respondeu')}</b><p class="muted">"${esc(tlivre(ultimaFala(resp.resposta_igor)))}"</p><p class="small mt" style="color:var(--accent-t)">${t('toca pra ver')}</p></button>` : ''}
-  ${recado && !resp ? `<${recado.midia_url ? `a href="${esc(recado.midia_url)}" target="_blank" rel="noopener"` : 'div'} class="card row" style="gap:12px;color:var(--fg);text-decoration:none"><div style="width:44px;height:44px;border-radius:50%;background:${recado.midia_url ? 'var(--accent)' : '#2a2a2e'};display:grid;place-items:center;flex-shrink:0;color:${recado.midia_url ? 'var(--accent-ink)' : 'var(--accent-t)'};font-size:1.125rem">${recado.midia_url ? '▶' : '💬'}</div><div style="flex:1;min-width:0"><b style="font-size:0.9375rem">${t('Recado do Igor')}</b><p class="muted">${esc(tlivre(recado.texto || ''))}${recado.midia_url ? ' · ' + t('toca pra ouvir') : ''}</p></div></${recado.midia_url ? 'a' : 'div'}>` : ''}
+  ${(cardsDia = [(resp ? `<button class="card" id="resp" style="text-align:left;border:1px solid var(--accent);color:var(--fg);width:100%"><b style="font-size:0.9375rem">💬 ${t('O Igor te respondeu')}</b><p class="muted">"${esc(tlivre(ultimaFala(resp.resposta_igor)))}"</p><p class="small mt" style="color:var(--accent-t)">${t('toca pra ver')}</p></button>` : ''), (!sa ? A.cardVolta(p, sessoes, prox) : ''), avisoVencimento(plano), (!sa ? cardSeuMes(plano) : ''), (p.local_treino === 'casa' && (plano?.opcoes || []).some(o => o.slot !== (plano.slot || 1) && /casa/i.test(o.titulo || '')) ? `<div class="card" style="border:1px solid var(--line)"><b style="font-size:0.9375rem">🏠 ${t('Hoje vai treinar em casa?')}</b><p class="muted">${t('O Igor já fez sua planilha {x}.', { x: esc(nomePlanilha(plano.opcoes.find(o => o.slot !== (plano.slot || 1) && /casa/i.test(o.titulo || '')))) })}</p><button class="btn sm mt" data-planilha="${plano.opcoes.find(o => o.slot !== (plano.slot || 1) && /casa/i.test(o.titulo || '')).slot}">${t('Usar a planilha de casa')}</button></div>` /* 05/12: ela já tem a planilha de casa, não manda chamar o Igor */ : p.local_treino === 'casa' && !db.LS.get('casaOk') && (plano?.treinos || []).some(x => x.exercicios.some(e => /m[aá]quina|cadeira|mesa|leg|polia|cabo|puxada|smith|graviton|hack|crossover|banco/i.test(e.nome))) ? `<div class="card" id="casa" style="border:1px solid var(--line)"><b style="font-size:0.9375rem">🏠 ${t('Você treina em casa?')}</b><p class="muted">${(S.programas || db.LS.get('programas', [])).some(x => /casa/.test(x.slug) && (x.programa_treinos || []).length) ? t('Seu treino do mês tem aparelhos de academia. Chama o Igor pra adaptar pra casa. Enquanto isso, os programas extras sem aparelho estão liberados.') : t('Seu treino do mês tem aparelhos de academia. Chama o Igor pra ele adaptar pra casa.')}</p><div class="row mt" style="gap:8px"><a class="btn sm" style="flex:2" href="https://wa.me/${esc(C.WHATSAPP_IGOR)}?text=${encodeURIComponent('Oi Igor! Treino em casa, dá pra adaptar meu treino do mês?')}" target="_blank" rel="noopener">${t('Chamar o Igor')}</a><button class="btn ghost sm" id="casaOk" style="flex:1">${t('Ok')}</button></div></div>` : ''), ((pc => /casa/.test(p.local_treino || '') && pc ? `<button class="card row" data-go="programa" data-arg="${esc(pc.slug)}" style="gap:12px;text-align:left;border:1px solid var(--line);color:var(--fg);width:100%"><div style="font-size:1.5rem">🏠</div><div style="flex:1"><b style="font-size:0.9375rem">${t('Treino em casa')}</b><p class="muted">${t('Treinos sem aparelho, prontos pra fazer aí.')}</p></div><span style="color:var(--accent-t)">›</span></button>` : '')((S.programas || db.LS.get('programas', [])).find(x => /casa/.test(x.slug) && (x.programa_treinos || []).length))), (recado && !resp ? `<${recado.midia_url ? `a href="${esc(recado.midia_url)}" target="_blank" rel="noopener"` : 'div'} class="card row" style="gap:12px;color:var(--fg);text-decoration:none"><div style="width:44px;height:44px;border-radius:50%;background:${recado.midia_url ? 'var(--accent)' : '#2a2a2e'};display:grid;place-items:center;flex-shrink:0;color:${recado.midia_url ? 'var(--accent-ink)' : 'var(--accent-t)'};font-size:1.125rem">${recado.midia_url ? '▶' : '💬'}</div><div style="flex:1;min-width:0"><b style="font-size:0.9375rem">${t('Recado do Igor')}</b><p class="muted">${esc(tlivre(recado.texto || ''))}${recado.midia_url ? ' · ' + t('toca pra ouvir') : ''}</p></div></${recado.midia_url ? 'a' : 'div'}>` : '')].filter(Boolean), cardsDia[0] || '') /* Início (crítico 06/12): acima da dobra só o treino de hoje + 1 card do dia; o resto desce */}
   <div class="grid2">
     <button class="card" data-go="pontos" style="text-align:left;border:0;color:var(--fg)"><h3>${esc(!desafio?.titulo || desafio.titulo === 'Desafio do mês' ? t('Desafio do mês') : desafio.titulo)}</h3><div class="big" style="margin:6px 0 4px">${mesCount}<small>/${tp(dmeta, '{n} treino', '{n} treinos')}</small></div><div class="bar"><i style="width:${Math.min(100, mesCount / dmeta * 100)}%"></i></div><p class="muted mt" id="desaf">${mesCount >= dmeta ? t('Batido! 🎉') : tp(dmeta - mesCount, 'Falta {n} pra +{b} pts', 'Faltam {n} pra +{b} pts', { b: desafio?.pontos_bonus || 200 })}</p></button>
     <div class="card"><h3>${t('Meta da semana')}</h3><div class="big" style="margin:6px 0 4px">${semCount}<small>/${tp(meta, '{n} treino', '{n} treinos')}</small></div><div class="row" style="gap:4px">${Array.from({ length: meta }, (_, i) => `<i class="dot ${i < semCount ? 'on' : ''}"></i>`).join('')}</div><p class="muted mt">${semCount >= meta ? t('Semana fechada 💪') : tp(meta - semCount, 'Falta {n} · você consegue', 'Faltam {n} · você consegue')}</p></div>
   </div>
+  ${cardsDia.slice(1).join('')}<div id="duplaHome"></div>
   <button class="card home-rank" id="rankHome" data-go="comunidade" style="text-align:left;border:1px solid var(--line);color:var(--fg);width:100%"><b style="font-size:0.9375rem">🏆 ${t('Ranking do mês')}</b><p class="muted">${t('Carregando…')}</p></button>
   <div class="grid2 home-atalhos"><button class="card home-loja" data-go="pontos" style="text-align:left;border:1px solid var(--line);color:var(--fg)"><img src="icons/premios/premio-camiseta-essencial.webp" alt="" width="360" height="391" loading="lazy" style="width:40px;height:auto;float:right;margin:-4px -4px 0 6px"><b style="font-size:0.9375rem">🎁 ${t('Loja do time')}</b><p class="muted">${(() => { const pts = p.pontos || 0, pr = PREMIOS.find(x => x.pts > pts); return PREMIOS.some(x => pts >= x.pts) ? t('Dá pra trocar seus pontos!') : pr ? t('{n} pts · faltam {f} {x}', { n: num(pts), f: num(pr.pts - pts), x: t(pr.curto || pr.nome) }) : t('{n} pts', { n: num(pts) }); })()}</p></button><button class="card home-ia" data-go="assistente" style="text-align:left;border:1px solid var(--line);color:var(--fg)"><b style="font-size:0.9375rem">💬 ${t('Tira-dúvidas 24h')}</b><p class="muted">${t('Resposta na hora')}</p></button></div>
   ${W.cardHtml(p, sessoes, db.LS) /* aparece também pro Igor (admin), pra ele ver o que a aluna vê */}
@@ -369,8 +433,11 @@ routes.home = async () => {
   W.ligar(p, sessoes, db.LS, { $, toast });
   if ($('#resumoSem')) $('#resumoSem').onclick = () => { A.resumoVisto(resumoAnt.semanaKey); go('semana', resumoAnt.semanaKey + '|home'); };
   if ($('.volta-x')) $('.volta-x').onclick = () => { A.voltaVisto(); $('#volta')?.remove(); };
+  if ($('#fogo')) $('#fogo').onclick = () => protegerSemana(st, sessoes);
+  if ($('#voltaExpress')) $('#voltaExpress').onclick = e => { A.voltaVisto(); db.LS.set('versaoExpress', diaLocal()); go('treino', e.currentTarget.dataset.letra); };
   const ult = sessoes.find(s => s.finalizada_em); A.avisarSW({ ultimo: ult?.finalizada_em || null, nome: primeiroNome(p.nome), proximo: prox ? t('Treino {l}', { l: prox.letra }) : t('treino') });
   ligaSeletorPlanilha(() => routes.home());
+  if (db.minhaDupla) rapido(db.minhaDupla(), null, 6000).then(d => { const el = $('#duplaHome'); if (el && d && rotaAtual === 'home') el.outerHTML = A.cardDupla(d); });
   rapido(db.comunidade(), null, 6000).then(d => { const el = $('#rankHome'); if (el && rotaAtual === 'home') el.innerHTML = d ? A.htmlRankHome(d, meuMes) : `<b style="font-size:0.9375rem">🏆 ${t('Ranking do mês')}</b><p class="muted">${t('Toca pra ver o ranking e quem treinou hoje.')}</p>`; });
   if (A.passeioPendente(p) && !S.fotosPend && !$('#overlay')?.innerHTML && !document.querySelector('.bv')) setTimeout(() => { if (rotaAtual === 'home' && !S.fotosPend && !$('#overlay')?.innerHTML && !document.querySelector('.tour')) A.passeio(p); }, 500);
   $$('.semop').forEach(b => b.onclick = () => { db.LS.set('inicioSemana', { semana: isoWeek(new Date()), letra: b.dataset.letra }); routes.home(); toast(t('Semana começa pelo Treino {l} ✓', { l: b.dataset.letra })); });
@@ -955,9 +1022,9 @@ routes.sessao = () => {
     if (prDrop.length) sets.forEach(st => { if (!st.done && !st.drops) st.drops = prDrop.map(() => ({ kg: '', reps: '' })); }); // quedas prescritas já aparecem (com as reps do Igor de exemplo)
     const phKg = k => pir ? (v => v != null && v !== '' && !isNaN(v) ? dec(v) : 'kg')(sugKg(s, i, k)) : (e.ultima?.kg != null ? dec(e.ultima.kg) : 'kg'); // pirâmide: a carga daquela série da última vez
     return `<div class="bloco" data-i="${i}">
-      <div class="row between" style="align-items:flex-start;gap:8px"><div style="min-width:0">${bi ? `<span class="tag">A${n + 1}</span> ` : ''}${aq ? `<span class="tag">${T('Reconhecimento')}</span>` : ''}<h1 style="font-size:${bi ? 1.625 : 2}rem">${esc(tc(nomeBase))}</h1></div></div>
-      <p class="muted">${e.series > 1 ? (e.circuito ? T('{n} voltas ×', { n: e.series }) : T('{n} séries ×', { n: e.series })) + ' ' : ''}${esc(tc(e.reps))}${!bi && e.descanso_s ? ' · ' + T('descanso {n}s', { n: e.descanso_s }) : ''}</p>
-      ${ex ? `<p class="muted small">${esc(ex)}</p>` : ''}
+      ${bi ? `${aq ? `<span class="tag">${T('Reconhecimento')}</span>` : ''}<h1 class="bi-nome">${esc(tc(nomeBase))}</h1>` /* bi-set (crítico 06/12): o nome já está na aba A1/A2; aqui fica pequeno e as séries 1 e 2 aparecem sem rolar */ : `<div class="row between" style="align-items:flex-start;gap:8px"><div style="min-width:0">${aq ? `<span class="tag">${T('Reconhecimento')}</span>` : ''}<h1 style="font-size:2rem">${esc(tc(nomeBase))}</h1></div></div>`}
+      <p class="muted">${e.series > 1 ? (e.circuito ? T('{n} voltas ×', { n: e.series }) : T('{n} séries ×', { n: e.series })) + ' ' : ''}${esc(tc(e.reps))}${!bi && e.descanso_s ? ' · ' + T('descanso {n}s', { n: e.descanso_s }) : ''}${bi && ex ? ` · <span class="small">${esc(ex)}</span>` : ''}</p>
+      ${ex && !bi ? `<p class="muted small">${esc(ex)}</p>` : ''}
       ${!e.alternativa && e.nome !== e.original ? `<div class="trocado-hoje"><span class="small">⇄ ${T('Trocado só hoje')}</span><button class="btn ghost sm swap" style="width:auto" data-i="${i}">↺ ${T('Voltar pro {x}', { x: esc(tc(e.original)) })}</button></div>` : ''}
       ${tecnicaDe(e) ? `<p class="tecnica">💡 ${esc(tc(tecnicaDe(e)))}</p>${glossario(tecnicaDe(e))}` : ''}
       ${t && lado ? `<p class="muted small">${T('Eu apito na metade pra você trocar de lado.')}</p>` : ''}
@@ -980,7 +1047,7 @@ routes.sessao = () => {
       ${!t && !sc && e.ultima?.kg != null ? `<div class="row between mt" style="gap:8px"><p class="muted small" style="flex:1">${pir ? T('Última vez (série mais pesada):') : T('Última vez:')} <b style="color:var(--fg)">${e.ultima.drops?.length ? fmtDrops(e.ultima.kg, e.ultima.reps, e.ultima.drops) : `${dec(e.ultima.kg)} kg × ${e.ultima.reps ?? '–'}`}</b>.${pir ? ((u => u.length >= 2 && u.every(z => repsNum(z.reps) != null && repsAlvo(e.reps, (z.n || 1) - 1) && repsNum(z.reps) >= repsAlvo(e.reps, (z.n || 1) - 1)) ? ' ' + T('Fez todas as reps: tenta subir um pouco em cada série.') : '')(e.ultima.sets || [])) /* pirâmide também avisa quando é hora de subir (Carla 05/12) */ : ' ' + (topoMeta(e.reps) && repsNum(e.ultima.reps) != null ? (rU => rU.every(r => r != null && r >= topoMeta(e.reps)) ? T('Fez as {n}: tenta subir um pouco.', { n: topoMeta(e.reps) }) : rU.length > 1 && rU.some(r => r != null && r >= topoMeta(e.reps)) ? T('Fez {x}: mantém o peso e busca as {n} em todas.', { x: rU.map(r => r ?? '–').join('/'), n: topoMeta(e.reps) }) : T('Mantém o peso e busca as {n}.', { n: topoMeta(e.reps) }))((e.ultima.sets?.length ? e.ultima.sets.filter(z => +z.kg === +e.ultima.kg) : [e.ultima]).map(z => repsNum(z.reps))) : T('Fácil? Sobe a carga.'))}</p><button class="btn ghost sm hist" data-i="${i}">${T('histórico')}</button></div>` : ''}
     </div>`;
   };
-  const hint = passo.length > 3 ? t('Circuito: faz um exercício atrás do outro, do <b>A1</b> ao <b>A{n}</b>. Descansa só no fim da volta.', { n: passo.length }) : t(passo.length > 2 ? 'Tri-set: faz uma série do <b>A1</b>, emenda no <b>A2</b> e no <b>A3</b>. Descansa só depois do A3.' : bi ? 'Bi-set: faz uma série do <b>A1</b> e emenda direto no <b>A2</b>. Descansa só depois do A2. O botão laranja da linha marca a série feita.'
+  const hint = passo.length > 3 ? t('Circuito: faz um exercício atrás do outro, do <b>A1</b> ao <b>A{n}</b>. Descansa só no fim da volta.', { n: passo.length }) : t(passo.length > 2 ? 'Tri-set: faz uma série do <b>A1</b>, emenda no <b>A2</b> e no <b>A3</b>. Descansa só depois do A3.' : bi ? 'Bi-set: uma série do <b>A1</b>, emenda no <b>A2</b> e só depois descansa.'
     : tempo(s.exs[passo[0]].reps) ? 'Exercício de tempo: toca no <b>▶</b> que eu conto pra você.'
     : temDrop(s.exs[passo[0]]) ? 'Drop: faz a série e as quedas emendadas. <b>Toca no ⏱ só depois da última queda</b>: aí começa o descanso.'
     : s.exs[passo[0]].descanso_s ? 'Terminou a série? <b>Toca no ⏱ da linha</b>: marca a série como feita e já começa o descanso.' : 'Terminou a série? <b>Toca no ✓</b> pra marcar.');
@@ -1340,7 +1407,7 @@ function ptsEncerrar(s, fim = Date.now()) { const c = contaObr(s), dur = Math.fl
 function seriesDaSessao(s) {
   const rows = [];
   // Cada série vai com o nome do exercício que ela fez de verdade (trocou no meio? cada uma no seu)
-  s.exs.forEach((e, i) => s.sets[i].forEach((st, k) => { if (!st.done) return; const nome = st.nome || e.nome; const kg = st.kg; /* campo vazio = sem carga (o ✓ já preenche com a sugestão; se ela apagou, não grava escondido) */ const dr = temDrop(e) ? dropsDe(st) : [], r1 = tempo(e.reps) || distancia(e.reps) ? null : st.reps !== '' ? repsSerie(st, dr.length > 0) : (repsAlvo(e.reps, k) || null); rows.push({ exercicio_id: st.nome ? st.eid : (e.nome === e.original ? (e.id || null) : null), exercicio_nome: nome, n: serieN(e, k), kg: kg === '' || semCarga(e) ? null : numero(kg), reps: dr.length && r1 != null ? r1 + dr.reduce((a, d) => a + (d.reps || 0), 0) : r1, ...(dr.length ? { drops: dr } : {}), feita: true }); })); // série de tempo não inventa reps; drop: reps = soma (12+8+6) e as quedas vão em "drops"
+  s.exs.forEach((e, i) => s.sets[i].forEach((st, k) => { if (!st.done) return; const nome = st.nome || e.nome; const kg = st.kg; /* campo vazio = sem carga (o ✓ já preenche com a sugestão; se ela apagou, não grava escondido) */ const dr = temDrop(e) ? dropsDe(st) : [], r1 = tempo(e.reps) || distancia(e.reps) ? null : st.reps !== '' ? repsSerie(st, dr.length > 0) : (repsAlvo(e.reps, k) || null); rows.push({ exercicio_id: st.nome ? st.eid : (e.nome === e.original ? (e.id || null) : null), exercicio_nome: nome, n: serieN(e, k), kg: kg === '' || semCarga(e) ? null : numero(kg), reps: dr.length && r1 != null ? r1 + dr.reduce((a, d) => a + (d.reps || 0), 0) : r1, ...(dr.length ? { drops: dr } : {}), ...(st.nome && st.nome !== e.nome ? { trocado_de: e.nome } : {}), feita: true }); })); // série de tempo não inventa reps; drop: reps = soma (12+8+6) e as quedas vão em "drops"
   return rows;
 }
 // Guardou na fila com sinal (4G travado, treino começado sem sinal): já tenta mandar, sem esperar ela fechar o app.
@@ -1379,6 +1446,8 @@ routes.fim = () => {
     const recordes = s.exs.map((e, i) => { const mx = Math.max(0, ...s.sets[i].filter((x, k) => x.done && bateuMeta(x.reps, e.reps, k)).map(x => numero(x.kg) || 0)); return !semCarga(e) && e.ultima?.kg && mx > +e.ultima.kg ? `${e.nome} ${dec(mx)} kg` : null; }).filter(Boolean).slice(0, 3);
     const pontos = await enviarSessao(s, { esforco: +$('#esf .on').dataset.v, nota: +$('#nota .on').dataset.v, comentario: [$('#fb').value.trim(), dor].some(Boolean) && [$('#fb').value.trim(), dor, s.nPausas ? `⏸ ${s.nPausas} ${s.nPausas > 1 ? 'pausas' : 'pausa'}` : '', (f => f.length ? 'faltou: ' + f.join(', ') : '')(obrigatorios(s).filter(i => !completo(s, i)).map(i => s.exs[i].nome))].filter(Boolean).join(' · ') || null }); // pro Igor (em português): interrupções e o que faltou, junto do que ela escreveu (sem texto dela não vira feedback pra responder)
     const esfN = +$('#esf .on').dataset.v;
+    { const notaN = +$('#nota .on').dataset.v, wk = isoWeek(new Date()), feitasSem = (S.sessoes || []).filter(x => x.finalizada_em && isoWeek(new Date(x.finalizada_em)) === wk && treinoCompleto(x)).length + (nObr >= obr.length ? 1 : 0);
+      if (pontos && (notaN >= 10 || feitasSem === (S.perfil?.dias_semana || 4))) setTimeout(pedirAvaliacao, 2500); } // 5 estrelas ou fechou a semana agora: pede a nota da loja
     // Volume do treino = soma de kg × reps das séries feitas (sem peso não entra); compara com a última vez desse mesmo treino
     const vol = Math.round(s.exs.reduce((a, e, i) => a + (semCarga(e) ? 0 : s.sets[i].filter(x => x.done).reduce((b, x) => b + (numero(x.kg) || 0) * (numero(x.reps) || 0), 0)), 0));
     const vCompleto = nObr >= obr.length, vh = db.LS.get('volHist', {}), vk = (S.perfil?.id || '') + '|' + s.titulo + (s.express ? '|express' : ''), volAnt = vCompleto ? vh[vk] || null : null; if (vol > 0 && vCompleto) { vh[vk] = vol; db.LS.set('volHist', vh); } // só compara treino inteiro com treino inteiro (Express com Express)
@@ -1580,7 +1649,7 @@ routes.card = async (arg) => { try { ['800 54px "Barlow Condensed"', '500 30px B
     <p class="muted mt small">${esc(primeiroNome(S.perfil.nome))} · ${esc(nomeCurto(d.titulo))}${d.express ? ' · ⚡ ' + t('Express') : ''} · ${esc(C.INSTAGRAM)}</p></div></div>
   ${d.recordes?.length && d.completo !== false ? `<div class="card" style="border:1px solid var(--accent)"><b>🏆 ${tp(d.recordes.length, 'Recorde!', 'Recordes!')}</b><p class="muted">${esc(d.recordes.join(' · '))} · ${t('mais do que da última vez')}</p></div>` : ''}
   ${d.vol > 0 && d.completo !== false ? `<div class="card"><b>🏋️ ${t('Peso total levantado: {n} kg', { n: num(d.vol) })}</b><p class="muted">${d.volAnt && d.vol > d.volAnt ? t('+{n}% que da última vez nesse treino', { n: Math.round((d.vol - d.volAnt) / d.volAnt * 100) || 1 }) : d.volAnt ? t('Soma de tudo que você levantou hoje (peso × repetições).') : t('Soma de tudo que você levantou hoje (peso × repetições). Da próxima vez a gente compara.')}</p></div>` : ''}
-  ${semStory ? `<div class="card"><p style="font-weight:600">${d.total && d.ex >= d.total ? t('Feito inteiro ✓ e ficou no seu histórico. Treino com menos de 10 min não pontua (regra do time): da próxima, com 10 min ou mais, vale 50 pontos e dá um card pro story 💪') : t('Ficou no seu histórico. Da próxima, faz inteiro que vale 50 pontos e dá um card pro story 💪')}</p></div><div class="row"><button class="btn sm" style="flex:1" data-go="home">${t('Voltar pro início')}</button><button class="btn ghost sm" style="flex:1" data-go="evolucao">${t('Minha evolução')}</button></div>` : `<div class="row"><button class="btn sm" style="flex:1" id="share">${t('Postar no story')}</button><button class="btn ghost sm" style="flex:1" data-go="evolucao">${t('Minha evolução')}</button></div>
+  ${semStory ? `<div class="card"><p style="font-weight:600">${d.total && d.ex >= d.total ? t('Feito inteiro ✓ e ficou no seu histórico. Treino com menos de 10 min não pontua (regra do time): da próxima, com 10 min ou mais, vale 50 pontos e dá um card pro story 💪') : t('Ficou no seu histórico 💪 Da próxima, com 10 min ou mais já pontua, mesmo sem terminar.')}</p></div><div class="row"><button class="btn sm" style="flex:1" data-go="home">${t('Voltar pro início')}</button><button class="btn ghost sm" style="flex:1" data-go="evolucao">${t('Minha evolução')}</button></div>` : `<div class="row"><button class="btn sm" style="flex:1" id="share">${t('Postar no story')}</button><button class="btn ghost sm" style="flex:1" data-go="evolucao">${t('Minha evolução')}</button></div>
   <button class="btn ghost sm" id="shareFoto">📸 ${t('Story com a sua foto de fundo')}</button>`}
   ${d.titulo === 'Cardio 20 min' || d.hiit || d.express || d.ex === 0 || d.completo === false ? '' : `<button class="btn ghost sm" data-go="assistente" data-arg='${esc(JSON.stringify({ pergunta: t('Me passa um cardio de 20 minutos pra fazer agora'), contexto: 'Ela acabou de terminar o ' + (d.titulo || 'treino') + '.', enviar: true, cardio: true }))}'>🔥 ${t('Quer um cardio de 20 min agora?')}</button>`}
   ${A.lembreteSuportado() && !A.lembreteLigado() && Notification.permission === 'default' && !db.LS.get('lembretePerg') ? `<div class="card" id="lemb"><b style="font-size:0.9375rem">🔔 ${t('Quer que eu te lembre se passar uns dias sem treinar?')}</b><p class="muted">${t('Um aviso carinhoso, sem cobrança. Dá pra desligar no Perfil.')}</p><div class="row mt"><button class="btn ghost sm" id="lembN" style="flex:1">${t('Agora não')}</button><button class="btn sm" id="lembS" style="flex:1">${t('Quero')}</button></div></div>` : ''}
@@ -2399,7 +2468,7 @@ routes.pontos = async () => {
   const nomeLog = l => { if (l.motivo === 'ranking') { const k = A.BONUS_RANKING.indexOf(+l.pontos); return k >= 0 ? t('{n}º lugar no ranking do mês', { n: k + 1 }) : t('Ranking do mês'); } if (l.motivo !== 'treino') return null; const x = porId[l.ref]; if (x?.titulo === 'Treino com o Igor') return t('Treino com o Igor'); if (/^⚡ Express/.test(x?.comentario || '')) return t('Treino Express'); if (+l.pontos < 50) return x?.exercicios_total ? t('Treino ({a} de {b})', { a: x.exercicios_feitos, b: x.exercicios_total }) : t('Treino pela metade'); return null; };
   const p = p0 || S.perfil; S.perfil = p; const log = log0 || db.LS.get('pontosLog', []); if (log0) db.LS.set('pontosLog', log0.slice(0, 30));
   if (rotaAtual !== 'pontos') return;
-  const nomes = { treino: 'Treino completo', semana: 'Meta da semana batida', desafio: 'Desafio do mês', story: 'Card no story', checkin: 'Check-in com foto', evolucao: 'Foto de evolução', indicacao: 'Amiga indicada', renovacao: 'Mês renovado' };
+  const nomes = { treino: 'Treino completo', semana: 'Meta da semana batida', desafio: 'Desafio do mês', story: 'Card no story', checkin: 'Check-in com foto', evolucao: 'Foto de evolução', indicacao: 'Amiga indicada', renovacao: 'Mês renovado', dupla: 'Dupla do mês bateu a meta', ranking: 'Bônus do ranking do mês' };
   render(`<div class="view fx"><button class="back" data-go="evolucao" style="align-self:flex-start">‹ ${t('Evolução')}</button><div class="topbar"><h2>${t('Meus pontos')}</h2><span class="pill on">${t('{n} pts', { n: num(p.pontos) })}</span></div>
   <div class="row between"><h3>🎁 ${t('Loja do time')}</h3><span class="muted small">${t('Seus pontos não zeram.')}</span></div>
   ${(() => { const prox = PREMIOS.find(x => x.pts > p.pontos), ja = PREMIOS.some(x => p.pontos >= x.pts);
@@ -2536,9 +2605,10 @@ async function verTreinoDoDia(x) {
   if (!rows) return el.innerHTML = `<p class="muted">${x.pendente ? t('Esse treino ainda tá esperando sinal pra subir. As séries aparecem aqui depois.') : t('Sem internet pra mostrar as séries agora.')}</p>`;
   // drop: no banco reps = soma (12+4+4); aqui mostra "40×12 → 30×4 → 20×4" e corrige só a 1ª parte
   const dropsR = r => Array.isArray(r.drops) && r.drops.length ? r.drops : null, repsP = r => dropsR(r) && r.reps != null ? Math.max(0, r.reps - r.drops.reduce((a, d) => a + (+d.reps || 0), 0)) || r.reps : r.reps;
-  const txt = r => dropsR(r) ? fmtDrops(r.kg, repsP(r), r.drops) : r.kg != null ? (r.reps != null ? t('{kg} kg, {n} vezes', { kg: dec(r.kg), n: r.reps }) : `${dec(r.kg)} kg`) : r.reps != null ? tp(r.reps, '{n} vez', '{n} vezes') : '✓';
+  const txt = r => (r.trocado_de && r.trocado_de !== r.exercicio_nome ? `↔ ${esc(tc(r.exercicio_nome))}: ` : '') + txt0(r);
+  const txt0 = r => dropsR(r) ? fmtDrops(r.kg, repsP(r), r.drops) : r.kg != null ? (r.reps != null ? t('{kg} kg, {n} vezes', { kg: dec(r.kg), n: r.reps }) : `${dec(r.kg)} kg`) : r.reps != null ? tp(r.reps, '{n} vez', '{n} vezes') : '✓';
   const desenha = () => {
-    const por = {}; rows.forEach((r, j) => (por[r.exercicio_nome] = por[r.exercicio_nome] || []).push([r, j]));
+    const por = {}; rows.forEach((r, j) => { const k = r.trocado_de || r.exercicio_nome; (por[k] = por[k] || []).push([r, j]); }); // troca no meio do exercício fica junto do original (crítico 06/12)
     const edita = !x.pendente && rows.some(r => r.id);
     el.innerHTML = (x.pendente ? `<p class="muted small">${t('Ainda esperando sinal pra subir. Tá guardado no celular.')}</p>` : edita ? `<p class="muted small">${t('Anotou errado? Toca na série pra corrigir.')}</p>` : '') + (Object.keys(por).length ? Object.entries(por).map(([n, l]) => `<div style="padding:8px 0;border-bottom:1px solid var(--line)"><b>${esc(tc(n))}</b><p class="muted" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${l.map(([r, j]) => edita && r.id && (r.kg != null || r.reps != null) /* exercício de tempo (sem kg nem vezes): nada pra corrigir */ ? `<button class="chip" data-sr="${j}">${txt(r)} ✎</button>` : `<span>${txt(r)}</span>`).join(' · ')}</p></div>`).join('') : `<p class="muted">${t('Nenhuma série anotada nesse treino.')}</p>`);
     $$('#dl [data-sr]').forEach(b => b.onclick = () => corrige(rows[+b.dataset.sr]));
@@ -2847,6 +2917,7 @@ async function boot() {
   if (!S.perfil && (semRede || navigator.onLine === false)) { render(`<div class="view noTabs"><div class="logo big" style="margin-top:40px">IGOR<br>SOUSA <b>TEAM</b></div><h2>${t('Sem internet pra carregar sua conta')}</h2><p class="muted">${t('Na 1ª vez neste celular o app precisa de sinal. Depois ele abre mesmo sem internet.')}</p><button class="btn" id="o">↻ ${t('Tentar de novo')}</button></div>`); $('#o').onclick = () => boot(); return; }
   if (!S.perfil) { render(`<div class="view noTabs"><h2>${t('Conta sem perfil')}</h2><p class="muted">${t('Chama o Igor no WhatsApp pra liberar seu acesso.')}</p><button class="btn ghost" id="o">${t('Sair')}</button></div>`); $('#o').onclick = async () => { await db.logout(); go('entrada'); }; return; }
   if (S.perfil.aguardando && !S.perfil.ativa && S.perfil.role !== 'admin') return telaAguardando(); // cadastro pelo convite: anamnese e espera o Igor liberar
+  if (emDesafio()) { S.sessao = db.LS.get('sessao'); if (S.sessao?.dono && S.sessao.dono !== S.perfil.id) S.sessao = null; return go(S.sessao && !S.sessao.fimEm ? 'sessao' : 'desafio'); }
   if (!S.perfil.ativa && S.perfil.role !== 'admin') { A.limparLembrete(); render(`<div class="view noTabs"><h2>${t('Acesso pausado')}</h2><p class="muted">${NATIVO ? t('Seu acesso tá pausado. Fala comigo que eu te ajudo.') : t('Sua assinatura tá pausada. Renovou? É só me chamar que libero na hora.')}</p><a class="btn" href="https://wa.me/${esc(C.WHATSAPP_IGOR)}">${t('Falar com o Igor')}</a><button class="btn ghost" id="o">${t('Sair')}</button></div>`); $('#o').onclick = async () => { await db.logout(); go('entrada'); }; return; }
   sincronizarFila();
   // Igor também treina pelo app: com treino aberto no celular dele, volta pro treino (antes caía no painel e o treino parecia sumido)

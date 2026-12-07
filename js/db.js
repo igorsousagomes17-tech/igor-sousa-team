@@ -78,6 +78,13 @@ export const temPlanoSlot = slot => !!LS.get('planosSlot', {})[slot];
 // O rpc do Supabase não tem .catch: usa await com try (antes da migração rodar, a função não existe e devolve erro → ignora)
 export async function entregarPlanilha() { try { const { data, error } = await sb.rpc('entregar_planilha'); return error ? null : data; } catch { return null; } }
 
+// Desafio grátis (migração 037): programa escondido da lista (ativo = false), lido pelo slug
+// Dupla do mês (migração 037): sem a função ainda, sem card
+export async function minhaDupla() { try { const { data, error } = await sb.rpc('fn_minha_dupla'); return error ? null : data; } catch { return null; } }
+export async function programaDesafio() {
+  const { data } = await sb.from('programas').select('*,programa_treinos(id,nome,duracao_min,ordem,exercicios)').eq('slug', 'desafio21').maybeSingle();
+  if (data) data.programa_treinos?.sort((a, b) => a.ordem - b.ordem); return data || null;
+}
 export async function programas() {
   const { data } = await sb.from('programas').select('*,programa_treinos(id,nome,duracao_min,ordem,exercicios)').eq('ativo', true).order('ordem');
   if (data) { data.forEach(p => p.programa_treinos?.sort((a, b) => a.ordem - b.ordem)); LS.set('programas', data); return data; }
@@ -116,14 +123,19 @@ export async function salvarSeries(sessaoId, rows) {
   const del = await sb.from('series').delete().eq('sessao_id', sessaoId);
   if (del.error) throw del.error;
   if (!rows.length) return;
-  const sem = () => rows.map(({ drops, ...r }) => ({ ...r, sessao_id: sessaoId }));
-  let { error } = await sb.from('series').insert(temDrops === false ? sem() : rows.map(r => ({ ...r, sessao_id: sessaoId })));
-  // banco ainda sem a migração 020 (coluna drops): grava sem as quedas, o resto do treino não se perde
-  if (error && semColuna(error, 'drops')) { temDrops = false; ({ error } = await sb.from('series').insert(sem())); }
+  // trocado_de (migração 037): troca no meio do exercício fica junto do original no histórico. Sem a coluna, grava sem.
+  const limpa = r => { const o = { ...r, sessao_id: sessaoId }; if (temDrops === false) delete o.drops; if (temTroca === false) delete o.trocado_de; return o; };
+  let { error } = await sb.from('series').insert(rows.map(limpa));
+  // banco ainda sem a migração 020 (coluna drops) ou 037 (trocado_de): grava sem, o resto do treino não se perde
+  for (let k = 0; k < 2 && error; k++) {
+    if (semColuna(error, 'trocado_de')) temTroca = false; else if (semColuna(error, 'drops')) temDrops = false; else break;
+    ({ error } = await sb.from('series').insert(rows.map(limpa)));
+  }
   if (error) throw error;
 }
 // Migração 020 ainda não aplicada: PostgREST reclama da coluna/função nova. Aí o app segue sem ela (null = ainda não sabe).
 let temDrops = null, temResposta = null;
+let temTroca = null;
 export const semColuna = (e, nome) => { const m = `${e?.code || ''} ${e?.message || ''} ${e?.details || ''} ${e?.hint || ''}`; return m.includes(nome) && /42703|42883|PGRST20[024]|column|function|schema cache|does not exist|Could not find/i.test(m); };
 // Reps da 1ª carga: no banco a série guarda a soma (12+8+6 = 26) e as quedas em "drops"
 const repsPrincipal = r => Array.isArray(r.drops) && r.drops.length && r.reps != null ? Math.max(0, r.reps - r.drops.reduce((a, d) => a + (+d.reps || 0), 0)) || r.reps : r.reps;
@@ -196,7 +208,8 @@ export function desfazerCargas(sessao) { if (!sessao) return; const c = LS.get('
 // Séries de um treino (Evolução › Meus treinos)
 export async function editarSerie(id, patch) { const { error } = await sb.from('series').update(patch).eq('id', id); if (error) throw error; }
 export async function seriesDe(sessaoId) { const busca = c => sb.from('series').select('id,exercicio_nome,n,kg,reps' + c).eq('sessao_id', sessaoId).order('n');
-  let { data, error } = await busca(temDrops === false ? '' : ',drops'); if (error && semColuna(error, 'drops')) { temDrops = false; ({ data, error } = await busca('')); } if (error) throw error; return data || []; } // com as quedas do drop (sem a migração 020, sem elas)
+  const cols = () => (temDrops === false ? '' : ',drops') + (temTroca === false ? '' : ',trocado_de');
+  let { data, error } = await busca(cols()); for (let k = 0; k < 2 && error; k++) { if (semColuna(error, 'trocado_de')) temTroca = false; else if (semColuna(error, 'drops')) temDrops = false; else break; ({ data, error } = await busca(cols())); } if (error) throw error; return data || []; } // com as quedas do drop (sem a migração 020, sem elas)
 let temRelogio = null;
 export async function minhasSessoes(alunaId, limit = 60) {
   const busca = extra => sb.from('sessoes').select('id,titulo,finalizada_em,duracao_s,exercicios_feitos,exercicios_total,esforco,nota,comentario,resposta_igor,respondida_em' + extra)
@@ -337,7 +350,17 @@ export const admin = {
   },
   // Cadastros novos pelo convite, esperando o Igor liberar (migração 026)
   async aguardando() { const { data, error } = await sb.from('profiles').select('id,nome,whatsapp,created_at,anamnese_em').eq('aguardando', true).order('created_at'); if (error) { if (/aguardando/.test(error.message || '')) return []; throw error; } return data || []; },
-  async liberarCadastro(id, plano, planilhaAuto = false) { const { error } = await sb.from('profiles').update({ ativa: true, aguardando: false, plano, ...(planilhaAuto ? { planilha_auto: true } : {}) }).eq('id', id); if (error) throw error; },
+  async liberarCadastro(id, plano, planilhaAuto = false, doDesafio = false) { const { error } = await sb.from('profiles').update({ ativa: true, aguardando: false, plano, ...(planilhaAuto ? { planilha_auto: true } : {}), ...(doDesafio ? { desafio_ini: null } : {}) }).eq('id', id); if (error) throw error; },
+  // Semana protegida (migração 038): ids de quem protegeu a semana (sem a coluna: ninguém)
+  async protegidas(semana) { const { data, error } = await sb.from('profiles').select('id').contains('semanas_protegidas', [semana]); if (error) return []; return (data || []).map(x => x.id); },
+  // Desafio grátis (migração 037): quem está fazendo os 21 dias, com quantos treinos fez. Sem a coluna ainda: lista vazia.
+  async noDesafio() {
+    const { data, error } = await sb.from('profiles').select('id,nome,whatsapp,desafio_ini,created_at').not('desafio_ini', 'is', null).eq('ativa', false).order('desafio_ini', { ascending: false }).limit(200);
+    if (error) { if (/desafio_ini/.test(error.message || '')) return []; throw error; }
+    const l = data || []; if (!l.length) return l;
+    const { data: ss } = await sb.from('sessoes').select('aluna_id,finalizada_em,exercicios_feitos').in('aluna_id', l.map(x => x.id)).not('finalizada_em', 'is', null);
+    l.forEach(x => { x.treinos = (ss || []).filter(z => z.aluna_id === x.id && (z.exercicios_feitos ?? 0) > 0).length; }); return l;
+  },
   async setPlanilhaAuto(id, liga) { const { error } = await sb.from('profiles').update({ planilha_auto: !!liga, ...(liga ? { plano: 'basico' } : {}) }).eq('id', id); if (error) throw error; },
   // Só um modelo por "Planilha Nx · local": antes de marcar este, desmarca o que estava com a mesma marca
   async liberaMarcaPlanilha(mk, id) { let q = sb.from('modelos_treino').update({ planilha_dias: null }).eq('planilha_dias', mk.planilha_dias).eq('planilha_local', mk.planilha_local).eq('planilha_tipo', mk.planilha_tipo); if (id) q = q.neq('id', id); const { error } = await q; if (error) throw error; },
