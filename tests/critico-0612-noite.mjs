@@ -36,6 +36,7 @@ const entrar = async (p, email = 'ana@demo.com') => { await p.goto('http://app.l
 // 2) Início: treino + 1 card acima da dobra; dupla do mês; 🔥 protege a semana
 { const { ctx, p } = await nova(); await entrar(p);
   ok(await p.locator('#duplaHome .dupla-linhas').count() === 1, 'card "Sua dupla do mês" no Início');
+  if (await p.locator('#semPula').count()) { await p.click('#semPula'); await w(p, 600); } // segunda-feira: o Início pergunta por qual treino começar a semana
   const hero = await p.locator('.card.hero').first().boundingBox(); ok(!!hero && hero.y < 400, 'treino de hoje no topo');
   const antesGrid = await p.evaluate(() => { const g = document.querySelector('.grid2'); let n = 0, el = document.querySelector('.card.hero'); if (!el || !g) return -1; for (let x = el.nextElementSibling; x && x !== g; x = x.nextElementSibling) if (x.classList.contains('card') || x.querySelector?.('.card')) n++; return n; });
   ok(antesGrid >= 0 && antesGrid <= 1, 'no máximo 1 card entre o treino e o resumo (' + antesGrid + ')');

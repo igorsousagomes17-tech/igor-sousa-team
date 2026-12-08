@@ -33,7 +33,7 @@ ok(!!det && !(await det.evaluate(d => d.open)), '"⋯ Mais opções" existe e co
 ok(await p.isVisible('[data-ocup]'), 'Aparelho ocupado à vista (05/12: escondido no ⋯ ela não achava)');
 ok(await p.isVisible('[data-vid]') && await p.isVisible('[data-dor]'), 'Execução e Senti dor continuam à vista');
 await p.click('details.mais.opc > summary'); await w(300); ok(await p.isVisible('[data-mais]'), 'abrindo o "⋯": + série');
-ok(/Bi-set: faz uma série/.test(await txt('.view')), 'explicação do bi-set aparece na 1ª vez');
+ok(/Bi-set: (faz )?uma série/.test(await txt('.view')), 'explicação do bi-set aparece na 1ª vez');
 // aviso da sessão não fica em cima do "1 de 7"
 await p.evaluate(() => window.scrollTo(0, 0)); await w(200); await p.evaluate(() => { const t = document.querySelector('#toast'); t.textContent = 'Mobilidade ✓'; t.className = 'toast on topo sess'; });
 const [tb, info] = await Promise.all([p.$eval('#toast', e => e.getBoundingClientRect().bottom), p.$eval('.sess-info', e => e.getBoundingClientRect().top)]);
@@ -47,7 +47,7 @@ await p.click('#pular'); await w(600); ok(/Falta marcar/i.test(await txt('#overl
 await p.click('#m [data-o="1"]'); await w(700);
 // 3º bi-set em diante: sem a explicação (já viu 2)
 await p.evaluate(() => localStorage.setItem('demo:dicaBi', '2')); await go('sessao');
-ok(/Bi-set: faz uma série/.test(await txt('.view')) === false || await p.evaluate(() => JSON.parse(localStorage.getItem('demo:sessao') || '{}').dicaBiP != null), 'explicação do bi-set não volta depois de 2');
+ok(/Bi-set: (faz )?uma série/.test(await txt('.view')) === false || await p.evaluate(() => JSON.parse(localStorage.getItem('demo:sessao') || '{}').dicaBiP != null), 'explicação do bi-set não volta depois de 2');
 await p.screenshot({ path: `${D}/ux-sessao.png`, fullPage: true });
 
 // Parar cedo: feedback com 5 opções, card sem story
