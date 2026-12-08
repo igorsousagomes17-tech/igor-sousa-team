@@ -90,6 +90,17 @@ window.addEventListener('popstate', ev => {
   go(st.name, st.arg, { hist: false });
   if (avisaPausa) toast(t('Treino pausado. Tá tudo salvo: é só tocar em Continuar.'));
 });
+// Botão voltar do Android no app da loja (07/12, Igor: "clico em voltar e a tela não volta"). No Android novo o sistema
+// nem sempre devolve o voltar pra página: aqui o app assume. Tem pra onde voltar → volta (fecha pop-up, minimiza descanso,
+// pergunta antes de sair do treino, igual ao voltar do navegador). No Início (ou sem histórico) → minimiza o app, sem fechar.
+if (NATIVO && window.Capacitor?.getPlatform?.() === 'android') {
+  const AppNat = window.Capacitor.Plugins?.App;
+  AppNat?.addListener?.('backButton', ({ canGoBack }) => {
+    const raiz = ['home', 'entrada', 'desafio', 'admin'].includes(rotaAtual) && !$('#overlay').innerHTML && !voltarOverlay;
+    if (!raiz) return canGoBack ? history.back() : go(S.perfil ? (S.perfil.role === 'admin' ? 'admin' : 'home') : 'entrada');
+    AppNat.minimizeApp?.() ?? AppNat.exitApp?.();
+  });
+}
 // Pergunta simples no estilo do app (sem pop-up do navegador)
 // Pop-up com várias opções (a 1ª em destaque, a última discreta). Resolve o índice escolhido.
 function escolher(titulo, texto, opcoes) {
