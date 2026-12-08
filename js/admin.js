@@ -189,7 +189,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     const quando = v => v.dias < 0 ? `venceu em ${dd(v)} (há ${pl(-v.dias, 'dia', 'dias')})` : v.dias === 0 ? `vence hoje (${dd(v)})` : `vence em ${dd(v)} (${v.dias === 1 ? 'falta 1 dia' : `faltam ${v.dias} dias`})`;
     return `${topo('Atualizações')}<p class="muted">Treinos vencidos ou que vencem em até 3 dias. Toca em Renovar: o novo treino começa no dia seguinte ao vencimento e já sai da lista.</p>
     <div class="row" style="gap:8px"><button class="pill big-pill ${vtab === 'pend' ? 'on' : ''}" data-vtab="pend">Pendentes (${pendentes.length})</button><button class="pill big-pill ${vtab === 'res' ? 'on' : ''}" data-vtab="res">Resolvidas (${resolvidas.length})</button></div>
-    <div class="card">${lista.length ? lista.map(v => `<div class="r" style="grid-template-columns:1fr"><div><b>${esc(v.nome)}</b><span>${esc(v.titulo || 'Treino')} · ${quando(v)}</span></div><div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" style="flex:1;white-space:nowrap" data-treino="${v.aluna_id}" data-n="${esc(v.nome)}" data-renova="1" data-slot="${v.slot || 1}">Renovar</button><button class="btn ghost sm" style="flex:1;white-space:nowrap" data-visto="${v.id}" data-v="${v.visto_em ? 0 : 1}">${v.visto_em ? 'Reabrir' : 'Já resolvi'}</button></div></div>`).join('') : `<p class="muted">${vtab === 'pend' ? 'Nenhum treino vencendo agora ✓' : 'Nada resolvido ainda.'}</p>`}</div>`;
+    <div class="card">${lista.length ? lista.map(v => `<div class="r" style="grid-template-columns:1fr"><div><button class="nome-link" data-aluna="${v.aluna_id}">${esc(v.nome)}</button><span>${esc(v.titulo || 'Treino')} · ${quando(v)}</span></div><div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" style="flex:1;white-space:nowrap" data-treino="${v.aluna_id}" data-n="${esc(v.nome)}" data-renova="1" data-slot="${v.slot || 1}">Renovar</button><button class="btn ghost sm" style="flex:1;white-space:nowrap" data-visto="${v.id}" data-v="${v.visto_em ? 0 : 1}">${v.visto_em ? 'Reabrir' : 'Já resolvi'}</button></div></div>`).join('') : `<p class="muted">${vtab === 'pend' ? 'Nenhum treino vencendo agora ✓' : 'Nada resolvido ainda.'}</p>`}</div>`;
   }
   const telaExercicios = () => `${topo('Biblioteca de exercícios')}<div id="bib" class="painel-sec"><p class="muted">Carregando…</p></div>`;
   const telaModelos = () => `${topo('Biblioteca de treinos')}<div id="bib" class="painel-sec"><p class="muted">Carregando…</p></div>`;
@@ -244,7 +244,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     on('#t-treino', () => { filtroA = 'todas'; abrir('alunas', 'treino'); }); on('#t-ficha', () => { filtroA = 'todas'; abrir('alunas', 'ficha'); }); on('#t-postural', () => { filtroA = 'todas'; abrir('alunas', 'postural'); });
     on('#linkCad', linkCadastro); on('#nova', () => formAluna(null, go)); on('#lote', () => formLote(go)); on('#recado', recado);
     const bu = $('#busca'); if (bu) bu.oninput = () => { const q = bu.value.toLowerCase().trim(); $$('#lista .aluna').forEach(r => r.hidden = !r.dataset.nome.includes(q)); };
-    $$('[data-aluna]').forEach(b => b.onclick = () => fichaAluna(alunas.find(x => x.id === b.dataset.aluna)));
+    $$('[data-aluna]').forEach(b => b.onclick = () => perfilAluna(alunas.find(x => x.id === b.dataset.aluna))); // toque no nome abre o perfil dela (07/12)
     $$('[data-ficha]').forEach(b => b.onclick = () => fichaAnamnese(fichas.get(b.dataset.ficha), desenhar));
     $$('[data-semficha]').forEach(b => b.onclick = () => semAnamnese(alunas.find(x => x.id === b.dataset.semficha) || { id: b.dataset.semficha, nome: 'Aluna' }));
     $$('[data-postural]').forEach(b => b.onclick = () => avaliacaoPostural(alunas.find(x => x.id === b.dataset.postural)));
@@ -287,6 +287,45 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     box.querySelector('[data-ficha],[data-semficha]').onclick = () => { closeOverlay(); fi ? fichaAnamnese(fi, desenhar) : semAnamnese(a); };
     box.querySelector('[data-postural]').onclick = () => { closeOverlay(); avaliacaoPostural(a); };
     box.querySelector('[data-ac]').onclick = () => { closeOverlay(); acesso(a).catch(e => toast('Não abriu o acesso: ' + (e?.message || e), true)); };
+  }
+
+  // Perfil da aluna (07/12, Igor: "quero que todo aluno tenha um perfil igual o MFIT tem"). Página inteira, abre ao tocar no nome.
+  // Cabeçalho com os dados dela + abas Treinos (rotinas), Histórico (treinos feitos com nota e comentário), Ficha e Avaliação.
+  async function perfilAluna(a, aba = 'treinos') {
+    if (!a) return; const fi = fichas.get(a.id);
+    let d = { perfil: {}, sessoes: [] }; try { d = await db.admin.perfilAluna(a.id); } catch {}
+    const p = { ...a, ...d.perfil }, idade = p.nascimento ? Math.floor((Date.now() - new Date(p.nascimento)) / 31557600000) : null;
+    const desde = p.created_at ? new Date(p.created_at).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }).replace('.', '') : '';
+    const ult = a.dias_sem_treinar === 999 ? 'nunca treinou no app' : a.dias_sem_treinar === 0 ? 'treinou hoje' : a.dias_sem_treinar === 1 ? 'treinou ontem' : `último treino há ${a.dias_sem_treinar} dias`;
+    const sub = [OBJ_TXT[p.objetivo] || p.objetivo, NIVEL_TXT[p.experiencia]].filter(Boolean).join(' | ');
+    const abas = [['treinos', 'Treinos'], ['historico', 'Histórico'], ['ficha', 'Ficha'], ['avaliacao', 'Avaliação']];
+    const dt = s => new Date(s).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+    const hist = d.sessoes.length ? d.sessoes.map(x => `<div class="pa-treino"><div class="row between"><b>${esc(x.titulo || 'Treino')}</b><span class="muted small">${dt(x.finalizada_em)}</span></div>
+        <span class="muted small">${x.duracao_s ? Math.round(x.duracao_s / 60) + ' min · ' : ''}${x.exercicios_total ? `${x.exercicios_feitos}/${x.exercicios_total} exercícios` : 'presencial'}${x.nota ? ` · nota ${x.nota / 2}★` : ''}${x.esforco ? ` · esforço ${x.esforco}/10` : ''}</span>
+        ${x.comentario ? `<p class="pa-coment">“${esc(x.comentario)}”</p>` : ''}${x.resposta_igor ? `<span class="muted small">Você: ${esc(x.resposta_igor)}</span>` : ''}</div>`).join('') : '<p class="muted">Ela ainda não fez treino no app.</p>';
+    const item = (k, v) => v ? `<div class="pa-item"><span class="muted small">${k}</span><b>${esc(String(v))}</b></div>` : '';
+    const ficha = `<div class="pa-grade">${item('Objetivo', OBJ_TXT[p.objetivo] || p.objetivo)}${item('Nível', NIVEL_TXT[p.experiencia] || p.experiencia)}${item('Idade', idade && idade + ' anos')}${item('Peso', p.peso_kg && p.peso_kg + ' kg')}${item('Altura', p.altura_m && String(p.altura_m).replace('.', ',') + ' m')}${item('Dias por semana', p.dias_semana)}${item('Onde treina', p.local_treino)}${item('Tempo de treino', p.tempo_treino_min && p.tempo_treino_min + ' min')}</div>
+      ${p.limitacoes ? `<div class="pa-item"><span class="muted small">Limitações / dores</span><b>${esc(p.limitacoes)}</b></div>` : ''}
+      ${alertaSaude(fi) ? '<p class="pill warn" style="align-self:flex-start">⚠ pede liberação médica antes de HIIT/carga alta</p>' : ''}
+      <button class="btn ghost sm" id="paAnam">${fi ? 'Ver anamnese completa' : 'Anamnese: ' + statusAnamnese(fi, a.id)}</button>`;
+    const aval = `<p class="muted">Fotos e avaliação postural dela.</p><button class="btn ghost sm" id="paPost">Avaliação postural</button>`;
+    overlay(`<div class="modal pa-modal" id="pa"><div class="box pa-box">
+      <div class="row between"><button class="btn ghost sm" id="paF" style="width:auto">‹ Voltar</button><button class="btn ghost sm" id="paAc" style="width:auto">Acesso ao app</button></div>
+      <div class="pa-cab"><span class="pa-av">${esc((a.nome || '?').trim()[0] || '?')}</span><div style="min-width:0"><h2>${esc(a.nome)}</h2>
+        <p class="muted small">${[idade && idade + ' anos', p.plano === 'personalizado' ? 'Personalizado' : 'Essencial', desde && 'aluna desde ' + desde].filter(Boolean).join(' · ')}</p>
+        ${sub ? `<p class="muted small">${esc(sub)}</p>` : ''}
+        <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><span class="pill ${a.ativa ? 'on' : 'warn'}">${a.ativa ? 'ativa' : 'pausada'}</span>${p.whatsapp ? `<a class="btn wa sm" style="width:auto" href="${wa(p.whatsapp, `Oi ${a.nome.split(' ')[0]}! `)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</div></div></div>
+      <div class="pa-nums"><div><b>${a.treinos_mes ?? 0}</b><span>treinos no mês</span></div><div><b>${a.dias_sem_treinar === 999 ? '–' : a.dias_sem_treinar}</b><span>${a.dias_sem_treinar === 999 ? 'nunca treinou' : 'dias sem treinar'}</span></div><div><b>${a.pontos ?? 0}</b><span>pontos</span></div></div>
+      <p class="muted small">${ult}</p>
+      <div class="pa-abas" role="tablist">${abas.map(([k, t]) => `<button role="tab" class="${k === aba ? 'on' : ''}" data-paaba="${k}">${t}</button>`).join('')}</div>
+      <div id="paConteudo" class="pa-conteudo">${aba === 'historico' ? hist : aba === 'ficha' ? ficha : aba === 'avaliacao' ? aval : '<p class="muted">Carregando…</p>'}</div>
+    </div></div>`);
+    $('#paF').onclick = closeOverlay;
+    $('#paAc').onclick = () => { closeOverlay(); acesso(a).catch(e => toast('Não abriu o acesso: ' + (e?.message || e), true)); };
+    $$('[data-paaba]').forEach(b => b.onclick = () => perfilAluna(a, b.dataset.paaba));
+    if (aba === 'treinos') rotinasAluna(a.id, a.nome, go, { alvo: $('#paConteudo') });
+    if ($('#paAnam')) $('#paAnam').onclick = () => { closeOverlay(); fi ? fichaAnamnese(fi, desenhar) : semAnamnese(a); };
+    if ($('#paPost')) $('#paPost').onclick = () => { closeOverlay(); avaliacaoPostural(a); };
   }
 
   function trocarMinhaSenha() {
@@ -472,7 +511,7 @@ async function editorTreino(alunaId, nome, go, { renovar = false, slot = 1 } = {
 const OBJ_TXT = { 'Emagrecer': 'Redução de gordura', 'Ganhar massa': 'Hipertrofia', 'Os dois': 'Redução de gordura/hipertrofia', 'Correr melhor': 'Corrida', 'Saúde e disposição': 'Saúde e disposição' };
 const NIVEL_TXT = { 'Nunca treinei': 'Iniciante', 'Menos de 6 meses': 'Iniciante', '6 meses a 2 anos': 'Intermediário', 'Mais de 2 anos': 'Avançado' };
 const dataCheia = d => d ? d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4) : "";
-async function rotinasAluna(alunaId, nome, go, { verAnt = false } = {}) {
+async function rotinasAluna(alunaId, nome, go, { verAnt = false, alvo = null } = {}) { // alvo: desenha dentro do perfil da aluna (aba Treinos) em vez de abrir por cima
   let dados; try { dados = await db.admin.rotinasDe(alunaId); } catch (e) { return toast(traduzErro(e), true); }
   const vistos = new Set(), ativas = [], antigas = [];
   dados.planos.forEach(p => { const k = p.slot || 1; (vistos.has(k) ? antigas : (vistos.add(k), ativas)).push(p); });
@@ -495,18 +534,21 @@ async function rotinasAluna(alunaId, nome, go, { verAnt = false } = {}) {
         <button data-rpdf="${p.id}">Baixar PDF</button></div></details>
     </div>`;
   const livre = [1, 2, 3].find(n => !ativas.some(x => (x.slot || 1) === n));
-  overlay(`<div class="modal" id="rot" style="align-items:flex-start;overflow:auto"><div class="box rot-box">
-    <div class="row between"><div class="rot-cab"><span class="av">${esc((nome || '?').trim()[0] || '?')}</span><h2>${esc(nome)}</h2></div><button class="btn ghost sm" id="rotF" style="width:auto">Fechar</button></div>
-    <p class="muted small">Rotinas de treino</p>
-    <button class="rot-criar" id="rotN">＋ Criar rotina</button>
+  const corpo = `<button class="rot-criar" id="rotN">＋ Criar rotina</button>
     ${ativas.length ? ativas.map(p => card(p, false)).join('') : '<p class="muted">Ela ainda não tem rotina. Cria a primeira aqui em cima.</p>'}
     ${antigas.length ? `<button class="btn ghost sm" id="rotAnt">${verAnt ? 'Esconder anteriores' : `Anteriores (${antigas.length})`}</button>${verAnt ? `<p class="muted small">Rotinas que já foram substituídas. Toca pra baixar o PDF.</p>${antigas.map(p => card(p, true)).join('')}` : ''}` : ''}
+`;
+  if (alvo) alvo.innerHTML = corpo;
+  else overlay(`<div class="modal" id="rot" style="align-items:flex-start;overflow:auto"><div class="box rot-box">
+    <div class="row between"><div class="rot-cab"><span class="av">${esc((nome || '?').trim()[0] || '?')}</span><h2>${esc(nome)}</h2></div><button class="btn ghost sm" id="rotF" style="width:auto">Fechar</button></div>
+    <p class="muted small">Rotinas de treino</p>
+    ${corpo}
   </div></div>`);
-  const box = $('#rot');
+  const box = alvo || $('#rot');
   box.addEventListener('click', e => $$('.rot-menu[open]', box).forEach(d => { if (!d.contains(e.target)) d.open = false; })); // abre um ⋮ por vez; toque fora fecha
-  $('#rotF').onclick = closeOverlay;
-  $('#rotN').onclick = () => { if (!livre) return toast('Ela já tem 3 rotinas ativas. Edita ou renova uma delas.', true); closeOverlay(); editorTreino(alunaId, nome, go, { slot: livre }); };
-  $('#rotAnt') && ($('#rotAnt').onclick = () => rotinasAluna(alunaId, nome, go, { verAnt: !verAnt }));
+  if ($('#rotF')) $('#rotF').onclick = closeOverlay;
+  $('#rotN', box).onclick = () => { if (!livre) return toast('Ela já tem 3 rotinas ativas. Edita ou renova uma delas.', true); closeOverlay(); editorTreino(alunaId, nome, go, { slot: livre }); };
+  $('#rotAnt', box) && ($('#rotAnt', box).onclick = () => rotinasAluna(alunaId, nome, go, { verAnt: !verAnt, alvo }));
   $$('[data-rslot]', box).forEach(b => b.onclick = () => { closeOverlay(); editorTreino(alunaId, nome, go, { slot: +b.dataset.rslot }); });
   $$('[data-rrenova]', box).forEach(b => b.onclick = () => { closeOverlay(); editorTreino(alunaId, nome, go, { renovar: true, slot: +b.dataset.rrenova }); });
   $$('[data-rpdf]', box).forEach(b => b.onclick = async () => {

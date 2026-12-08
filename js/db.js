@@ -393,6 +393,14 @@ export const admin = {
     const { data } = await sb.from('planos').select('id,mes,slot,titulo,inicio,fim,treinos(id,letra,nome,ordem,exercicios(*))').eq('aluna_id', alunaId).eq('slot', slot).order('mes', { ascending: false }).limit(1);
     return data?.[0] || null;
   },
+  // Perfil da aluna no painel (07/12, igual ao Mfit): a ficha dela e os últimos treinos com nota e comentário
+  async perfilAluna(alunaId) {
+    const [pf, ss] = await Promise.all([
+      sb.from('profiles').select('*').eq('id', alunaId).maybeSingle(),
+      sb.from('sessoes').select('id,titulo,finalizada_em,nota,esforco,comentario,duracao_s,exercicios_feitos,exercicios_total,resposta_igor').eq('aluna_id', alunaId).not('finalizada_em', 'is', null).order('finalizada_em', { ascending: false }).limit(20)
+    ]); if (pf.error) throw pf.error;
+    return { perfil: pf.data || {}, sessoes: ss.data || [] };
+  },
   // Rotinas da aluna (06/12, pedido do Igor: tela igual à do Mfit no painel): todos os planos dela, com os treinos, e o objetivo/nível da ficha
   async rotinasDe(alunaId) {
     const [r, pf] = await Promise.all([

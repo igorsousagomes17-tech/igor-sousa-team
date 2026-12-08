@@ -17,7 +17,7 @@ ok(/Senha trocada/i.test(await p.innerText('body')), 'troca a senha do Igor');
 // zerar senha de uma aluna
 await p.click('#ir-alunas'); await p.waitForTimeout(800);
 const linha = p.locator('[data-aluna]').first(); if (await linha.count()) { await linha.click(); await p.waitForTimeout(800); }
-const ac = p.locator('[data-ac]').first(); if (await ac.count()) { await ac.click(); await p.waitForTimeout(800); }
+const ac = p.locator('#paAc, [data-ac]').first(); if (await ac.count()) { await ac.click(); await p.waitForTimeout(800); }
 ok(await p.locator('#zera').count()===1, 'acesso da aluna tem "Zerar senha"');
 if (await p.locator('#zera').count()) { await p.click('#zera'); ok(/confirmar/i.test(await p.innerText('#zera')), 'pede confirmação (2º toque)'); await p.click('#zera'); await p.waitForTimeout(800);
   { const tx = await p.innerText('body'); ok(/Senha provisória pronta/i.test(tx) && /Kp7#mx4Rta/.test(tx), 'zera e mostra a senha provisória'); const h = decodeURIComponent(await p.getAttribute('a.btn.wa', 'href')); ok(/Senha provisória: Kp7#mx4Rta/.test(h), 'mensagem do WhatsApp leva a senha provisória'); } ok(await p.locator('a.btn.wa').count()>=1, 'botão de avisar no WhatsApp'); await p.screenshot({path:OUT+'/senha-zerada.png'}); }
