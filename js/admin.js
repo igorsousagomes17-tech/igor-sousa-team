@@ -1,5 +1,6 @@
 // Painel do Igor
 import { $, $$, esc, toast, overlay, closeOverlay, fmtData, campoSenha, traduzErro } from './ui.js';
+import * as N from './nutri.js'; // Nutri do Time (09/12)
 import { construtor, montarExercicios, montarModelos, hojeStr as hojeIso, somaFim, somaDias, brDia, camposDatas, ligarDatas } from './biblioteca.js';
 
 const C = window.ISTEAM_CONFIG;
@@ -146,6 +147,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
         <button class="tile" id="t-treino"><span class="ico">${svg('treino')}</span><b>Montar treino da aluna</b></button>
         <button class="tile" id="t-ficha"><span class="ico">${svg('anam')}</span><b>Anamneses</b>${comSaude().length ? `<span class="pill warn" style="align-self:flex-start">${comSaude().length} ⚠ saúde</span>` : ''}</button>
         <button class="tile" id="t-postural"><span class="ico">${svg('post')}</span><b>Avaliação postural</b></button>
+        <button class="tile" id="t-nutri"><span class="ico" style="font-size:1.25rem">🥗</span><b>Nutri do Time</b>${N.hojeVencida() ? '<span class="pill warn" style="align-self:flex-start">trocar cardápio</span>' : ''}</button>
         <button class="tile" id="t-fb"><span class="ico">${svg('fb')}</span><b>Feedbacks dos treinos</b>${semResposta.filter(escrever).length ? `<span class="pill warn quebra" style="align-self:flex-start;max-width:100%">${semResposta.filter(escrever).length} pra responder</span>` : ''}${semResposta.filter(soAplauso).length ? `<span class="pill quebra" style="align-self:flex-start;max-width:100%">${semResposta.filter(soAplauso).length} só 👏</span>` : ''}${delasNovas.length ? `<span class="pill on quebra" style="align-self:flex-start;max-width:100%">${pl(delasNovas.length, 'resposta nova', 'respostas novas')}</span>` : ''}</button>
       </div>
       ${semTreino.length ? `<button class="linhacard mt" id="ir-semplano"><span>${svg('alerta')}<b>${pl(semTreino.length, 'aluna ainda sem plano', 'alunas ainda sem plano')} de treino</b></span><span class="muted">montar ${svg('seta')}</span></button>` : ''}
@@ -258,6 +260,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     $$('[data-pfoto]').forEach(b => b.onclick = async () => { const url = await db.fotoUrl(b.dataset.pfoto).catch(() => null); if (!url) return toast('Não consegui abrir a foto agora.', true); overlay(`<div class="modal" id="pm"><div class="box" style="padding:12px;display:flex;flex-direction:column;gap:10px"><b>${esc(b.dataset.pnome)} · treino presencial</b><img src="${url}" alt="" style="width:100%;max-height:70vh;object-fit:contain;border-radius:10px"><button class="btn ghost sm" id="pmX">Fechar</button></div></div>`); $('#pmX').onclick = closeOverlay; $('#pm').addEventListener('click', e => { if (e.target.id === 'pm') closeOverlay(); }); });
     $$('[data-lida]').forEach(b => b.onclick = async () => { const f = fb.find(x => String(x.id) === b.dataset.lida); try { await db.admin.marcarRespostaLida(b.dataset.lida); if (f) f.resposta_aluna_lida_em = new Date().toISOString(); const i = delasNovas.indexOf(f); if (i >= 0) delasNovas.splice(i, 1); desenhar(); } catch (e) { toast(e.message, true); } });
     if (secao === 'duvidas') carregarDuvidas();
+    on('#t-nutri', () => N.painel(alunas.filter(a => a.ativa), new Map(anam.map(x => [x.id, x])), { overlay, closeOverlay, $, $$, esc, toast, salvar: (id, v) => db.admin.setNutri(id, v) }));
     on('#t-exercicios', () => abrir('exercicios')); on('#t-modelos', () => abrir('modelos'));
     if (secao === 'exercicios') montarExercicios($('#bib'), db);
     if (secao === 'modelos') montarModelos($('#bib'), db, { aoEnviar: () => { recarregar = true; } });
@@ -609,6 +612,8 @@ const vistoKey = fi => fi.id + '|' + (fi.anamnese_em || '');
 // Tem ficha = respondeu, ou tem respostas guardadas (veio do MFit / pedida de novo). Só o padrão do banco não conta.
 const temFicha = x => !!(x && (x.anamnese_em || x.objetivo));
 // "Enviada em" fica guardado no aparelho do Igor (igual o "já vi" da saúde)
+// 09/12: brData era usada aqui e nunca foi criada (o botão "Anamnese" da ficha não abria: ReferenceError). Data local dd/mm/aaaa.
+const brData = iso => { if (!iso) return ''; const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso) ? iso + 'T12:00' : iso); return isNaN(d) ? '' : d.toLocaleDateString('pt-BR'); };
 const pedidaEm = id => (db?.LS?.get('anamPedida', {}) || {})[id] || null;
 const marcarPedida = id => { const m = db?.LS?.get('anamPedida', {}) || {}; m[id] = new Date().toISOString(); db?.LS?.set('anamPedida', m); };
 

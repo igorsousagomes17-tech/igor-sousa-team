@@ -11,6 +11,7 @@ import * as K from './kcal.js'; // T = t, pra quando "t" já é nome de variáve
 import * as W from './agua.js'; // meta de água do dia
 import * as N from './natal.js'; // Desafio de Natal (09/12/2026, migração 039)
 { const st = document.createElement('style'); st.textContent = N.CSS; document.head.appendChild(st); }
+import * as NUT from './nutri.js'; // Nutri do Time: plano alimentar da Laura por faixa de kcal (09/12)
 
 const C = window.ISTEAM_CONFIG;
 // App das lojas (Capacitor): sem link de compra (regra da Apple/Google) e sem texto de "instalar na tela inicial"
@@ -436,6 +437,7 @@ routes.home = async () => {
   <button class="card home-rank" id="rankHome" data-go="comunidade" style="text-align:left;border:1px solid var(--line);color:var(--fg);width:100%"><b style="font-size:0.9375rem">🏆 ${t('Ranking do mês')}</b><p class="muted">${t('Carregando…')}</p></button>
   <div class="grid2 home-atalhos"><button class="card home-loja" data-go="pontos" style="text-align:left;border:1px solid var(--line);color:var(--fg)"><img src="icons/premios/premio-camiseta-essencial.webp" alt="" width="360" height="391" loading="lazy" style="width:40px;height:auto;float:right;margin:-4px -4px 0 6px"><b style="font-size:0.9375rem">🎁 ${t('Loja do time')}</b><p class="muted">${(() => { const pts = p.pontos || 0, pr = PREMIOS.find(x => x.pts > pts); return PREMIOS.some(x => pts >= x.pts) ? t('Dá pra trocar seus pontos!') : pr ? t('{n} pts · faltam {f} {x}', { n: num(pts), f: num(pr.pts - pts), x: t(pr.curto || pr.nome) }) : t('{n} pts', { n: num(pts) }); })()}</p></button><button class="card home-ia" data-go="assistente" style="text-align:left;border:1px solid var(--line);color:var(--fg)"><b style="font-size:0.9375rem">💬 ${t('Tira-dúvidas 24h')}</b><p class="muted">${t('Resposta na hora')}</p></button></div>
   ${W.cardHtml(p, sessoes, db.LS) /* aparece também pro Igor (admin), pra ele ver o que a aluna vê */}
+  ${NUT.cardHtml(p, db.LS, esc)}
   ${resumoAnt ? A.cardResumoHome(resumoAnt) : ''}
   <div class="row between"><h3>${t('Programas extras')}</h3><button class="back" style="color:var(--accent-t)" data-go="lib">${t('ver todos')}</button></div>
   <div class="hscroll">${emCasa() ? '' : cardCorrida(true) + cardSpin(true) + cardHyrox(true)}${ordemProg(programas).map(pr => `<button class="lib mini" data-go="programa" data-arg="${pr.slug}" data-bg="${esc(pr.capa_url)}" style=""><b style="font-size:${tamTitulo(tc(pr.titulo), 126, 17)}">${esc(tc(pr.titulo))}</b><span>${esc(subProg(pr))}</span></button>`).join('')}${emCasa() ? cardCorrida(true) + cardSpin(true) + cardHyrox(true) : ''}</div></div>`, 'home');
@@ -2440,6 +2442,9 @@ routes.semana = async (arg) => {
   if ($('#shSem')) $('#shSem').onclick = async () => { const b = $('#shSem'), rot = b.textContent; b.disabled = true; b.textContent = t('Gerando imagem…'); let x; try { x = await A.imagemResumo(r, { nome: primeiroNome(p.nome), titulo, insta: C.INSTAGRAM }); } catch { x = 'erro'; } b.disabled = false; b.textContent = rot; if (x === 'erro') toast(t('Não consegui gerar a imagem agora. Tira um print dessa tela e posta 😉'), true); else if (x !== 'cancel') pontosStory(x); };
 };
 
+// NUTRI DO TIME (09/12): plano alimentar da Laura liberado pelo Igor no painel
+routes.nutri = () => NUT.tela(S.perfil, db.LS, { render, go, $, $$, esc });
+
 // SEU MÊS (30/11): na virada do treino, o mês dela em uma tela — treinos, cargas que subiram, medidas e fotos, e o que vem
 routes.seumes = async () => {
   const p = S.perfil;
@@ -3018,7 +3023,7 @@ async function boot() {
   setTimeout(perguntaTreinoAberto, 900);
   if (A.boasVindasPendente(S.perfil)) await A.boasVindas(S.perfil);
   const vp = db.LS.get('voltaPerfil', 0); if (vp) db.LS.del('voltaPerfil');
-  go(['treino', 'videos', 'pontos', 'evolucao', 'perfil', 'lib', 'assistente', 'comunidade', 'seumes', 'natal'].includes(h) ? h : vp && Date.now() - vp < 15 * 60000 ? 'perfil' : 'home'); // seumes: aviso de "Seu mês" (2 dias antes da virada)
+  go(['treino', 'videos', 'pontos', 'evolucao', 'perfil', 'lib', 'assistente', 'comunidade', 'seumes', 'natal', 'nutri'].includes(h) ? h : vp && Date.now() - vp < 15 * 60000 ? 'perfil' : 'home'); // seumes: aviso de "Seu mês" (2 dias antes da virada)
   // Sem anamnese enviada: abre sozinha. Já preenchida pelo Igor (veio do Mfit) = abre na tela de conferir, ela só revisa e envia.
   if (!S.perfil.anamnese_em && S.perfil.role !== 'admin') anamneseForm(S.perfil, () => go('home'), S.perfil.objetivo ? 'Confere sua anamnese' : 'Me conta de você');
 }

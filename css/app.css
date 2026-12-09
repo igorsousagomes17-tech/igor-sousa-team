@@ -784,3 +784,11 @@ html.letra-gg .set .rest.tm{white-space:normal;line-height:1.05}
 .pa-item{background:#121214;border:1px solid #26262a;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:2px}
 @media (min-width:900px){.pa-grade{grid-template-columns:repeat(4,1fr)}}
 @media (max-width:480px){.pa-abas button{flex:1;padding:12px 4px;font-size:.875rem}}
+/* Nutri do Time (09/12) */
+.nutri-av{width:42px;height:42px;border-radius:50%;background:rgba(255,122,26,.16);color:var(--accent-t);display:grid;place-items:center;font-weight:700;flex-shrink:0}
+.nutri-bar{height:6px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}.nutri-bar i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .3s}
+.nutri-ref{border:1px solid var(--line)}.nutri-ref.ok{border-color:var(--accent)}
+.nutri-it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:.9375rem}.nutri-it:first-of-type{border-top:0}
+.nutri-ck{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:transparent;color:transparent;font-size:1.1rem;flex-shrink:0;cursor:pointer}
+.nutri-ref.ok .nutri-ck{background:var(--accent);border-color:var(--accent);color:#1a0d00}
+.nutri-sw{background:rgba(255,122,26,.14);color:var(--accent-t);border:0;border-radius:20px;font-size:.75rem;font-weight:600;padding:6px 10px;min-height:32px;white-space:nowrap;cursor:pointer;flex-shrink:0}
