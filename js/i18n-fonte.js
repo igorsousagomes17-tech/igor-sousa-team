@@ -2242,4 +2242,5 @@ export default {
   "Desafio de Natal: água": ["Christmas Challenge: water", "Reto de Navidad: agua", "圣诞挑战：喝水", "क्रिसमस चैलेंज: पानी", "Défi de Noël : eau"],
   "Desafio de Natal: cardio": ["Christmas Challenge: cardio", "Reto de Navidad: cardio", "圣诞挑战：有氧", "क्रिसमस चैलेंज: कार्डियो", "Défi de Noël : cardio"],
   "Desafio de Natal: tarefa surpresa": ["Christmas Challenge: surprise task", "Reto de Navidad: tarea sorpresa", "圣诞挑战：惊喜任务", "क्रिसमस चैलेंज: सरप्राइज़ टास्क", "Défi de Noël : tâche surprise"],
+  "Treinou com o Igor? Registra no 🤝 Treino presencial.": ["Trained with Igor? Log it under 🤝 In-person workout.", "¿Entrenaste con Igor? Regístralo en 🤝 Entreno presencial.", "和 Igor 一起练了？在 🤝 线下训练 里登记。", "Igor के साथ ट्रेनिंग की? 🤝 प्रेज़ेंशियल वर्कआउट में दर्ज करो।", "Entraînée avec Igor ? Enregistre-le dans 🤝 Séance en présentiel."],
 }
