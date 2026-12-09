@@ -38,7 +38,7 @@ const entrar = async (p, email = 'ana@demo.com') => { await p.goto('http://app.l
   ok(await p.locator('#duplaHome .dupla-linhas').count() === 1, 'card "Sua dupla do mês" no Início');
   if (await p.locator('#semPula').count()) { await p.click('#semPula'); await w(p, 600); } // segunda-feira: o Início pergunta por qual treino começar a semana
   const hero = await p.locator('.card.hero').first().boundingBox(); ok(!!hero && hero.y < 400, 'treino de hoje no topo');
-  const antesGrid = await p.evaluate(() => { const g = document.querySelector('.grid2'); let n = 0, el = document.querySelector('.card.hero'); if (!el || !g) return -1; for (let x = el.nextElementSibling; x && x !== g; x = x.nextElementSibling) if (x.classList.contains('card') || x.querySelector?.('.card')) n++; return n; });
+  const antesGrid = await p.evaluate(() => { const g = document.querySelector('.grid2'); let n = 0, el = document.querySelector('.card.hero'); if (!el || !g) return -1; for (let x = el.nextElementSibling; x && x !== g; x = x.nextElementSibling) if (x.id !== 'natalHome' && (x.classList.contains('card') || x.querySelector?.('.card'))) n++; return n; }); // Desafio de Natal (09/12, pedido do Igor) fica fora da conta até 24/12
   ok(antesGrid >= 0 && antesGrid <= 1, 'no máximo 1 card entre o treino e o resumo (' + antesGrid + ')');
   await p.screenshot({ path: D + '/c06-home.png' });
   if (await p.locator('#fogo').count()) { await p.click('#fogo'); await w(p); ok(/sequência não zera|já está protegida|já treinou esta semana|já protegeu/.test(await p.textContent('#m')), '🔥 explica e deixa proteger a semana');

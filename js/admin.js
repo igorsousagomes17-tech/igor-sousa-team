@@ -102,6 +102,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
       <button class="atalho" id="a-fb"><span class="ico">${svg('fb')}${badge(semResposta.length + delasNovas.length)}</span>Feedbacks</button>
       <button class="atalho" id="a-duv"><span class="ico">${svg('duv')}</span>Dúvidas</button>
       <button class="atalho" id="recado"><span class="ico">${svg('rec')}</span>Recado</button>
+      ${new Date() <= new Date('2026-12-25T03:00:00Z') ? `<button class="atalho" id="natalAdm"><span class="ico" style="font-size:1.25rem">🎄</span>Natal</button>` : ''}
       <button class="atalho" data-go="home"><span class="ico">${svg('ver')}</span>Ver como aluna</button>
     </div>
     ${(() => { // "Hoje você precisa" (crítico 06/12): o que pede ação hoje, cada um com o botão da ação
@@ -242,7 +243,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     $$('[data-visto]').forEach(b => b.onclick = async () => { try { await db.admin.marcarVisto(b.dataset.visto, b.dataset.v === '1'); const v = venc.find(x => x.id === b.dataset.visto); if (v) v.visto_em = b.dataset.v === '1' ? new Date().toISOString() : null; recalcUpd(); desenhar(); } catch (e) { toast(e.message, true); } });
     on('#ir-alunas', () => { filtroA = 'todas'; abrir('alunas'); }); on('#ir-atencao', () => abrir('atencao'));
     on('#t-treino', () => { filtroA = 'todas'; abrir('alunas', 'treino'); }); on('#t-ficha', () => { filtroA = 'todas'; abrir('alunas', 'ficha'); }); on('#t-postural', () => { filtroA = 'todas'; abrir('alunas', 'postural'); });
-    on('#linkCad', linkCadastro); on('#nova', () => formAluna(null, go)); on('#lote', () => formLote(go)); on('#recado', recado);
+    on('#linkCad', linkCadastro); on('#nova', () => formAluna(null, go)); on('#lote', () => formLote(go)); on('#recado', recado); on('#natalAdm', natalPainel);
     const bu = $('#busca'); if (bu) bu.oninput = () => { const q = bu.value.toLowerCase().trim(); $$('#lista .aluna').forEach(r => r.hidden = !r.dataset.nome.includes(q)); };
     $$('[data-aluna]').forEach(b => b.onclick = () => perfilAluna(alunas.find(x => x.id === b.dataset.aluna))); // toque no nome abre o perfil dela (07/12)
     $$('[data-ficha]').forEach(b => b.onclick = () => fichaAnamnese(fichas.get(b.dataset.ficha), desenhar));
@@ -389,6 +390,17 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     // Ela pediu troca de exercício: o Igor já abre o treino dela daqui (a troca vale a partir do próximo treino, sem ela trocar toda vez)
     if (f.aluna_id && $('#sersL')) { $('#sersL').insertAdjacentHTML('afterend', '<button class="btn ghost sm" id="edtA" style="margin-top:6px">✎ Mudar o treino dela (vale a partir do próximo)</button>'); $('#edtA').onclick = () => { closeOverlay(); editorTreino(f.aluna_id, f.profiles?.nome || '', go); }; }
     $('#c').onclick = closeOverlay; $('#s').onclick = async () => { const tx = $('#t').value.trim(); if (!tx) { toast('Escreve a resposta antes de enviar.', true); $('#t').focus(); return; } try { await db.admin.responder(id, de2 ? `${f.resposta_igor}\n\n${nomeA}: "${f.resposta_aluna}"\n\n${tx}` : tx); if (de2) await db.admin.marcarRespostaLida(id).catch(() => {}); closeOverlay(); toast('Respondido ✓ (aparece na tela inicial dela)'); go('admin'); } catch (e) { toast(e.message, true); } };
+  }
+  // Desafio de Natal (09/12): quem entrou, tamanho da camiseta, pontos e dias com as 3 metas
+  async function natalPainel() {
+    overlay(`<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:10px;max-height:85vh;overflow:auto"><h2>🎄 Desafio de Natal</h2><p class="muted small">Carregando…</p></div></div>`);
+    const l = (db.natalPainel ? await db.natalPainel() : null) || [];
+    const tam = {}; l.forEach(x => { if (x.tamanho) tam[x.tamanho] = (tam[x.tamanho] || 0) + 1; });
+    $('#m .box').innerHTML = `<h2>🎄 Desafio de Natal</h2><p class="muted small">${l.length} inscritas · completa quem bate as 3 metas (treino, água, cardio) nos 15 dias</p>
+      <p class="small"><b>Camisetas:</b> ${Object.entries(tam).map(([k, n]) => `${k}: ${n}`).join(' · ') || 'ninguém escolheu ainda'}${l.some(x => !x.tamanho) ? ` · sem tamanho: ${l.filter(x => !x.tamanho).length}` : ''}</p>
+      <div>${l.map((x, i) => `<div class="row" style="padding:6px 0;border-top:1px solid var(--line);gap:8px"><b style="width:1.6rem">${i + 1}º</b><span style="flex:1">${esc(x.nome || '')}</span><span class="small muted">${x.tamanho || '–'} · ${x.dias_completos}/15 dias</span><b>${x.pontos}</b></div>`).join('') || '<p class="muted">Ninguém entrou ainda.</p>'}</div>
+      <button class="btn ghost sm" id="c">Fechar</button>`;
+    $('#c').onclick = closeOverlay;
   }
   function recado() { overlay(`<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:12px"><h2>Recado da semana</h2><p class="muted small">Aparece na tela inicial de todas as alunas.</p><textarea class="input" id="t" placeholder="Essa semana é de carga. Anota tudo!"></textarea><input class="input" id="u" placeholder="Link de áudio/vídeo (opcional)"><div class="row"><button class="btn ghost sm" id="c" style="flex:1">Cancelar</button><button class="btn sm" id="s" style="flex:1">Publicar</button></div></div></div>`); $('#c').onclick = closeOverlay; $('#s').onclick = async () => { try { await db.admin.publicarRecado($('#t').value.trim(), $('#u').value.trim() || null); closeOverlay(); toast('Publicado pra todas ✓'); } catch (e) { toast(e.message, true); } }; }
 

@@ -1,12 +1,12 @@
 // Service worker: cache do app (casca) + treino salvo pra abrir sem sinal. Vídeo nunca é cacheado.
-const CACHE = 'isteam-v117';
+const CACHE = 'isteam-v118';
 const DADOS = 'isteam-dados'; // o que o lembrete precisa saber (não apaga quando o app atualiza)
 // Gerador de PDF, capas, fotos e fontes: não mudam com a versão do app, então ficam de uma versão pra outra
 // (antes cada atualização apagava e o PDF/capas paravam de abrir sem sinal até baixar tudo de novo)
 const EXTRAS = 'isteam-extras';
 const ehExtra = u => /\/js\/vendor\/|\/icons\/|\/anim\/|\.(png|jpe?g|webp|gif|svg|woff2?)$/i.test(u.pathname) || /fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);
 // Só o que a aluna usa ao abrir (painel do Igor, demo, fotos-guia, PDF, spinning e corrida entram no cache no 1º uso e passam de versão pra versão; 05/12: quem não usa não baixa).
-const SHELL = ['./','./index.html','./css/app.css','./js/app.js','./js/i18n.js','./js/conteudo.js','./js/db.js','./js/ui.js','./js/acolhe.js','./js/desafio.js','./js/kcal.js','./js/agua.js','./js/hyrox.js','./js/animacoes.js','./js/vendor/supabase.js','./js/config.js','./manifest.webmanifest',
+const SHELL = ['./','./index.html','./css/app.css','./js/app.js','./js/i18n.js','./js/conteudo.js','./js/db.js','./js/ui.js','./js/acolhe.js','./js/desafio.js','./js/kcal.js','./js/agua.js','./js/natal.js','./js/hyrox.js','./js/animacoes.js','./js/vendor/supabase.js','./js/config.js','./manifest.webmanifest',
   './icons/icon-192.png','./icons/igor_s.jpg']; // capas dos programas entram no cache no 1º uso
 
 self.addEventListener('install', e => {
