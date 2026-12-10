@@ -529,17 +529,18 @@ function perguntaSemana(plano, sessoes) {
 async function registrarPresencial() {
   let foto = null, ontem = false; const ses = S.sessoes || await sessoesComFila(S.perfil).catch(() => []);
   overlay(`<div class="modal" id="m"><div class="box" style="padding:18px;display:flex;flex-direction:column;gap:12px"><h2>🤝 ${t('Treino presencial')}</h2>
-    <p class="muted">${t('Pra quem treina presencial com o Igor (plano misto). Tira uma foto no treino (você na academia, com o Igor ou no aparelho) pra registrar. Vale como treino completo: +50 pontos e conta na sua meta da semana.')}</p>
+    <p class="muted">${t('Pra quem treina presencial com o Igor (plano misto). Tira uma foto no treino ou escolhe uma da galeria (você na academia, com o Igor ou no aparelho) pra registrar. Vale como treino completo: +50 pontos e conta na sua meta da semana.')}</p>
     <div class="row" style="gap:6px"><button class="pill big-pill on" id="pHoje">${t('Hoje')}</button><button class="pill big-pill" id="pOntem">${t('Ontem')}</button></div>
-    <label class="btn ghost sm" style="display:flex;align-items:center;justify-content:center;gap:6px">📸 <span id="pRot">${t('Tirar foto')}</span><input type="file" accept="image/*" capture="environment" id="pFoto" style="display:none"></label>
+    <div class="row" style="gap:8px"><label class="btn ghost sm" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px">📸 <span id="pRot">${t('Tirar foto')}</span><input type="file" accept="image/*" capture="environment" id="pFoto" class="pArq" style="display:none"></label>
+    <label class="btn ghost sm" style="flex:1;display:flex;align-items:center;justify-content:center;gap:6px">🖼️ <span>${t('Da galeria')}</span><input type="file" accept="image/*" id="pGal" class="pArq" style="display:none"></label></div>
     <img id="pPrev" alt="" style="display:none;width:100%;max-height:38vh;object-fit:cover;border-radius:12px">
     <p class="muted small" id="pAviso"></p>
     <button class="btn sm" id="pOk" disabled>${t('Registrar treino')}</button><button class="btn ghost sm" id="pX">${t('Cancelar')}</button></div></div>`);
-  const aviso = () => { const d = new Date(Date.now() - (ontem ? 86400e3 : 0)), ja = ses.some(x => x.titulo === 'Treino com o Igor' && x.finalizada_em && diaLocal(x.finalizada_em) === diaLocal(d)); $('#pAviso').textContent = ja ? (ontem ? t('Você já registrou um treino presencial ontem.') : t('Você já registrou um treino presencial hoje.')) : !foto ? t('Primeiro tira a foto (botão acima): aí o Registrar acende.') : ''; $('#pOk').disabled = !foto || ja; };
+  const aviso = () => { const d = new Date(Date.now() - (ontem ? 86400e3 : 0)), ja = ses.some(x => x.titulo === 'Treino com o Igor' && x.finalizada_em && diaLocal(x.finalizada_em) === diaLocal(d)); $('#pAviso').textContent = ja ? (ontem ? t('Você já registrou um treino presencial ontem.') : t('Você já registrou um treino presencial hoje.')) : !foto ? t('Primeiro tira ou escolhe a foto (botões acima): aí o Registrar acende.') : ''; $('#pOk').disabled = !foto || ja; };
   $('#pHoje').onclick = () => { ontem = false; $('#pHoje').classList.add('on'); $('#pOntem').classList.remove('on'); aviso(); };
   $('#pOntem').onclick = () => { ontem = true; $('#pOntem').classList.add('on'); $('#pHoje').classList.remove('on'); aviso(); };
   $('#pX').onclick = closeOverlay;
-  $('#pFoto').onchange = async ev => { const f = ev.target.files?.[0]; if (!f) return; try { foto = await comprimir(f); $('#pPrev').src = URL.createObjectURL(foto); $('#pPrev').style.display = 'block'; $('#pRot').textContent = t('Trocar foto'); } catch { foto = null; $('#pAviso').textContent = t('Essa foto não abriu aqui. Tenta tirar outra.'); } aviso(); };
+  document.querySelectorAll('.pArq').forEach(i => i.onchange = async ev => { const f = ev.target.files?.[0]; if (!f) return; try { foto = await comprimir(f); $('#pPrev').src = URL.createObjectURL(foto); $('#pPrev').style.display = 'block'; $('#pRot').textContent = t('Trocar foto'); } catch { foto = null; $('#pAviso').textContent = t('Essa foto não abriu aqui. Tenta tirar outra.'); } aviso(); });
   aviso();
   $('#pOk').onclick = async () => {
     const b = $('#pOk'); b.disabled = true; b.textContent = t('Enviando…');

@@ -11,8 +11,9 @@ ok(await p.locator('#presencial').count()===1, 'aba Treino tem "Treinou presenci
 await p.click('#presencial'); await p.waitForTimeout(300);
 ok(await p.locator('#pOk').isDisabled(), 'sem foto não deixa registrar');
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==','base64');
-await p.setInputFiles('#pFoto', { name: 'prova.png', mimeType: 'image/png', buffer: png }); await p.waitForTimeout(600);
-ok(!(await p.locator('#pOk').isDisabled()), 'com a foto libera "Registrar treino"');
+ok(await p.locator('#pGal').count()===1 && !(await p.locator('#pGal').evaluate(i=>i.hasAttribute('capture'))), 'tem "Da galeria" (sem forçar a câmera)');
+await p.setInputFiles('#pGal', { name: 'prova.png', mimeType: 'image/png', buffer: png }); await p.waitForTimeout(600);
+ok(!(await p.locator('#pOk').isDisabled()), 'com a foto da galeria libera "Registrar treino"');
 const pts0 = await p.evaluate(async()=>(await import('/js/db-mock.js')).LS.get('x')) ; 
 await p.click('#pOk'); await p.waitForTimeout(1200);
 const v = await p.innerText('.view'); ok(/TREINO\s*FEITO/i.test(v) && /\+50\s*pts/i.test(v) && /com o Igor/i.test(v), 'card: treino feito, +50 pts, com o Igor');
