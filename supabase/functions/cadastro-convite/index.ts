@@ -33,8 +33,12 @@ Deno.serve(async (req) => {
   const { data: u, error } = await admin.auth.admin.createUser({ email, password: senha, email_confirm: true, user_metadata: { nome, origem: b.desafio === true ? 'desafio' : 'convite' } });
   if (error) return json({ erro: /already|registered|exists/i.test(error.message) ? 'ja_existe' : 'falhou' }, /already|registered|exists/i.test(error.message) ? 409 : 500);
   const desafio = b.desafio === true;
+  // Indicação (10/12, migração 042): código da amiga que indicou. Código que não existe é ignorado (não trava o cadastro).
+  let indicada_por: string | null = null;
+  const cod = String(b.indicacao || '').trim().toLowerCase().replace(/[^0-9a-z]/g, '').slice(0, 20);
+  if (cod) { const { data: q } = await admin.from('profiles').select('id').ilike('cod_indicacao', cod).maybeSingle(); indicada_por = q?.id || null; }
   const hojeSP = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
-  const { error: e2 } = await admin.from('profiles').insert({ id: u.user.id, nome, whatsapp, role: 'aluna', ativa: false, aguardando: !desafio, senha_trocada: true, ...(desafio ? { desafio_ini: hojeSP } : {}) });
+  const { error: e2 } = await admin.from('profiles').insert({ id: u.user.id, nome, whatsapp, role: 'aluna', ativa: false, aguardando: !desafio, senha_trocada: true, ...(desafio ? { desafio_ini: hojeSP } : {}), ...(indicada_por ? { indicada_por } : {}) });
   if (e2) { await admin.auth.admin.deleteUser(u.user.id).catch(() => {}); return json({ erro: 'falhou' }, 500); }
   return json({ ok: true });
 });

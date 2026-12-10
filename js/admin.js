@@ -293,6 +293,28 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     box.querySelector('[data-ac]').onclick = () => { closeOverlay(); acesso(a).catch(e => toast('Não abriu o acesso: ' + (e?.message || e), true)); };
   }
 
+  // Pontos à mão (10/12): indicação de amiga (+300, uma vez por amiga) ou outro motivo. Some na hora no saldo dela.
+  function darPontos(a) {
+    const outras = alunas.filter(x => x.id !== a.id).sort((x, y) => x.nome.localeCompare(y.nome));
+    overlay(`<div class="modal" id="m"><div class="box" style="padding:18px;display:flex;flex-direction:column;gap:12px"><h2>Pontos pra ${esc(a.nome.split(' ')[0])}</h2>
+      <div class="pills" style="display:flex;gap:6px"><button class="pill on" data-tp="ind">Indicação +300</button><button class="pill" data-tp="out">Outro</button></div>
+      <div id="dpInd"><label class="l">Quem ela indicou (a amiga que entrou)</label><select class="input" id="dpAmiga"><option value="">Escolhe a amiga…</option>${outras.map(x => `<option value="${x.id}">${esc(x.nome)}</option>`).join('')}</select>
+        <p class="muted small" style="margin-top:6px">Uma vez por amiga: se essa indicação já foi paga, não paga de novo.</p></div>
+      <div id="dpOut" hidden><label class="l">Quantos pontos</label><input class="input" id="dpN" type="number" inputmode="numeric" min="1" max="5000" value="100"><label class="l" style="margin-top:8px">Motivo (aparece pra ela)</label><input class="input" id="dpM" maxlength="60" placeholder="ex. bônus do desafio"></div>
+      <button class="btn" id="dpOk">Dar pontos</button><button class="btn ghost sm" id="dpX">Cancelar</button></div></div>`);
+    let tipo = 'ind';
+    $$('[data-tp]').forEach(b => b.onclick = () => { tipo = b.dataset.tp; $$('[data-tp]').forEach(x => x.classList.toggle('on', x === b)); $('#dpInd').hidden = tipo !== 'ind'; $('#dpOut').hidden = tipo !== 'out'; });
+    $('#dpX').onclick = closeOverlay;
+    $('#dpOk').onclick = async () => {
+      const b = $('#dpOk'); let motivo, pts, ref;
+      if (tipo === 'ind') { ref = $('#dpAmiga').value; if (!ref) return toast('Escolhe a amiga que ela indicou.', true); motivo = 'indicacao'; pts = 300; }
+      else { pts = Math.round(+$('#dpN').value); if (!(pts > 0 && pts <= 5000)) return toast('Coloca de 1 a 5000 pontos.', true); motivo = 'manual'; ref = ($('#dpM').value.trim() || 'Bônus do Igor').slice(0, 60) + ' · ' + Date.now().toString(36); }
+      b.disabled = true; b.textContent = 'Salvando…';
+      try { const ok = await db.registrarPontos(a.id, motivo, pts, ref); closeOverlay(); toast(ok ? `+${pts} pontos pra ${a.nome.split(' ')[0]} ✓` : 'Essa indicação já tinha sido paga.', !ok); }
+      catch (e) { b.disabled = false; b.textContent = 'Dar pontos'; toast('Não salvou: ' + (e?.message || e), true); }
+    };
+  }
+
   // Perfil da aluna (07/12, Igor: "quero que todo aluno tenha um perfil igual o MFIT tem"). Página inteira, abre ao tocar no nome.
   // Cabeçalho com os dados dela + abas Treinos (rotinas), Histórico (treinos feitos com nota e comentário), Ficha e Avaliação.
   async function perfilAluna(a, aba = 'treinos') {
@@ -314,7 +336,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
       <button class="btn ghost sm" id="paAnam">${fi ? 'Ver anamnese completa' : 'Anamnese: ' + statusAnamnese(fi, a.id)}</button>`;
     const aval = `<p class="muted">Fotos e avaliação postural dela.</p><button class="btn ghost sm" id="paPost">Avaliação postural</button>`;
     overlay(`<div class="modal pa-modal" id="pa"><div class="box pa-box">
-      <div class="row between"><button class="btn ghost sm" id="paF" style="width:auto">‹ Voltar</button><button class="btn ghost sm" id="paAc" style="width:auto">Acesso ao app</button></div>
+      <div class="row between"><button class="btn ghost sm" id="paF" style="width:auto">‹ Voltar</button><span class="row" style="gap:6px;width:auto"><button class="btn ghost sm" id="paPts" style="width:auto">＋ Pontos</button><button class="btn ghost sm" id="paAc" style="width:auto">Acesso ao app</button></span></div>
       <div class="pa-cab"><span class="pa-av">${esc((a.nome || '?').trim()[0] || '?')}</span><div style="min-width:0"><h2>${esc(a.nome)}</h2>
         <p class="muted small">${[idade && idade + ' anos', p.plano === 'personalizado' ? 'Personalizado' : 'Essencial', desde && 'aluna desde ' + desde].filter(Boolean).join(' · ')}</p>
         ${sub ? `<p class="muted small">${esc(sub)}</p>` : ''}
@@ -325,6 +347,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
       <div id="paConteudo" class="pa-conteudo">${aba === 'historico' ? hist : aba === 'ficha' ? ficha : aba === 'avaliacao' ? aval : '<p class="muted">Carregando…</p>'}</div>
     </div></div>`);
     $('#paF').onclick = closeOverlay;
+    $('#paPts').onclick = () => darPontos(a);
     $('#paAc').onclick = () => { closeOverlay(); acesso(a).catch(e => toast('Não abriu o acesso: ' + (e?.message || e), true)); };
     $$('[data-paaba]').forEach(b => b.onclick = () => perfilAluna(a, b.dataset.paaba));
     if (aba === 'treinos') rotinasAluna(a.id, a.nome, go, { alvo: $('#paConteudo') });
