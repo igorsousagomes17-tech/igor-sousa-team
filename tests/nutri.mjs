@@ -34,11 +34,10 @@ for (const vw of [375,360]) {
   const r=await p.evaluate(async()=>{ const N=await import('/js/nutri.js'); const nasc=a=>`${new Date().getFullYear()-a}-01-01`;
     const laura={sexo:'F',nascimento:nasc(23),peso_kg:55,altura_m:1.62,dias_semana:4,atividade:'leve'};
     const s=x=>N.sugerir(x);
-    return [['Laura emagrecer',s({...laura,objetivo:'Emagrecer'}).kcal,1500],['Laura os dois',s({...laura,objetivo:'Os dois'}).kcal,1700],
-      ['58kg 40a 2x emagrecer',s({sexo:'F',nascimento:nasc(40),peso_kg:58,altura_m:1.58,dias_semana:2,atividade:'leve',objetivo:'Emagrecer'}).kcal,1300],
+    return [['55 kg',s({...laura,objetivo:'Emagrecer'}).kcal,1300],['62 kg',s({...laura,peso_kg:62}).kcal,1300],['63 kg',s({...laura,peso_kg:63}).kcal,1500],['67 kg',s({...laura,peso_kg:67}).kcal,1500],
+      ['72 kg',s({...laura,peso_kg:72}).kcal,1700],['80 kg',s({...laura,peso_kg:80}).kcal,1700],['90 kg fora',s({...laura,peso_kg:90}).fora,true],
       ['gestante',s({...laura,objetivo:'Emagrecer',gestacao:'gravida'}).individual,true],['diabetes',s({...laura,saude:['Diabetes']}).individual,true],
-      ['menor',s({...laura,nascimento:nasc(16)}).individual,true],['sem altura',!!s({sexo:'F',nascimento:nasc(30),peso_kg:60}).erro,true],
-      ['nunca abaixo da TMB (pequena, sedentária, emagrecer)',s({sexo:'F',nascimento:nasc(60),peso_kg:45,altura_m:1.5,dias_semana:0,atividade:'sedentaria',objetivo:'Emagrecer'}).alvo>=s({sexo:'F',nascimento:nasc(60),peso_kg:45,altura_m:1.5,dias_semana:0,atividade:'sedentaria',objetivo:'Emagrecer'}).tmb,true]]; });
+      ['menor',s({...laura,nascimento:nasc(16)}).individual,true],['sem peso',!!s({sexo:'F',nascimento:nasc(30)}).erro,true],['faixa sem peso = 1500',N.faixaDe({sexo:'F',nascimento:nasc(30)}),1500]]; });
   r.forEach(([n,v,e])=>{ if(v!==e) errs.push(`conta ${n}: ${v} ≠ ${e}`); }); console.log('contas:',r.map(x=>x[0]+'='+x[1]).join(' · ')); await ctx.close(); }
 // painel do Igor
 { const ctx=await b.newContext({locale:'pt-BR',timezoneId:'America/Sao_Paulo',viewport:{width:1280,height:900},serviceWorkers:'block'}); const p=await ctx.newPage(); await rota(p);

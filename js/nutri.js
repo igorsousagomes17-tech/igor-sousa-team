@@ -2,16 +2,15 @@
 // Cardápio por faixa de calorias (1300, 1500 e 1700 kcal): os 3 são os planos oficiais da Laura (PDFs de 08 e 09/12/2026).
 // TROCA A CADA 3 MESES: quando a Laura mandar o cardápio novo, troca só VERSAO e PLANOS aqui embaixo (o resto do app não muda).
 // Como a faixa é escolhida (sugestão; quem libera é o Igor no painel → profiles.nutri_kcal):
-//   TMB (Mifflin-St Jeor, a mesma do gasto dos treinos em kcal.js) × fator de atividade (dias de treino, +1 nível se o dia a dia é ativo)
-//   × objetivo (Emagrecer −20%, Os dois −10%, Ganhar massa +10%, resto mantém). Nunca abaixo da TMB. Arredonda pra faixa mais
-//   perto (empate vai pra de cima: não punir). Gestante, pós-parto, menor de idade ou quem marcou diabetes, problema cardíaco ou
+//   desde 10/12, regra da Laura: peso × 22,5 kcal (ela usa 20 a 25 kcal/kg, média 22–23). Arredonda pra faixa mais
+//   perto (empate vai pra de cima: não punir). (Antes era TMB × atividade × objetivo: jogava quase todas no 1700.) Gestante, pós-parto, menor de idade ou quem marcou diabetes, problema cardíaco ou
 //   "médico disse pra só treinar com acompanhamento" vai pro plano individual com a Laura (nutri_kcal = 0).
 // Marcar refeição e trocar alimento ficam guardados só no celular (abre sem sinal). Nunca tira ponto.
-import { basalHora } from './kcal.js';
 
 export const VERSAO = { id: '2026-12', periodo: 'dez/2026 a fev/2027', troca: '2027-03-09' };
 export const LAURA = { nome: 'Laura Guimarães Ferreira', crn: 'CRN-1 28900', wa: '5562992584802' };
 export const FAIXAS = [1300, 1500, 1700];
+export const KCAL_KG = 22.5; // regra da Laura (10/12): 20–25 kcal/kg, média 22–23
 
 const FRUTAS = ['Banana · 1 un (70 g)', 'Maçã · 1 un (130 g)', 'Mamão papaia · ½ un (155 g)', 'Mamão formosa · 1 fatia (170 g)', 'Morango · 20 un (240 g)', 'Melão · 3 fatias médias (300 g)', 'Melancia · 2 fatias médias (300 g)', 'Abacaxi · 2 fatias (150 g)', 'Uva · 30 un (150 g)', 'Goiaba · 1 un (150 g)', 'Laranja · 1 un (140 g)', 'Pera · 1 un (130 g)', 'Kiwi · 2 un pequenas (114 g)', 'Manga · ½ un média (110 g)', 'Pitaia · ½ un grande (170 g)', 'Ameixa · 3 un (135 g)', 'Pêssego · 3 un pequenas (180 g)', 'Caqui · 1 un (110 g)'];
 const PROT = ['Filé de frango grelhado · 2 filés médios (100 g)', 'Carne magra grelhada ou cozida · 90 g (patinho, músculo, coxão mole ou duro, filé mignon, lagarto)', 'Peixe grelhado · 150 g'];
@@ -61,15 +60,11 @@ export function sugerir(p) {
   if (p.gestacao === 'gravida' || p.gestacao === 'pos_parto') return { individual: true, motivo: p.gestacao === 'gravida' ? 'gestante' : 'pós-parto' };
   if (id != null && id < 18) return { individual: true, motivo: 'menor de idade' };
   const sd = (p.saude || []).find(x => SAUDE_IND.test(x)); if (sd) return { individual: true, motivo: sd.toLowerCase() };
-  const b = basalHora(p); if (!b || !(+p.altura_m) || id == null) return { erro: 'falta peso, altura ou nascimento na ficha' };
-  const tmb = b * 24, d = +p.dias_semana || 0;
-  const niveis = [1.2, 1.375, 1.55, 1.725, 1.9];
-  let n = d >= 6 ? 3 : d >= 3 ? 2 : d >= 1 ? 1 : 0;
-  if (p.atividade === 'moderada' || p.atividade === 'alta') n = Math.min(4, n + 1);
-  const obj = { 'Emagrecer': 0.8, 'Os dois': 0.9, 'Ganhar massa': 1.1 }[p.objetivo] ?? 1;
-  const dia = tmb * niveis[n], alvo = Math.max(dia * obj, tmb);
+  // 10/12 (regra da Laura, "regra de bolso"): 20 a 25 kcal por kg, média 22–23 → peso × 22,5. Faixa mais perto (empate vai pra de cima).
+  const peso = +p.peso_kg; if (!peso) return { erro: 'falta o peso na ficha' };
+  const alvo = peso * KCAL_KG;
   let kcal = FAIXAS[0]; for (const f of FAIXAS) if (Math.abs(f - alvo) <= Math.abs(kcal - alvo)) kcal = f;
-  return { kcal, tmb: Math.round(tmb), dia: Math.round(dia), alvo: Math.round(alvo), fora: alvo > 1850 || alvo < 1150 };
+  return { kcal, alvo: Math.round(alvo), peso, fora: alvo > 1850 || alvo < 1150 };
 }
 
 // ---------- guardado no celular ----------
@@ -135,11 +130,11 @@ export function painel(lista, fichas, { overlay, closeOverlay, $, $$, esc, toast
   const opc = (l) => `<select class="input" data-nk="${l.a.id}" style="min-height:40px;width:auto">${[['', `Automático (${l.sug === 0 ? 'individual' : (l.sug ?? 1500) + ' kcal'})`], ['1300', '1300 kcal'], ['1500', '1500 kcal'], ['1700', '1700 kcal'], ['0', 'Individual (Laura)']].map(([v, t]) => `<option value="${v}" ${String(l.atual ?? '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   overlay(`<div class="modal" id="m" style="align-items:flex-start;overflow:auto"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:10px;margin-top:20px;max-width:760px">
     <div class="row between"><h2>Nutri do Time</h2><button class="btn ghost sm" id="c" style="width:auto">Fechar</button></div>
-    <p class="muted">Cardápio da Laura de ${esc(VERSAO.periodo)}. A sugestão vem da ficha (TMB × atividade × objetivo, faixa mais perto). Desde 10/12 toda aluna já vê o plano da sugestão (automático). Se escolher outra faixa aqui, a sua escolha vale.</p>
+    <p class="muted">Cardápio da Laura de ${esc(VERSAO.periodo)}. A sugestão é a regra da Laura: peso × 22,5 kcal (20 a 25 kcal/kg), na faixa mais perto. Desde 10/12 toda aluna já vê o plano da sugestão (automático). Se escolher outra faixa aqui, a sua escolha vale.</p>
     ${vencida ? '<p class="pill warn" style="align-self:flex-start">Já passou dos 3 meses: pede o cardápio novo pra Laura</p>' : ''}
     ${pend.length ? `<button class="btn" id="todas">Liberar as ${pend.length} sugestões que faltam</button>` : '<p class="muted small">Todas com sugestão já estão liberadas.</p>'}
     <input class="input" id="nb" placeholder="Buscar aluna" autocomplete="off">
-    <div id="nl" style="display:flex;flex-direction:column;gap:6px">${linhas.map(l => `<div class="linhacard nl" data-nome="${esc(l.a.nome.toLowerCase())}" style="align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1;min-width:160px"><b>${esc(l.a.nome)}</b><span class="muted small" style="display:block">${l.s.individual ? `sugestão: individual (${esc(l.s.motivo)})` : l.s.erro ? esc(l.s.erro) : `sugestão: ${l.s.kcal} kcal · gasto ~${l.s.dia} · alvo ~${l.s.alvo}${l.s.fora ? ' · fora das faixas, confere' : ''}`}</span></span>${opc(l)}</div>`).join('')}</div>
+    <div id="nl" style="display:flex;flex-direction:column;gap:6px">${linhas.map(l => `<div class="linhacard nl" data-nome="${esc(l.a.nome.toLowerCase())}" style="align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1;min-width:160px"><b>${esc(l.a.nome)}</b><span class="muted small" style="display:block">${l.s.individual ? `sugestão: individual (${esc(l.s.motivo)})` : l.s.erro ? esc(l.s.erro) : `sugestão: ${l.s.kcal} kcal · ${l.s.peso} kg × 22,5 = ~${l.s.alvo}${l.s.fora ? ' · fora das faixas, confere' : ''}`}</span></span>${opc(l)}</div>`).join('')}</div>
   </div></div>`);
   $('#c').onclick = closeOverlay;
   const nb = $('#nb'); nb.oninput = () => { const q = nb.value.toLowerCase().trim(); $$('#nl .nl').forEach(r => r.hidden = !r.dataset.nome.includes(q)); };
