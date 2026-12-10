@@ -3,6 +3,8 @@
     <!-- Só leitura: batimento e gasto do treino. Nada é escrito no Health Connect. -->
     <uses-permission android:name="android.permission.health.READ_HEART_RATE" />
     <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
+    <uses-permission android:name="android.permission.health.READ_EXERCISE" />
+    <uses-permission android:name="android.permission.health.READ_DISTANCE" />
     <queries><package android:name="com.google.android.apps.healthdata" /></queries>
     <application>
         <!-- Exigido pelo Health Connect: mostrar a política de privacidade -->

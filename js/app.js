@@ -1494,7 +1494,7 @@ function diaDoTreino(s, fim) {
 const PLAT = () => window.Capacitor?.getPlatform?.();
 const SAUDE = () => (NATIVO && ['ios', 'android'].includes(PLAT()) && window.Capacitor?.Plugins?.Relogio?.lerTreino && window.Capacitor.Plugins.Relogio)
   || (/[?&]demo/.test(location.search) && db.LS.get('saudeDemo') && saudeFake) || null;
-const saudeFake = { disponivel: async () => ({ android: true, healthConnect: 'ok', permissao: !!db.LS.get('saudeDemoOk') }), permitir: async () => { db.LS.set('saudeDemoOk', true); return { permissao: true }; }, lerTreino: async () => ({ fc: 138, fc_max: 171, kcal: 412 }) };
+const saudeFake = { disponivel: async () => ({ android: true, healthConnect: 'ok', permissao: !!db.LS.get('saudeDemoOk') }), permitir: async () => { db.LS.set('saudeDemoOk', true); return { permissao: true }; }, lerTreino: async () => ({ fc: 138, fc_max: 171, kcal: 412 }), lerTreinosDoDia: async () => { const h = new Date(); h.setHours(6, 40, 0, 0); return { treinos: [{ id: 'hc-demo-1', tipo: 'corrida', nome: null, inicio: h.toISOString(), seg: 1500, km: 3.4, kcal: 231, fc: 151, aparelho: 'Galaxy Watch' }, { id: 'hc-demo-2', tipo: 'musculacao', inicio: new Date(h.getTime() - 3600e3).toISOString(), seg: 3000, km: 0, kcal: 300, fc: 120 }] }; } };
 const nomeRelogio = r => ({ garmin: 'Garmin', apple: 'Apple Watch', android: t('relógio') })[r] || t('relógio');
 async function lerRelogio(sid, ini, fim) {
   const P = SAUDE();
@@ -2511,6 +2511,64 @@ function ligaNatalHome(st) {
     try { const novo = await db.natalInscrever(null); db.LS.set('natalSt', novo); toast(t('Você tá no Desafio de Natal! 🎄')); go('natal'); }
     catch (e) { b.disabled = false; b.textContent = '🎅 ' + t('Quero participar'); toast(e.message === 'so_time' ? t('O desafio é só pras alunas do time.') : t('Não consegui agora. Tenta de novo em um minutinho.'), true); } };
 }
+// PUXAR DO RELÓGIO (Igor, 10/12): o cardio que ela fez fora do app (parque, esteira, bike) entra com 1 toque, sem digitar.
+// Lê o Apple Saúde / Health Connect no celular (app 1.0.6+) e o Garmin pelo servidor. Musculação fica de fora (essa é o treino do app ou o presencial).
+const ROT_RLG = { corrida: '🏃 Corrida', caminhada: '🚶 Caminhada', bike: '🚴 Bike', hiit: '🔥 HIIT', eliptico: '⚙️ Elíptico', escada: '🪜 Escada', natacao: '🏊 Natação', danca: '💃 Dança', remo: '🚣 Remo', outro: '✨ Atividade' };
+const tipoRelogio = x => { x = String(x || '').toUpperCase(); return /MUSCULA|STRENGTH|WEIGHT/.test(x) ? 'musculacao' : /RUN|CORRIDA/.test(x) ? 'corrida' : /WALK|HIK|CAMINH/.test(x) ? 'caminhada' : /CYCL|BIK|SPIN/.test(x) ? 'bike' : /HIIT|INTERVAL|CROSS|BOOT|FUNCIONAL/.test(x) ? 'hiit' : /ELLIP|ELIPT/.test(x) ? 'eliptico' : /STAIR|STEP|ESCADA/.test(x) ? 'escada' : /SWIM|NATA/.test(x) ? 'natacao' : /DANC/.test(x) ? 'danca' : /ROW|REMO/.test(x) ? 'remo' : 'outro'; };
+const SAUDE_DIA = () => { const P = SAUDE(); return P && typeof P.lerTreinosDoDia === 'function' ? P : null; };
+async function treinosDoRelogio() {
+  const desde = new Date(Date.now() - 2 * 86400e3); desde.setHours(0, 0, 0, 0);
+  const fontes = [], lista = []; let velho = false;
+  const P = SAUDE_DIA();
+  if (P) {
+    fontes.push(PLAT() === 'ios' ? 'apple' : 'android');
+    const ler = () => P.lerTreinosDoDia({ desde: desde.toISOString() });
+    try { let r; try { r = await ler(); } catch (e) { if (/NEGADO|permiss/i.test(String(e?.code || '') + e?.message) && P.permitir) { await P.permitir({ dia: true }); r = await ler(); } else throw e; }
+      lista.push(...(r?.treinos || []).map(x => ({ ...x, origem: P === saudeFake ? 'android' : PLAT() === 'ios' ? 'apple' : 'android' }))); } catch { /* sem permissão: segue pro Garmin */ }
+  } else if (NATIVO && window.Capacitor?.Plugins?.Relogio) velho = true; // app da loja ainda sem a leitura do dia
+  if (db.garmin) {
+    let on = db.LS.get('garmin_on', false);
+    if (!on) try { on = !!(await db.garmin.status()).conectado; db.LS.set('garmin_on', on); } catch { /* sem sinal */ }
+    if (on) { fontes.push('garmin'); try { lista.push(...((await db.garmin.atividades(desde.toISOString()))?.atividades || [])); } catch { /* sem sinal */ } }
+  }
+  // Mesmo treino pelo Garmin e pelo Saúde (o Garmin Connect copia pro Saúde): fica um só. Treino que já é sessão do app também sai.
+  const ses = (S.sessoes || []).filter(x => x.iniciada_em && x.finalizada_em);
+  const out = [];
+  for (const x of lista.map(x => ({ ...x, tipo: tipoRelogio(x.tipo) })).filter(x => x.tipo !== 'musculacao' && x.seg >= 60).sort((a, b) => new Date(b.inicio) - new Date(a.inicio))) {
+    const i = new Date(x.inicio).getTime(), f = i + x.seg * 1000;
+    if (out.some(o => Math.abs(new Date(o.inicio).getTime() - i) < 5 * 60e3)) continue;
+    x.noApp = ses.some(s => new Date(s.iniciada_em).getTime() < f - 60e3 && new Date(s.finalizada_em).getTime() > i + 60e3 && /corrida|spin|hiit|hyrox|cardio|esteira|bike/i.test(s.titulo || ''));
+    out.push(x);
+  }
+  return { fontes, lista: out, velho };
+}
+async function puxarDoRelogio(depois) {
+  overlay(`<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:10px"><h2>⌚ ${t('Puxar do relógio')}</h2>
+    <p class="muted small">${t('Seus treinos dos últimos 3 dias que estão no relógio. Toca em Puxar e ele entra como cardio, com os minutos certinhos.')}</p>
+    <div id="rlgLista" style="display:flex;flex-direction:column;gap:8px"><p class="muted">${t('Procurando no seu relógio…')}</p></div>
+    <button class="btn ghost sm" id="rlgX">${t('Fechar')}</button></div></div>`);
+  $('#rlgX').onclick = closeOverlay;
+  const [{ fontes, lista, velho }, ja] = await Promise.all([treinosDoRelogio(), db.cardioPuxados ? db.cardioPuxados() : []]);
+  const box = $('#rlgLista'); if (!box) return;
+  if (!fontes.length) {
+    box.innerHTML = `<p>${velho ? t('Atualiza o app Igor Sousa Team na loja pra puxar do Apple Watch ou do relógio Android. Tem Garmin? Liga ele no Perfil.') : t('Seu relógio ainda não está ligado ao app. Liga em Perfil → Relógio (Apple Watch, Android ou Garmin) e volta aqui.')}</p><button class="btn sm" id="rlgPerfil">${t('Ir pro Perfil')}</button>`;
+    $('#rlgPerfil').onclick = () => { closeOverlay(); go('perfil'); }; return;
+  }
+  if (!lista.length) { box.innerHTML = `<p class="muted">${t('Não achei treino nos últimos 3 dias. Se acabou agora, abre o app do relógio pra ele sincronizar e tenta de novo.')}</p>`; return; }
+  const quando = x => { const d = new Date(x.inicio), dl = diaLocal(d), hj = diaLocal(), on = diaLocal(new Date(Date.now() - 86400e3)); return `${dl === hj ? t('Hoje') : dl === on ? t('Ontem') : d.toLocaleDateString(loc(), { day: '2-digit', month: '2-digit' })} ${d.toLocaleTimeString(loc(), { hour: '2-digit', minute: '2-digit' })}`; };
+  box.innerHTML = lista.map((x, i) => { const feito = ja.includes(x.id) || x.noApp;
+    return `<div class="card" style="display:flex;align-items:center;gap:10px;padding:10px 12px;margin:0"><div style="flex:1;min-width:0"><b>${t(ROT_RLG[x.tipo] || ROT_RLG.outro)}</b>
+      <p class="muted small">${quando(x)} · ${Math.round(x.seg / 60)} min${x.km ? ' · ' + num(x.km) + ' km' : ''}${x.kcal ? ' · ' + num(x.kcal) + ' kcal' : ''}</p></div>
+      ${feito ? `<span class="small" style="color:var(--accent-t);font-weight:700">✓ ${t('no app')}</span>` : `<button class="btn sm" data-rlg="${i}">${t('Puxar')}</button>`}</div>`; }).join('');
+  $$('[data-rlg]').forEach(b => b.onclick = async () => {
+    const x = lista[+b.dataset.rlg]; b.disabled = true; b.textContent = '…';
+    try { const r = await db.cardioImportar([{ id: x.id, tipo: x.tipo, inicio: x.inicio, seg: x.seg, km: x.km || 0, kcal: x.kcal || 0, origem: x.origem }]);
+      b.outerHTML = `<span class="small" style="color:var(--accent-t);font-weight:700">✓ ${t('no app')}</span>`;
+      toast(t('Puxei: {n} min de {x} ✓', { n: Math.round(x.seg / 60), x: t(ROT_RLG[x.tipo] || ROT_RLG.outro).replace(/^\S+\s/, '').toLowerCase() }));
+      depois?.(r?.natal || null);
+    } catch { b.disabled = false; b.textContent = t('Puxar'); toast(t('Não consegui salvar agora.'), true); }
+  });
+}
 routes.natal = async () => {
   let st = db.LS.get('natalSt', null);
   if (st?.inscrita) render(N.tela(st), 'home'); else render(`<div class="view fx"><p class="muted center">${t('Carregando…')}</p></div>`, 'home');
@@ -2526,6 +2584,7 @@ routes.natal = async () => {
     if ($('#natalMissao')) $('#natalMissao').onclick = async e => { e.currentTarget.disabled = true; try { atualiza(await db.natalMarcar('missao')); toast(t('Tarefa surpresa feita! 🎁')); } catch { toast(t('Não consegui salvar agora.'), true); pinta(); } };
     if ($('#natalCardio')) $('#natalCardio').onclick = () => {
       overlay(N.telaCardio()); let tipo = 'esteira', min = 20;
+      $('#cRlg').onclick = () => { closeOverlay(); puxarDoRelogio(x => { if (x) atualiza(x); }); };
       $$('[data-ct]').forEach(b => b.onclick = () => { tipo = b.dataset.ct; $$('[data-ct]').forEach(x => x.classList.toggle('on', x === b)); });
       $$('[data-min]').forEach(b => b.onclick = () => { min = +b.dataset.min; $('#minX').value = ''; $$('[data-min]').forEach(x => x.classList.toggle('on', x === b)); });
       $('#minX').oninput = e => { const v = +e.target.value; if (v) { min = v; $$('[data-min]').forEach(x => x.classList.remove('on')); } };

@@ -148,6 +148,14 @@ Deno.serve(async (req) => {
     return json({ corridas: (data || []).map((a: any) => ({ id: 'g' + a.summary_id, inicio: a.inicio, fim: new Date(new Date(a.inicio).getTime() + (a.seg || 0) * 1000).toISOString(), seg: a.seg || 0, km: a.metros ? Math.round(a.metros / 10) / 100 : 0, kcal: a.kcal || 0, fc: a.fc || 0, origem: a.aparelho || 'Garmin' })) });
   }
 
+  // Puxar do relógio (10/12): treinos de qualquer tipo dos últimos dias (menos musculação, que já completa o treino do app)
+  if (body.acao === 'atividades') {
+    const desde = body.desde ? new Date(body.desde).toISOString() : new Date(Date.now() - 2 * 86400_000).toISOString();
+    const { data: todas } = await db.from('garmin_atividades').select('summary_id,tipo,nome,inicio,seg,metros,kcal,fc,aparelho,sessao_id').eq('aluna_id', user.id).gte('inicio', desde).order('inicio', { ascending: false }).limit(40);
+    const data = (todas || []).filter((a: any) => !a.sessao_id && !/STRENGTH|WEIGHT|YOGA|PILATES|BREATHWORK|MEDITATION/i.test(a.tipo || ''));
+    return json({ atividades: data.map((a: any) => ({ id: 'g' + a.summary_id, tipo: String(a.tipo || 'OTHER'), nome: a.nome || null, inicio: a.inicio, seg: a.seg || 0, km: a.metros ? Math.round(a.metros / 10) / 100 : 0, kcal: a.kcal || 0, fc: a.fc || 0, origem: 'garmin', aparelho: a.aparelho || 'Garmin' })) });
+  }
+
   const { data: c } = await db.from('garmin_conexoes').select('*').eq('aluna_id', user.id).maybeSingle();
   if (!c) return json({ erro: 'nao_conectado' }, 409);
 

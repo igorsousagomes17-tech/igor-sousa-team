@@ -18,7 +18,8 @@ public class RelogioPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "agendarCorrida", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "agendadas", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "lerCorridas", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "lerTreino", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "lerTreino", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "lerTreinosDoDia", returnType: CAPPluginReturnPromise)
     ]
 
     private let saude = HKHealthStore()
@@ -213,6 +214,70 @@ public class RelogioPlugin: CAPPlugin, CAPBridgedPlugin {
                 kcal = st?.sumQuantity()?.doubleValue(for: .kilocalorie()) ?? 0; grupo.leave()
             })
             grupo.notify(queue: .main) { call.resolve(["fc": Int(fc.rounded()), "fc_max": Int(fcMax.rounded()), "kcal": Int(kcal.rounded())]) }
+        }
+    }
+
+    // MARK: - Treinos de qualquer tipo (Puxar do relógio, 10/12)
+
+    /// call: { desde: ISO } → { treinos: [{ id, tipo, inicio, fim, seg, km, kcal, fc, aparelho }] }
+    /// tipo já vem no idioma do app: corrida, caminhada, bike, hiit, eliptico, escada, natacao, danca, remo, musculacao, outro.
+    @objc func lerTreinosDoDia(_ call: CAPPluginCall) {
+        guard HKHealthStore.isHealthDataAvailable() else { return call.reject("App Saúde indisponível", "SEM_SUPORTE") }
+        let batimento = HKQuantityType.quantityType(forIdentifier: .heartRate)!
+        let energia = HKQuantityType.quantityType(forIdentifier: .activeEnergyBurned)!
+        let distancias: [HKQuantityType] = [.distanceWalkingRunning, .distanceCycling, .distanceSwimming].compactMap { HKQuantityType.quantityType(forIdentifier: $0) }
+        var ler: Set<HKObjectType> = [HKObjectType.workoutType(), batimento, energia]
+        distancias.forEach { ler.insert($0) }
+        let iso = ISO8601DateFormatter()
+        let desde = call.getString("desde").flatMap { iso.date(from: $0) } ?? Calendar.current.startOfDay(for: Date().addingTimeInterval(-2 * 86400))
+        saude.requestAuthorization(toShare: nil, read: ler) { [weak self] _, erro in
+            guard let self = self else { return }
+            if let erro = erro { return call.reject(erro.localizedDescription, "NEGADO") }
+            let filtro = HKQuery.predicateForSamples(withStart: desde, end: nil, options: .strictStartDate)
+            let ordem = [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: false)]
+            let q = HKSampleQuery(sampleType: HKObjectType.workoutType(), predicate: filtro, limit: 40, sortDescriptors: ordem) { _, amostras, erro in
+                if let erro = erro { return call.reject(erro.localizedDescription, "ERRO") }
+                let lista: [JSObject] = (amostras as? [HKWorkout] ?? []).map { w in
+                    var km = 0.0, kcal = 0.0, fc = 0.0
+                    if #available(iOS 16.0, *) {
+                        for d in distancias { km += (w.statistics(for: d)?.sumQuantity()?.doubleValue(for: .meter()) ?? 0) / 1000 }
+                        kcal = w.statistics(for: energia)?.sumQuantity()?.doubleValue(for: .kilocalorie()) ?? 0
+                        fc = w.statistics(for: batimento)?.averageQuantity()?.doubleValue(for: HKUnit.count().unitDivided(by: .minute())) ?? 0
+                    } else {
+                        km = (w.totalDistance?.doubleValue(for: .meter()) ?? 0) / 1000
+                        kcal = w.totalEnergyBurned?.doubleValue(for: .kilocalorie()) ?? 0
+                    }
+                    return [
+                        "id": w.uuid.uuidString,
+                        "tipo": self.nomeTipo(w.workoutActivityType),
+                        "inicio": iso.string(from: w.startDate),
+                        "fim": iso.string(from: w.endDate),
+                        "seg": Int(w.duration.rounded()),
+                        "km": (km * 100).rounded() / 100,
+                        "kcal": Int(kcal.rounded()),
+                        "fc": Int(fc.rounded()),
+                        "aparelho": w.sourceRevision.source.name
+                    ]
+                }
+                call.resolve(["treinos": lista])
+            }
+            self.saude.execute(q)
+        }
+    }
+
+    private func nomeTipo(_ t: HKWorkoutActivityType) -> String {
+        switch t {
+        case .running: return "corrida"
+        case .walking, .hiking: return "caminhada"
+        case .cycling, .handCycling: return "bike"
+        case .highIntensityIntervalTraining, .crossTraining, .mixedCardio, .functionalStrengthTraining, .jumpRope, .kickboxing, .boxing: return "hiit"
+        case .elliptical: return "eliptico"
+        case .stairClimbing, .stairs, .stepTraining: return "escada"
+        case .swimming: return "natacao"
+        case .dance, .cardioDance, .socialDance: return "danca"
+        case .rowing: return "remo"
+        case .traditionalStrengthTraining, .coreTraining, .yoga, .pilates, .flexibility, .cooldown, .mindAndBody: return "musculacao"
+        default: return "outro"
         }
     }
 }

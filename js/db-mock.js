@@ -44,12 +44,15 @@ export async function planoAtual() {
   return comAnimacoes({ ...p, opcoes: [{ slot: 1, titulo: 'Academia', treinos: PLANO.treinos.length }, { slot: 2, titulo: 'Em casa', treinos: 2 }] });
 }
 let natalMock = { inscrita: false, hoje: '2026-12-12', inscritas: 14 };
-const natalCheio = () => ({ inscrita: true, hoje: '2026-12-12', inicio: '2026-12-10', fim: '2026-12-24', tamanho: natalMock.tamanho || null, pontos: 7, cardio_hoje: 10,
+const natalCheio = () => ({ inscrita: true, hoje: '2026-12-12', inicio: '2026-12-10', fim: '2026-12-24', tamanho: natalMock.tamanho || null, pontos: 7, cardio_hoje: 10 + (natalMock.cardio_min || 0),
   dias: Array.from({ length: 15 }, (_, i) => { const d = `2026-12-${String(10 + i).padStart(2, '0')}`; return { dia: d, treino: i < 2, agua: i < 3, cardio: i < 2, missao: false, tem_missao: ['2026-12-11','2026-12-13','2026-12-15','2026-12-17','2026-12-19','2026-12-21','2026-12-24'].includes(d) }; }),
   missao_hoje: null, ranking: [{ nome: 'Marcela D.', pts: 9 }, { nome: 'Você', pts: 7, eu: true }, { nome: 'Carla S.', pts: 6 }], inscritas: 15 });
 export async function natalStatus() { await wait(); return natalMock.inscrita ? natalCheio() : natalMock; }
 export async function natalInscrever(tam) { await wait(); natalMock = { ...natalMock, inscrita: true, tamanho: tam || natalMock.tamanho }; return natalCheio(); }
 export async function natalMarcar() { await wait(); return natalCheio(); }
+let puxadosMock = [];
+export async function cardioImportar(itens) { await wait(); let novos = 0; for (const i of itens || []) if (!puxadosMock.includes(i.id)) { puxadosMock.push(i.id); novos++; natalMock.cardio_min = (natalMock.cardio_min || 0) + Math.round(i.seg / 60); } window.__cardioImportado = puxadosMock.slice(); return { novos, ja: puxadosMock.slice(), natal: natalMock.inscrita ? natalCheio() : null }; }
+export async function cardioPuxados() { return puxadosMock.slice(); }
 export async function natalPainel() { await wait(); return []; }
 export async function minhaDupla() { await wait(); return { parceira: 'Marcela D.', eu: 5, ela: 7, meta: 12, bonus: 40 }; }
 export async function programaDesafio() { await wait(); const { DESAFIO, DESAFIO_TREINOS } = await import('./desafio.js'); return { slug: DESAFIO.slug, titulo: 'Desafio 21 dias', capa_url: 'icons/casa_s.jpg', programa_treinos: DESAFIO_TREINOS.map((t, i) => ({ id: 'dz' + i, ordem: i, ...t })) }; }
@@ -122,7 +125,7 @@ export const corridaPedidos = {
   async decidir(id, status, nota = null, cfg = null) { LS.set('corridaPed', pedC().map(x => x.id === id ? { ...x, status, nota_igor: nota, decidido_em: iso(new Date()), ...(cfg ? { cfg } : {}) } : x)); }
 };
 export async function salvarRelogio(id, v) { const x = (state.sessoes || []).find(y => y.id === id); if (x) { Object.assign(x, v); save(); } }
-export const garmin = { async treino() { return { ok: true, pendente: true }; }, async status() { return { configurado: true, conectado: !!LS.get('garmin_demo'), permissoes: ['ACTIVITY_EXPORT', 'WORKOUT_IMPORT'] }; }, async url() { LS.set('garmin_demo', true); return { url: location.pathname + location.search.replace(/&?garmin=[^&]*/, '') + (location.search ? '&' : '?') + 'garmin=ok' }; }, async desconectar() { LS.del('garmin_demo'); }, async enviar() { window.__garminEnviado = (window.__garminEnviado || 0) + 1; return { ok: true, agendado: true }; },
+export const garmin = { async atividades() { const h = new Date(); h.setHours(7, 10, 0, 0); return { atividades: LS.get('garmin_demo') ? [{ id: 'g901', tipo: 'WALKING', nome: 'Caminhada no parque', inicio: h.toISOString(), seg: 1980, km: 2.9, kcal: 168, fc: 112, origem: 'garmin', aparelho: 'Forerunner 165' }] : [] }; }, async treino() { return { ok: true, pendente: true }; }, async status() { return { configurado: true, conectado: !!LS.get('garmin_demo'), permissoes: ['ACTIVITY_EXPORT', 'WORKOUT_IMPORT'] }; }, async url() { LS.set('garmin_demo', true); return { url: location.pathname + location.search.replace(/&?garmin=[^&]*/, '') + (location.search ? '&' : '?') + 'garmin=ok' }; }, async desconectar() { LS.del('garmin_demo'); }, async enviar() { window.__garminEnviado = (window.__garminEnviado || 0) + 1; return { ok: true, agendado: true }; },
   async corridas() { const d = n => new Date(Date.now() - n * 86400000); return { corridas: [{ id: 'g1', inicio: d(2).toISOString(), fim: new Date(d(2).getTime() + 2100000).toISOString(), seg: 2100, km: 5.2, kcal: 330, fc: 155, origem: 'Forerunner 265' }] }; } };
 export const strava = { async status() { return { conectado: !!LS.get('stv_demo'), atleta: 'Ana (demo)', configurado: true }; }, async url() { LS.set('stv_demo', true); return { url: location.pathname + '?strava=ok' }; }, async desconectar() { LS.del('stv_demo'); }, async enviar() { window.__stravaEnviado = (window.__stravaEnviado || 0) + 1; return { ok: true }; } };
 export const push = { async chave() { throw new Error('demo'); }, async inscrever() {} };

@@ -62,7 +62,7 @@ export function tela(st) {
   <div class="card"><b>${t('Hoje')}</b>
     <div class="natal-item ${h.treino ? 'ok' : ''}"><span>🏋️</span><div style="flex:1"><b>${t('Treino do app')}</b><p class="muted small">${h.treino ? t('Feito! +1 ponto') : t('Conta sozinho quando você finaliza o treino no app.') + ' ' + t('Treinou com o Igor? Registra no 🤝 Treino presencial.')}</p></div>${h.treino ? '✓' : `<button class="btn sm" data-go="home">${t('Treinar')}</button>`}</div>
     <div class="natal-item ${h.agua ? 'ok' : ''}"><span>💧</span><div style="flex:1"><b>${t('Meta de água')}</b><p class="muted small">${h.agua ? t('Batida! +1 ponto') : t('Marca os copos no card de água do Início. Bateu a meta, conta sozinho.')}</p></div>${h.agua ? '✓' : `<button class="btn sm ghost" data-go="home">${t('Água')}</button>`}</div>
-    <div class="natal-item ${h.cardio ? 'ok' : ''}"><span>🏃</span><div style="flex:1"><b>${t('Cardio de 20 min')}</b><p class="muted small">${h.cardio ? t('Feito! +1 ponto') : st.cardio_hoje ? t('Hoje: {n} min. Falta {f} min.', { n: st.cardio_hoje, f: Math.max(0, 20 - st.cardio_hoje) }) : t('Corrida, spinning e HIIT do app contam sozinhos. Fez fora do app? Registra aqui.')}</p></div>${h.cardio ? '✓' : `<button class="btn sm" id="natalCardio">${t('Registrar')}</button>`}</div>
+    <div class="natal-item ${h.cardio ? 'ok' : ''}"><span>🏃</span><div style="flex:1"><b>${t('Cardio de 20 min')}</b><p class="muted small">${h.cardio ? t('Feito! +1 ponto') : st.cardio_hoje ? t('Hoje: {n} min. Falta {f} min.', { n: st.cardio_hoje, f: Math.max(0, 20 - st.cardio_hoje) }) : t('Corrida, spinning e HIIT do app contam sozinhos. Fez fora do app? Registra ou puxa do relógio.')}</p></div>${h.cardio ? '✓' : `<button class="btn sm" id="natalCardio">${t('Registrar')}</button>`}</div>
     ${st.missao_hoje ? `<div class="natal-item surpresa ${h.missao ? 'ok' : ''}"><span>🎁</span><div style="flex:1"><b>${t('Tarefa surpresa')}${st.missao_hoje.pontos > 1 ? ' · ' + t('vale em dobro') : ''}</b><p class="small" style="margin-top:2px">${esc(st.missao_hoje.texto)}</p></div>${h.missao ? '✓' : `<button class="btn sm" id="natalMissao">${t('Fiz!')}</button>`}</div>` : ''}
   </div>`}
   <div class="card"><b>🏆 ${t('Ranking do desafio')}</b><div style="margin-top:6px">${rank.map(linhaRank).join('')}${eu >= 10 ? linhaRank(st.ranking[eu], eu) : ''}</div>
@@ -73,6 +73,7 @@ export function tela(st) {
 
 export function telaCardio() {
   return `<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:12px"><h2>${t('Registrar cardio')}</h2>
+    <button class="btn sm" id="cRlg">⌚ ${t('Puxar do relógio')}</button><p class="muted small" style="text-align:center">${t('ou coloca à mão:')}</p>
     <div class="row" style="gap:6px;flex-wrap:wrap">${CARDIOS.map(([k, n], i) => `<button class="pill ${i === 0 ? 'on' : ''}" data-ct="${k}">${t(n)}</button>`).join('')}</div>
     <label class="small muted">${t('Quantos minutos?')}</label>
     <div class="row" style="gap:6px;flex-wrap:wrap">${[20, 30, 40, 60].map(n => `<button class="pill ${n === 20 ? 'on' : ''}" data-min="${n}">${n} min</button>`).join('')}<input class="input" id="minX" type="number" inputmode="numeric" min="1" max="300" placeholder="${t('outro')}" style="width:6rem"></div>

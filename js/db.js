@@ -84,6 +84,9 @@ export async function entregarPlanilha() { try { const { data, error } = await s
 export async function natalStatus() { try { const { data, error } = await sb.rpc('fn_natal_status'); return error ? null : data; } catch { return null; } }
 export async function natalInscrever(tam = null) { const { data, error } = await sb.rpc('fn_natal_inscrever', { p_tamanho: tam }); if (error) throw error; if (data?.erro) throw new Error(data.erro); return data; }
 export async function natalMarcar(tipo, minutos = null, cardio = null) { const { data, error } = await sb.rpc('fn_natal_marcar', { p_tipo: tipo, p_minutos: minutos, p_cardio: cardio }); if (error) throw error; if (data?.erro) throw new Error(data.erro); return data; }
+// Puxar do relógio (migração 043): treino do relógio vira cardio no app, sem contar duas vezes
+export async function cardioImportar(itens) { const { data, error } = await sb.rpc('fn_cardio_importar', { p_itens: itens }); if (error) throw error; if (data?.erro) throw new Error(data.erro); return data; }
+export async function cardioPuxados() { try { const { data, error } = await sb.rpc('fn_cardio_puxados'); return error ? [] : (data || []); } catch { return []; } }
 export async function natalPainel() { try { const { data, error } = await sb.rpc('fn_natal_painel'); return error ? null : data; } catch { return null; } }
 export async function minhaDupla() { try { const { data, error } = await sb.rpc('fn_minha_dupla'); return error ? null : data; } catch { return null; } }
 export async function programaDesafio() {
@@ -323,6 +326,7 @@ export const garmin = {
   desconectar() { return this._post({ acao: 'desconectar' }); },
   enviar(d) { return this._post({ acao: 'enviar', ...d }); },
   corridas(desde) { return this._post({ acao: 'corridas', desde }); },
+  atividades(desde) { return this._post({ acao: 'atividades', desde }); },
   treino(sessao_id) { return this._post({ acao: 'treino', sessao_id }); }
 };
 // Batimento e kcal lidos no celular (Apple Watch/Health Connect) gravados no treino (migração 032)
