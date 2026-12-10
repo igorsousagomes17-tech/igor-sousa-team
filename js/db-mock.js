@@ -121,6 +121,9 @@ export const corridaPedidos = {
   async meu(id) { return pedC().find(x => x.id === id) || null; },
   async cancelar(id) { LS.set('corridaPed', pedC().map(x => x.id === id && x.status === 'aguardando' ? { ...x, status: 'cancelado' } : x)); },
   async pendentes() { return pedC().filter(x => x.status === 'aguardando'); },
+  async ativas() { const vistas = new Set(); return pedC().filter(x => x.status === 'aprovado').sort((a, b) => (a.decidido_em < b.decidido_em ? 1 : -1)).filter(x => !vistas.has(x.aluna_id) && vistas.add(x.aluna_id)); },
+  async porId(id) { return pedC().find(x => x.id === id) || null; },
+  async corridasDe() { return (state.sessoes || []).filter(x => /^Corrida/.test(x.titulo || '') && x.finalizada_em).map(x => ({ ...x, aluna_id: state.perfil?.id })); },
   async ultimaAprovada() { return pedC().filter(x => x.status === 'aprovado' && x.decidido_em).sort((a, b) => (a.decidido_em < b.decidido_em ? 1 : -1))[0] || null; },
   async decidir(id, status, nota = null, cfg = null) { LS.set('corridaPed', pedC().map(x => x.id === id ? { ...x, status, nota_igor: nota, decidido_em: iso(new Date()), ...(cfg ? { cfg } : {}) } : x)); }
 };
