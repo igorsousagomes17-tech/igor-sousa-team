@@ -79,14 +79,21 @@ function gravarDia(LS, arr) { const t = LS.get('nutri', {}) || {}; t[hojeK()] = 
 const trocas = LS => LS.get('nutriTroca', {}) || {};
 
 const waLaura = p => `https://wa.me/${LAURA.wa}?text=${encodeURIComponent(`Oi, Laura! Sou ${String(p?.nome || '').split(' ')[0]}, aluna do Igor (Nutri do Time). Queria saber sobre o plano alimentar individual.`)}`;
-const temPlano = p => !!PLANOS[p?.nutri_kcal];
+// 10/12: o Igor quer a dieta aparecendo pra todas na hora. Sem faixa escolhida no painel, vale a sugestão da ficha
+// (individual -> 0; ficha incompleta -> 1500, o plano base da Laura). O que o Igor escolher no painel sempre ganha.
+export function faixaDe(p) {
+  if (p?.nutri_kcal != null) return p.nutri_kcal;
+  const s = sugerir(p); return s.individual ? 0 : s.kcal || 1500;
+}
+const temPlano = p => !!PLANOS[faixaDe(p)];
 
 // ---------- card do Início ----------
 export function cardHtml(p, LS, esc) {
-  if (p?.nutri_kcal === 0) return `<div class="card nutri-card"><b style="font-size:0.9375rem">🥗 Nutri do Time</b><p class="muted">Pro seu caso, o melhor é um plano feito só pra você com a nutri do time, a ${esc(LAURA.nome.split(' ')[0])}.</p><a class="btn ghost sm" style="margin-top:8px" href="${waLaura(p)}" target="_blank" rel="noopener">Falar com a Laura</a></div>`;
+  const fx = faixaDe(p);
+  if (fx === 0) return `<div class="card nutri-card"><b style="font-size:0.9375rem">🥗 Nutri do Time</b><p class="muted">Pro seu caso, o melhor é um plano feito só pra você com a nutri do time, a ${esc(LAURA.nome.split(' ')[0])}.</p><a class="btn ghost sm" style="margin-top:8px" href="${waLaura(p)}" target="_blank" rel="noopener">Falar com a Laura</a></div>`;
   if (!temPlano(p)) return '';
-  const feitas = lerDia(LS).filter(Boolean).length, tot = PLANOS[p.nutri_kcal].length;
-  return `<button class="card nutri-card" data-go="nutri" style="text-align:left;border:1px solid var(--line);color:var(--fg);width:100%"><div class="row between"><b style="font-size:0.9375rem">🥗 Seu plano alimentar</b><span class="pill">${p.nutri_kcal} kcal</span></div>
+  const feitas = lerDia(LS).filter(Boolean).length, tot = PLANOS[fx].length;
+  return `<button class="card nutri-card" data-go="nutri" style="text-align:left;border:1px solid var(--line);color:var(--fg);width:100%"><div class="row between"><b style="font-size:0.9375rem">🥗 Seu plano alimentar</b><span class="pill">${fx} kcal</span></div>
   <p class="muted">${feitas ? `${feitas} de ${tot} refeições hoje${feitas === tot ? ' · dia completo 🧡' : ''}` : 'Toca pra ver as refeições de hoje e as trocas'}</p>
   <div class="row" style="gap:4px;margin-top:6px">${Array.from({ length: tot }, (_, i) => `<i class="dot ${i < feitas ? 'on' : ''}"></i>`).join('')}</div></button>`;
 }
@@ -95,11 +102,11 @@ export function cardHtml(p, LS, esc) {
 export function tela(p, LS, { render, go, $, $$, esc }) {
   if (!temPlano(p)) {
     render(`<div class="view fx"><div class="topbar"><button class="back" id="nVolta">‹ Voltar</button></div><h1>Nutri do Time</h1>
-    ${p?.nutri_kcal === 0 ? `<div class="card"><p>Pro seu caso, o melhor é um plano feito só pra você com a ${esc(LAURA.nome)}.</p><a class="btn" style="margin-top:10px" href="${waLaura(p)}" target="_blank" rel="noopener">Falar com a Laura</a></div>`
+    ${faixaDe(p) === 0 ? `<div class="card"><p>Pro seu caso, o melhor é um plano feito só pra você com a ${esc(LAURA.nome)}.</p><a class="btn" style="margin-top:10px" href="${waLaura(p)}" target="_blank" rel="noopener">Falar com a Laura</a></div>`
       : `<div class="card"><p>Seu plano alimentar ainda não foi liberado. O Igor libera pelo painel, com base na sua ficha.</p></div>`}</div>`, 'home');
     $('#nVolta').onclick = () => go('home'); return;
   }
-  const kcal = p.nutri_kcal, M = PLANOS[kcal];
+  const kcal = faixaDe(p), M = PLANOS[kcal];
   const desenha = () => {
     const feito = lerDia(LS), tr = trocas(LS), n = feito.filter(Boolean).length;
     render(`<div class="view fx nutri"><div class="topbar"><button class="back" id="nVolta">‹ Voltar</button><span class="pill on">${kcal} kcal</span></div>
@@ -125,10 +132,10 @@ export function painel(lista, fichas, { overlay, closeOverlay, $, $$, esc, toast
   const linhas = lista.map(a => { const f = fichas.get(a.id), s = sugerir(f), atual = f?.nutri_kcal ?? null; return { a, f, s, atual, sug: s.individual ? 0 : s.kcal ?? null }; });
   const pend = linhas.filter(l => l.atual == null && l.sug != null);
   const vencida = hojeVencida();
-  const opc = (l) => `<select class="input" data-nk="${l.a.id}" style="min-height:40px;width:auto">${[['', '—'], ['1300', '1300 kcal'], ['1500', '1500 kcal'], ['1700', '1700 kcal'], ['0', 'Individual (Laura)']].map(([v, t]) => `<option value="${v}" ${String(l.atual ?? '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+  const opc = (l) => `<select class="input" data-nk="${l.a.id}" style="min-height:40px;width:auto">${[['', `Automático (${l.sug === 0 ? 'individual' : (l.sug ?? 1500) + ' kcal'})`], ['1300', '1300 kcal'], ['1500', '1500 kcal'], ['1700', '1700 kcal'], ['0', 'Individual (Laura)']].map(([v, t]) => `<option value="${v}" ${String(l.atual ?? '') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   overlay(`<div class="modal" id="m" style="align-items:flex-start;overflow:auto"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:10px;margin-top:20px;max-width:760px">
     <div class="row between"><h2>Nutri do Time</h2><button class="btn ghost sm" id="c" style="width:auto">Fechar</button></div>
-    <p class="muted">Cardápio da Laura de ${esc(VERSAO.periodo)}. A sugestão vem da ficha (TMB × atividade × objetivo, faixa mais perto). A aluna só vê o plano depois que você libera.</p>
+    <p class="muted">Cardápio da Laura de ${esc(VERSAO.periodo)}. A sugestão vem da ficha (TMB × atividade × objetivo, faixa mais perto). Desde 10/12 toda aluna já vê o plano da sugestão (automático). Se escolher outra faixa aqui, a sua escolha vale.</p>
     ${vencida ? '<p class="pill warn" style="align-self:flex-start">Já passou dos 3 meses: pede o cardápio novo pra Laura</p>' : ''}
     ${pend.length ? `<button class="btn" id="todas">Liberar as ${pend.length} sugestões que faltam</button>` : '<p class="muted small">Todas com sugestão já estão liberadas.</p>'}
     <input class="input" id="nb" placeholder="Buscar aluna" autocomplete="off">
