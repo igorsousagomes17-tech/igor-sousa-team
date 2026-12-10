@@ -1,6 +1,5 @@
 // NUTRI DO TIME (09/12/2026, aprovado pelo Igor: "está autorizado a subir"). Nutricionista parceira: Laura Guimarães Ferreira (CRN-1 28900).
-// Cardápio por faixa de calorias (1300, 1500 e 1700 kcal). O de 1500 é o plano da Laura; 1300 e 1700 foram adaptados dele
-// mexendo só no carboidrato e na gordura (proteína igual) e mostrados pra ela na página de proposta.
+// Cardápio por faixa de calorias (1300, 1500 e 1700 kcal): os 3 são os planos oficiais da Laura (PDFs de 08 e 09/12/2026).
 // TROCA A CADA 3 MESES: quando a Laura mandar o cardápio novo, troca só VERSAO e PLANOS aqui embaixo (o resto do app não muda).
 // Como a faixa é escolhida (sugestão; quem libera é o Igor no painel → profiles.nutri_kcal):
 //   TMB (Mifflin-St Jeor, a mesma do gasto dos treinos em kcal.js) × fator de atividade (dias de treino, +1 nível se o dia a dia é ativo)
@@ -16,22 +15,24 @@ export const FAIXAS = [1300, 1500, 1700];
 
 const FRUTAS = ['Banana · 1 un (70 g)', 'Maçã · 1 un (130 g)', 'Mamão papaia · ½ un (155 g)', 'Mamão formosa · 1 fatia (170 g)', 'Morango · 20 un (240 g)', 'Melão · 3 fatias médias (300 g)', 'Melancia · 2 fatias médias (300 g)', 'Abacaxi · 2 fatias (150 g)', 'Uva · 30 un (150 g)', 'Goiaba · 1 un (150 g)', 'Laranja · 1 un (140 g)', 'Pera · 1 un (130 g)', 'Kiwi · 2 un pequenas (114 g)', 'Manga · ½ un média (110 g)', 'Pitaia · ½ un grande (170 g)', 'Ameixa · 3 un (135 g)', 'Pêssego · 3 un pequenas (180 g)', 'Caqui · 1 un (110 g)'];
 const PROT = ['Filé de frango grelhado · 2 filés médios (100 g)', 'Carne magra grelhada ou cozida · 90 g (patinho, músculo, coxão mole ou duro, filé mignon, lagarto)', 'Peixe grelhado · 150 g'];
+const PROT13 = ['Filé de frango grelhado · 90 g', 'Carne magra grelhada ou cozida · 80 g (patinho, músculo, coxão mole ou duro, filé mignon, lagarto)', 'Peixe grelhado · 140 g'];
+const PROT17 = ['Filé de frango grelhado · 120 g', 'Carne magra grelhada ou cozida · 100 g (patinho, músculo, coxão mole ou duro, filé mignon, lagarto)', 'Peixe grelhado · 180 g'];
 const CARBO = {
-  1300: ['Arroz branco · 2 colh. de sopa (40 g)', 'Batata cozida · 60 g', 'Mandioca cozida · 40 g'],
+  1300: ['Arroz branco · 3 colh. de sopa (60 g)', 'Batata cozida · 90 g', 'Mandioca cozida · 60 g'],
   1500: ['Arroz branco · 4 colh. de sopa (80 g)', 'Batata cozida · 120 g', 'Mandioca cozida · 80 g'],
-  1700: ['Arroz branco · 6 colh. de sopa (120 g)', 'Batata cozida · 180 g', 'Mandioca cozida · 120 g']
+  1700: ['Arroz branco · 5 colh. de sopa (100 g)', 'Batata cozida · 150 g', 'Mandioca cozida · 100 g']
 };
 const FEIJAO = ['Feijão carioca cozido · ½ concha (50 g) · opcional'];
 const LEGUMES = ['Legumes cozidos · à vontade (cenoura, chuchu, abobrinha, berinjela, beterraba, brócolis, quiabo, couve-flor, vagem)'];
 const SALADA = ['Salada crua · à vontade (alface, rúcula, agrião, couve, acelga, repolho, tomate, pepino, cenoura, rabanete)'];
 // Cada item: [opções] (a 1ª é a do plano; as outras são as trocas que a Laura deu)
 const PLANOS = {
-  1300: [
+  1300: [ // plano oficial da Laura (PDF emitido em 09/12/2026 às 23h12)
     { n: 'Pré-treino', i: [['Banana · 1 un (70 g)']] },
-    { n: 'Café da manhã', i: [['Flocos de milho (seco) · 25 g', 'Pão de forma integral · 1 fatia (25 g)'], ['Ovo · 2 un (100 g)', 'Queijo minas frescal · 2 fatias médias (60 g)'], FRUTAS], obs: 'A fruta pode ser no café ou no meio da manhã.' },
-    { n: 'Almoço', i: [PROT, CARBO[1500], FEIJAO, LEGUMES, SALADA] },
-    { n: 'Lanche · sanduíche natural', i: [['Pão de forma integral · 1 fatia (25 g), aberto'], ['Frango cozido desfiado · 3 colh. de sopa (60 g)', 'Carne magra cozida · 50 g'], ['Requeijão light · 1 colh. de sopa rasa (15 g)', 'Queijo minas · 10 g', 'Queijo muçarela · 10 g'], ['Salada · à vontade (alface, rúcula, agrião, tomate, cenoura)'], FRUTAS] },
-    { n: 'Jantar', i: [PROT, CARBO[1300], LEGUMES, SALADA] }
+    { n: 'Café da manhã', i: [['Flocos de milho (seco) · 20 g', 'Pão de forma integral · 1 fatia (25 g)'], ['Ovo · 2 un (100 g)', 'Queijo minas frescal · 2 fatias médias (60 g)'], FRUTAS], obs: 'A fruta pode ser no café ou no meio da manhã.' },
+    { n: 'Almoço', i: [PROT13, CARBO[1500], FEIJAO, LEGUMES, SALADA] },
+    { n: 'Lanche · sanduíche natural', i: [['Pão de forma integral · 2 fatias (50 g)'], ['Frango cozido desfiado · 3 colh. de sopa (60 g)', 'Carne magra cozida · 50 g'], ['Requeijão light · 1 colh. de sopa rasa (15 g)', 'Queijo minas · 10 g', 'Queijo muçarela · 10 g'], ['Salada · à vontade (alface, rúcula, agrião, tomate, cenoura)'], FRUTAS] },
+    { n: 'Jantar', i: [PROT13, CARBO[1300], FEIJAO, LEGUMES, SALADA] }
   ],
   1500: [
     { n: 'Pré-treino', i: [['Banana · 1 un (70 g)']] },
@@ -40,12 +41,12 @@ const PLANOS = {
     { n: 'Lanche · sanduíche natural', i: [['Pão de forma integral · 2 fatias (50 g)'], ['Frango cozido desfiado · 3 colh. de sopa (60 g)', 'Carne magra cozida · 50 g'], ['Requeijão light · 1 colh. de sopa cheia (30 g)', 'Queijo minas · 20 g', 'Queijo muçarela · 20 g'], ['Salada · à vontade (alface, rúcula, agrião, tomate, cenoura)'], FRUTAS] },
     { n: 'Jantar', i: [PROT, CARBO[1500], FEIJAO, LEGUMES, SALADA] }
   ],
-  1700: [
-    { n: 'Pré-treino', i: [['Banana · 1 un (70 g) + aveia · 1 colh. de sopa (15 g)']] },
-    { n: 'Café da manhã', i: [['Flocos de milho (seco) · 55 g', 'Pão de forma integral · 3 fatias (75 g)'], ['Ovo · 2 un (100 g)', 'Queijo minas frescal · 2 fatias médias (60 g)'], FRUTAS], obs: 'A fruta pode ser no café ou no meio da manhã.' },
-    { n: 'Almoço', i: [PROT, CARBO[1700], FEIJAO, LEGUMES, SALADA] },
+  1700: [ // plano oficial da Laura (PDF emitido em 09/12/2026 às 23h07)
+    { n: 'Pré-treino', i: [['Banana · 1 un (70 g)']] },
+    { n: 'Café da manhã', i: [['Flocos de milho (seco) · 40 g', 'Pão de forma integral · 2 fatias (50 g)'], ['Ovo · 3 un (150 g)', 'Queijo minas frescal · 3 fatias médias (90 g)'], FRUTAS], obs: 'A fruta pode ser no café ou no meio da manhã.' },
+    { n: 'Almoço', i: [PROT17, CARBO[1700], ['Feijão carioca cozido · 1 concha (100 g) · opcional'], LEGUMES, SALADA] },
     { n: 'Lanche · sanduíche natural', i: [['Pão de forma integral · 2 fatias (50 g)'], ['Frango cozido desfiado · 3 colh. de sopa (60 g)', 'Carne magra cozida · 50 g'], ['Requeijão light · 1 colh. de sopa cheia (30 g)', 'Queijo minas · 20 g', 'Queijo muçarela · 20 g'], ['Salada · à vontade (alface, rúcula, agrião, tomate, cenoura)'], FRUTAS] },
-    { n: 'Jantar', i: [PROT, CARBO[1700], FEIJAO, LEGUMES, SALADA] }
+    { n: 'Jantar', i: [PROT17, CARBO[1700], FEIJAO, LEGUMES, SALADA] }
   ]
 };
 export const hojeVencida = () => hojeK() >= VERSAO.troca;
