@@ -482,6 +482,58 @@ function fartlekNovata(E, cfg, n) {
   const fim = Math.max(0.5, arr5(E - 1 - n * 0.55)); tr.push(T(fim, 'L', { nome: 'Desaquecimento' }));
   return { tipo: 'qualidade', nome: 'Fartlek', desc: t('{m} km: 1 km L + {n}×(1\' mais forte + 2\' trote) + leve até fechar {m} km', { m: dec(kmTxt(E)), n }), km: E, blocos: blocosDe(tr, cfg) };
 }
+// DO ZERO (ainda não corre 20 min seguidos): tudo por TEMPO, corre/caminha com a caminhada encurtando até 30 min contínuos
+// e a prova de 5 km no fim (pode caminhar 1 min se precisar). Revisado pelo Igor em 10/12: nada de pular de 10 min pra 40 min seguidos.
+// Cada linha: [dia comum, corrida mais longa]; { c: corre, a: caminha, r: vezes } ou { m: minutos contínuos }
+const ZERO = [
+  ['base', { c: 3, a: 2, r: 4 }, { c: 3, a: 2, r: 6 }],
+  ['base', { c: 4, a: 1, r: 4 }, { c: 5, a: 1, r: 5 }],
+  ['base', { c: 6, a: 1, r: 3 }, { c: 8, a: 1, r: 4 }],
+  ['leve', { c: 5, a: 1, r: 3 }, { c: 8, a: 1, r: 3 }],
+  ['construcao', { c: 10, a: 1, r: 2 }, { c: 10, a: 1, r: 3 }],
+  ['construcao', { c: 12, a: 1, r: 2 }, { c: 12, a: 1, r: 3 }],
+  ['especifico', { m: 20 }, { m: 25 }],
+  ['leve', { m: 20 }, { m: 22 }],
+  ['pico', { m: 25, acel: true }, { m: 30 }]
+];
+function sessaoZero(x, longa, cfg, w) {
+  const tr = []; let desc, min;
+  if (x.m) {
+    tr.push(TT(x.m * 60, 'L', { nome: 'Corrida contínua', dica: 'Bem devagar e sem parar. Se precisar, caminha 1 min e volta.' }));
+    min = x.m; desc = t('{m} min correndo sem parar, bem leve', { m: x.m });
+    if (x.acel) { for (let i = 0; i < 4; i++) { tr.push(T(0.1, 'RE', { nome: 'Aceleração {i}/{n}', nv: { i: i + 1, n: 4 }, dica: 'Uns 20 segundos rápida e solta, sem sprintar. Volta caminhando.' })); if (i < 3) tr.push(DESC(60, '')); } desc = t('{m} min correndo sem parar, bem leve + 4 acelerações curtas no fim', { m: x.m }); min = x.m + 6; }
+  } else {
+    for (let i = 0; i < x.r; i++) { tr.push(TT(x.c * 60, 'L', { nome: 'Corre {i}/{n}', nv: { i: i + 1, n: x.r }, dica: 'Bem devagar, no ritmo em que dá pra conversar.' })); if (i < x.r - 1) tr.push(DESC(x.a * 60, '')); }
+    min = x.r * x.c + (x.r - 1) * x.a; desc = t('{m} min: {n}× (corre {c} min + caminha {a} min), bem leve', { m: min, n: x.r, c: x.c, a: x.a });
+  }
+  const nota = w === 0 && !longa ? t('Começo de verdade: a caminhada faz parte do treino. Toda semana a corrida fica maior e a caminhada menor.') : '';
+  const corre = x.m || x.r * x.c;
+  return { tipo: longa ? 'longao' : 'leve', nome: longa ? 'Corrida mais longa da semana' : x.m ? 'Corrida leve' : 'Corre e caminha', desc, nota, km: r1(corre / 7.5), blocos: blocosDe(tr, cfg), minZ: min };
+}
+function gerarZero(cfg, meta, n) {
+  const dias = (cfg.diasSem?.length ? cfg.diasSem : [1, 3, 6]).slice(0, 4), ordem = [...new Set(dias)].sort((a, b) => a - b);
+  const L = ordem.includes(cfg.longao) ? cfg.longao : ordem[ordem.length - 1], pap = Object.fromEntries(ordem.map(d => [d, d === L ? 'longao' : 'leve']));
+  const inicio = segundaDe(cfg.inicio ? new Date(cfg.inicio + 'T12:00:00') : new Date());
+  const provaDia = cfg.prova ? (new Date(cfg.prova + 'T12:00:00').getDay() + 6) % 7 : null;
+  const semanas = [];
+  for (let w = 0; w < n; w++) {
+    const segunda = new Date(inicio.getTime() + w * 7 * 86400000), dataDe = d => { const z = new Date(segunda.getTime() + d * 86400000); return `${z.getFullYear()}-${String(z.getMonth() + 1).padStart(2, '0')}-${String(z.getDate()).padStart(2, '0')}`; };
+    let sess = [], f;
+    if (w === n - 1) {
+      f = 'prova'; const dProva = provaDia ?? L;
+      ordem.filter(d => d < dProva).slice(-2).forEach(d => sess.push({ dia: d, ...sessaoZero({ m: 15 }, false, cfg, w) }));
+      sess.push({ dia: dProva, ...corridaProva(cfg), nota: t('Sai devagar, no ritmo em que dá pra conversar. Se precisar, caminha 1 min e volta: chegar inteira é a meta.') });
+    } else {
+      const row = ZERO[Math.min(ZERO.length - 1, Math.round(w * (ZERO.length - 1) / Math.max(1, n - 2)))]; f = row[0];
+      const prim = ordem.find(d => d !== L); // acelerações só no 1º dia da semana
+      sess = ordem.map(d => ({ dia: d, ...sessaoZero(d === L ? row[2] : d === prim ? row[1] : { ...row[1], acel: false }, d === L, cfg, w) }));
+    }
+    sess = sess.map((s, j) => ({ ...s, id: `r${w}-${s.dia}`, sem: w, ordem: j, data: dataDe(s.dia), min: s.minZ || Math.round(s.blocos.reduce((a, b) => a + b.seg, 0) / 60) }));
+    semanas.push({ n: w, fase: f, alivio: f === 'leve', teste: false, inicio: dataDe(0), fim: dataDe(6), km: r1(sess.reduce((a, s) => a + (s.km || 0), 0)), sessoes: sess });
+  }
+  const lgs = semanas.flatMap(s => s.sessoes.filter(z => z.tipo === 'longao').map(z => z.km));
+  return { v: 2, meta, km: METAS[meta].km, n, dias: ordem.length, nivel: 'iniciante', novata: true, comeco: true, pap, vdot: null, semanas, total: Math.round(semanas.reduce((a, s) => a + s.km, 0)), maxLg: Math.max(...lgs), testeW: null, ensaios: 0, kmIni: semanas[0].km, kmPico: Math.max(...semanas.map(s => s.km)) };
+}
 function gerarNovata(cfg, meta, n, nivel) {
   const dias = (cfg.diasSem?.length ? cfg.diasSem : [1, 6]).slice(0, 4), ds = [...new Set(dias)].sort((a, b) => a - b);
   const L = ds.includes(cfg.longao) ? cfg.longao : ds[ds.length - 1], outros = ds.filter(d => d !== L);
@@ -552,7 +604,8 @@ function planoFixo(cfg) {
 }
 export function gerarPlano2(cfg) {
   if (Array.isArray(cfg.fixo) && cfg.fixo.length) return planoFixo(cfg);
-  const meta = METAS[cfg.meta] ? cfg.meta : '21k', V = VOL[meta], n = Math.max(6, Math.min(20, cfg.semanas || PADRAO2[meta])), nivel = nivelDe(cfg);
+  const meta = METAS[cfg.meta] ? cfg.meta : '21k', V = VOL[meta], n = Math.max(6, Math.min(20, cfg.semanas || (cfg.comeco && meta === '5k' ? SEMANAS_COMECO : PADRAO2[meta]))), nivel = nivelDe(cfg);
+  if (cfg.comeco && meta === '5k') return gerarZero(cfg, meta, n);
   if (novataDe(cfg)) return gerarNovata(cfg, meta, n, nivel);
   const dias = (cfg.diasSem?.length ? cfg.diasSem : [1, 3, 6]).slice(0, 5), pap = papeis(dias, cfg.longao ?? dias[dias.length - 1], nivel);
   const ordem = Object.keys(pap).map(Number).sort((a, b) => a - b), nCorr = ordem.length;

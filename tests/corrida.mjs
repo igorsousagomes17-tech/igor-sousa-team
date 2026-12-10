@@ -118,7 +118,7 @@ for (const vw of [375, 360]) {
   ok(!(await p.$('#cTempo')), `${vw} do zero não pede tempo`);
   await p.click('#cGerar'); await p.waitForTimeout(700);
   const z2 = (await p.innerText('.view')).replace(/\s+/g, ' ');
-  ok(/Corre 1 min \/ caminha 2 min/.test(z2) && /Semana 1 de 10/i.test(z2), `${vw} plano do zero com corre/caminha`);
+  ok(/corre 3 min \+ caminha 2 min/i.test(z2) && /Semana 1 de 10/i.test(z2), `${vw} plano do zero com corre/caminha`);
   await larg(p, vw, 'plano do zero'); await p.screenshot({ path: `${D}/corrida-zero-${vw}.png`, fullPage: true });
   await ctx.close();
 }
