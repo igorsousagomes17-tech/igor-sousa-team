@@ -1,5 +1,5 @@
 // Service worker: cache do app (casca) + treino salvo pra abrir sem sinal. Vídeo nunca é cacheado.
-const CACHE = 'isteam-v124';
+const CACHE = 'isteam-v125';
 const DADOS = 'isteam-dados'; // o que o lembrete precisa saber (não apaga quando o app atualiza)
 // Gerador de PDF, capas, fotos e fontes: não mudam com a versão do app, então ficam de uma versão pra outra
 // (antes cada atualização apagava e o PDF/capas paravam de abrir sem sinal até baixar tudo de novo)
@@ -33,6 +33,8 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
+  // Vídeo pedido em pedaços (Range, iPhone e Android): vai direto pra rede, sem passar pelo cache (11/12: recado em vídeo sem tocar/sem som)
+  if (e.request.headers.has('range')) return;
   // Supabase e vídeos: sempre rede.
   if (url.hostname.includes('supabase') || url.hostname.includes('youtube') || url.hostname.includes('ytimg')) return;
   // Casca do app: cache primeiro, sem baixar de novo a cada abertura (economiza o pacote de dados).

@@ -2494,8 +2494,17 @@ const vidRecado = u => /\.(mp4|mov|webm)(\?|$)/i.test(u || '');
 function abrirVideoRecado(u) {
   overlay(`<div class="modal" id="m" style="align-items:center"><div class="box" style="padding:8px;background:#000;max-width:480px;width:100%;position:relative">
     <button class="back" id="vrx" aria-label="${t('Fechar')}" style="position:absolute;right:8px;top:8px;z-index:2;color:#fff;font-size:1.25rem">✕</button>
-    <video src="${esc(u)}" controls autoplay playsinline style="width:100%;max-height:80vh;border-radius:12px;background:#000"></video></div></div>`);
-  $('#vrx').onclick = closeOverlay;
+    <video id="vrv" src="${esc(u)}" controls autoplay playsinline preload="auto" style="width:100%;max-height:80vh;border-radius:12px;background:#000"></video>
+    <p class="small" id="vrd" style="color:#bbb;text-align:center;margin:6px 4px 2px">${t('Sem som? Aumenta o volume do celular.')}</p></div></div>`);
+  // 11/12 (Thalia): o app deixa o som do iPhone no modo "aviso" (pro apito do descanso não parar a música dela),
+  // e nesse modo o iPhone no silencioso tira o som do vídeo. Enquanto o recado toca, o som vira de vídeo; ao parar, volta.
+  const v = $('#vrv'), modo = x => { try { if (navigator.audioSession) navigator.audioSession.type = x; } catch {} };
+  modo('playback'); v.muted = false; v.volume = 1;
+  v.addEventListener('play', () => modo('playback'));
+  ['pause', 'ended'].forEach(ev => v.addEventListener(ev, () => modo('transient')));
+  v.addEventListener('error', () => { const d = $('#vrd'); if (d) d.innerHTML = `${t('Não consegui tocar o vídeo aqui.')} <a href="${esc(u)}" target="_blank" rel="noopener" style="color:var(--accent-t)">${t('Abrir o vídeo')}</a>`; });
+  try { const pr = v.play(); if (pr) pr.catch(() => {}); } catch {} // se o celular não deixar tocar sozinho, fica o ▶ pra ela tocar
+  $('#vrx').onclick = () => { modo('transient'); closeOverlay(); };
 }
 // DESAFIO DE NATAL ---------------------------------------------------------------
 function natalNoInicio(p, sessoes) {

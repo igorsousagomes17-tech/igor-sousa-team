@@ -78,3 +78,5 @@ voltar do Android entre as abas, Resumo da semana volta pra Evolução, Meus tre
 `tests/rodada-0512.mjs` testa a rodada 05/12 (drop da 1ª vez salva as quedas sugeridas, "Ocupado?" à vista e troca sem a mesma máquina, cardio que o celular fechou pergunta "Fez tudo?",
 textos sem "senha é o WhatsApp", card do treino curto com o motivo e sem "8/7", "série 2 de 2 (a última)", Express sem texto fora dos feedbacks do Igor, "Seu mês" explica o bloco,
 "22,5" com vírgula, botão de tempo inteiro com letra Maior): `W=360 OUT=/tmp/shots NODE_OPTIONS=--import=./tests/_abre-detalhes.mjs node tests/rodada-0512.mjs`.
+
+`tests/recado-video.mjs` testa o recado do Igor em vídeo (11/12, Thalia sem som no vídeo do Desafio de Natal): abre no app sem mudo, iPhone toca o som mesmo no silencioso enquanto o vídeo está aberto, volta pro modo do apito ao fechar e mostra "Abrir o vídeo" se não tocar: `W=360 OUT=/tmp/shots node tests/recado-video.mjs`.

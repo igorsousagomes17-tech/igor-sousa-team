@@ -1968,6 +1968,9 @@ export default {
   "Confortável, dá pra falar frases.": ["Comfortable, you can speak in sentences.", "Cómodo, se pueden decir frases.", "舒适，能说完整句子。", "आरामदायक, वाक्य बोल सकती हो।", "Confortable, tu peux faire des phrases."],
   // 29/11 Planilha de corrida com o Igor
   "Sem internet pra mandar pro Igor agora. Tenta de novo daqui a pouco.": ["No connection to send it to Igor right now. Try again in a bit.", "Sin internet para mandárselo a Igor ahora. Intenta de nuevo en un rato.", "现在没网，发不出去给 Igor。稍后再试。", "अभी Igor को भेजने के लिए इंटरनेट नहीं है। थोड़ी देर में फिर कोशिश करो।", "Pas de connexion pour l'envoyer à Igor maintenant. Réessaie dans un moment."],
+  "Sem som? Aumenta o volume do celular.": ["No sound? Turn up your phone's volume.", "¿Sin sonido? Sube el volumen del celular.", "没有声音？把手机音量调大。", "आवाज़ नहीं? फ़ोन का वॉल्यूम बढ़ाओ।", "Pas de son ? Monte le volume du téléphone."],
+  "Não consegui tocar o vídeo aqui.": ["I couldn't play the video here.", "No pude reproducir el video aquí.", "这里播放不了视频。", "यहाँ वीडियो नहीं चल पाया।", "Je n'ai pas pu lire la vidéo ici."],
+  "Abrir o vídeo": ["Open the video", "Abrir el video", "打开视频", "वीडियो खोलो", "Ouvrir la vidéo"],
   "O Igor deixou um recado": ["Igor left you a note", "Igor te dejó una nota", "Igor 给你留了言", "Igor ने एक संदेश छोड़ा है", "Igor t'a laissé un mot"],
   "O Igor está conferindo sua planilha": ["Igor is reviewing your plan", "Igor está revisando tu planilla", "Igor 正在检查你的计划", "Igor आपका प्लान देख रहे हैं", "Igor vérifie ton plan"],
   "Ele pediu um ajuste antes de liberar.": ["He asked for a change before releasing it.", "Pidió un ajuste antes de liberarla.", "他在发布前要求做个调整。", "उन्होंने जारी करने से पहले बदलाव मांगा है।", "Il a demandé un ajustement avant de le valider."],

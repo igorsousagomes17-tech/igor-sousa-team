@@ -111,6 +111,7 @@ function destravarSom() {
 }
 ['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, destravarSom, true));
 export function beep(tipo = 'fim') {
+  try { if (navigator.audioSession?.type === 'playback') navigator.audioSession.type = 'transient'; } catch {} // depois do recado em vídeo: apito volta a só abaixar a música
   try { if (navigator.vibrate) navigator.vibrate(VIBRA[tipo] || VIBRA.fim); } catch {}
   try {
     ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
