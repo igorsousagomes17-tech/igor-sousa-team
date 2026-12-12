@@ -110,8 +110,8 @@ input::placeholder,textarea::placeholder{color:#8f8b84;opacity:1}
 .ring{width:min(70vw,260px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) var(--p,100%),#2a2a2e 0);position:relative}
 .ring::after{content:"";position:absolute;inset:14px;border-radius:50%;background:#0b0b0c}
 .ring b{position:relative;z-index:1;font-family:var(--display);font-size:min(24vw,92px);font-weight:800;font-variant-numeric:tabular-nums}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;z-index:11;padding:16px}
-.modal .box{width:100%;max-width:400px;background:var(--panel);border-radius:18px;overflow:hidden}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.82);display:flex;align-items:center;justify-content:center;z-index:11;padding:16px;overflow-y:auto;overscroll-behavior:contain}
+.modal .box{width:100%;max-width:400px;background:var(--panel);border-radius:18px;overflow:hidden;margin:auto;flex-shrink:0} /* 12/12 (Márcia): pop-up maior que a tela rola, o botão de confirmar não some */
 .modal .area{aspect-ratio:9/14;background:#000;display:grid;place-items:center;color:var(--muted);font-size:0.8125rem;text-align:center;padding:16px}
 .modal .area iframe,.modal .area video{width:100%;height:100%;border:0}
 .fx-previa .fx-midia{aspect-ratio:9/10;max-height:46vh;background:#0f0f11;border-radius:12px;overflow:hidden;display:grid;place-items:center}.fx-previa .fx-midia>*{width:100%;height:100%;border:0;object-fit:contain}
@@ -203,8 +203,8 @@ body:has(.cta) .toast:not(.topo){bottom:calc(var(--tabsH,64px) + 150px)} /* aba 
 .opcoes.multi .opc.on::before{box-shadow:none;background:var(--accent-ink);content:"✓";color:var(--accent-t);display:grid;place-items:center;font-size:.875rem;font-weight:800}
 .modal .rodape .maisops{flex:1 1 100%;background:transparent;color:var(--accent-t);border:0;border-radius:8px;padding:4px 12px;font-weight:700;font-size:.875rem;min-height:44px;margin:-6px 0 2px;white-space:normal;order:-2} /* dentro do rodapé (não fica por cima da última opção) */
 .modal .row.rodape{flex-wrap:wrap}.modal .row.rodape>.btn{min-width:0}
-@media (max-width:330px){.modal .row.rodape>.btn{flex:1 1 100%!important}.modal .row.rodape>#next{order:-1}} /* tela estreita ou letra grande: botões empilhados, Próxima em cima */
-@media (max-width:400px){html.letra-gg .modal .row.rodape>.btn{flex:1 1 100%!important}html.letra-gg .modal .row.rodape>#next{order:-1}}
+@media (max-width:250px){.modal .row.rodape>.btn{flex:1 1 100%!important}.modal .row.rodape>#next{order:-1}} /* 12/12 (Márcia): Voltar e Próxima lado a lado até 250 px (empilhados comiam 30% da tela e escondiam as opções) */
+.modal .row.rodape>.btn{padding-left:8px;padding-right:8px}
 .modal .rodape .maisops[hidden]{display:none}
 .modal .rodape{position:sticky;bottom:-16px;background:var(--panel);margin:0 -16px -16px;padding:10px 16px 16px;border-top:1px solid var(--line)}
 @media (max-width:340px){.tabs .tab span{font-size:.8125rem}.tab svg{width:20px;height:20px}.scale{grid-template-columns:repeat(4,1fr)}.set{grid-template-columns:40px 1fr 1fr 74px;gap:6px}}
@@ -764,7 +764,7 @@ html.letra-gg .set .rest.tm{white-space:normal;line-height:1.05}
 .bitab b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .bivista .bloco{padding-top:10px;gap:6px}
 .bivista .bloco>p.muted:first-of-type{font-weight:600;color:var(--fg)}
-.bivista .bi-nome{font-size:1.0625rem;line-height:1.2;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bivista .bi-nome{font-size:1.0625rem;line-height:1.2;margin:0;white-space:normal;overflow-wrap:break-word} /* 12/12 (Márcia): nome inteiro, quebra em 2 linhas */
 /* Perfil da aluna no painel (07/12, igual ao Mfit) */
 .nome-link{background:none;border:0;padding:6px 0;color:var(--fg);font-weight:700;font-size:inherit;text-align:left;text-decoration:underline;text-decoration-color:rgba(255,106,0,.6);text-underline-offset:3px;cursor:pointer;min-height:36px}
 .pa-modal{align-items:flex-start;overflow:auto}
@@ -789,6 +789,6 @@ html.letra-gg .set .rest.tm{white-space:normal;line-height:1.05}
 .nutri-bar{height:6px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}.nutri-bar i{display:block;height:100%;background:var(--accent);border-radius:4px;transition:width .3s}
 .nutri-ref{border:1px solid var(--line)}.nutri-ref.ok{border-color:var(--accent)}
 .nutri-it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:.9375rem}.nutri-it:first-of-type{border-top:0}
-.nutri-ck{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line);background:transparent;color:transparent;font-size:1.1rem;flex-shrink:0;cursor:pointer}
+.nutri-ck{min-width:44px;min-height:44px;padding:0 14px;border-radius:22px;border:1.5px solid var(--muted);background:transparent;color:var(--fg);font-size:.9375rem;font-weight:700;flex-shrink:0;cursor:pointer;white-space:nowrap} /* 12/12: "✓ Comi" à vista (antes um círculo quase invisível) */
 .nutri-ref.ok .nutri-ck{background:var(--accent);border-color:var(--accent);color:#1a0d00}
-.nutri-sw{background:rgba(255,122,26,.14);color:var(--accent-t);border:0;border-radius:20px;font-size:.75rem;font-weight:600;padding:6px 10px;min-height:32px;white-space:nowrap;cursor:pointer;flex-shrink:0}
+.nutri-sw{background:rgba(255,122,26,.14);color:var(--accent-t);border:0;border-radius:20px;font-size:.875rem;font-weight:600;padding:6px 12px;min-height:44px;white-space:nowrap;cursor:pointer;flex-shrink:0}

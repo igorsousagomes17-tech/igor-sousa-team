@@ -156,3 +156,28 @@ export async function gerarPdfTreino(plano, perfil, programa = null, ainda = nul
   }
   doc.save(nome); return 'download';
 }
+
+// 12/12 (Márcia, Bia): cardápio da Nutri do Time em PDF de fundo branco, pra imprimir e colar na geladeira.
+// refeicoes: [{ n: nome, itens: [texto já com a troca escolhida], obs }]; Português só (o cardápio da Laura é em português).
+export async function gerarPdfCardapio({ titulo, subtitulo, refeicoes, rodape, nome = 'Cardapio-Nutri-do-Time.pdf' }) {
+  const { jsPDF } = await carregar();
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+  const W = 210, H = 297, M = 16; let y = 22;
+  doc.setFillColor(...LARANJA); doc.rect(M, 12, 22, 2, 'F');
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(20); doc.setTextColor(20, 20, 20); doc.text(limpa(titulo), M, y + 2); y += 9;
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.setTextColor(80, 80, 80); doc.text(doc.splitTextToSize(limpa(subtitulo), W - 2 * M), M, y); y += 10;
+  const quebra = h => { if (y + h > H - 16) { doc.addPage(); y = 18; } };
+  refeicoes.forEach(r => {
+    quebra(14); doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(...LARANJA); doc.text(limpa(r.n), M, y); y += 7;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(12); doc.setTextColor(20, 20, 20);
+    r.itens.forEach(it => { const ls = doc.splitTextToSize('-  ' + limpa(it), W - 2 * M - 4); quebra(ls.length * 5.6); doc.text(ls, M + 2, y); y += ls.length * 5.6 + 1; });
+    if (r.obs) { doc.setFontSize(10); doc.setTextColor(90, 90, 90); const ls = doc.splitTextToSize(limpa(r.obs), W - 2 * M - 4); quebra(ls.length * 5); doc.text(ls, M + 2, y); y += ls.length * 5; }
+    y += 5;
+  });
+  doc.setFontSize(9); doc.setTextColor(110, 110, 115); doc.text(doc.splitTextToSize(limpa(rodape), W - 2 * M), M, H - 10);
+  const blob = doc.output('blob');
+  const nat = await compartilharNativo(blob, nome, limpa(titulo)); if (nat === 'shared' || nat === 'cancel') return nat;
+  const arquivo = new File([blob], nome, { type: 'application/pdf' });
+  if (navigator.canShare?.({ files: [arquivo] })) { try { await navigator.share({ files: [arquivo], title: limpa(titulo) }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'cancel'; } }
+  doc.save(nome); return 'download';
+}

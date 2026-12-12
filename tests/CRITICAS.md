@@ -824,3 +824,49 @@ Base antes de mexer: fluxo-treino ok. Foco novo: o que entrou desde 28/11 (senha
 - [ ] SUSPEITA (sem iPhone de verdade): cronômetro na tela de bloqueio no iPhone; o texto agora não promete apito.
 - [ ] Testes antigos que já falhavam antes desta rodada (mesmo erro no código de ontem): animacoes (vídeos trocados em 04/12), apito-repetido (falta APP no teste), anamnese-envio, corrida-planilha-igor (precisa CFG), e rodada-2510/2510b/2610/fix-2611/salvar-sem-fundo (o descanso cobre o "Pular" no teste). Não são problema da aluna; arrumar os testes numa próxima.
 - [ ] Seguem os de antes: migrações 028/029 (decisão dos pontos), publicar de novo a função `assistente`, WhatsApp, vídeos, fotos dos prêmios, link da Kiwify, aviso no celular quando o Igor responde. Nada de banco novo nesta rodada.
+
+## 2026-12-12 (rodada automática, 5 críticas: Júlia, Carla, Márcia, Renata, Bia · 50 pontos, ~40 únicos)
+Base antes de mexer: fluxo-treino ok. Foco novo: o que entrou desde 05/12 (Desafio de Natal, Nutri do Time, recado em vídeo, presencial com foto da galeria, puxar do relógio, indicação, voltar do Android).
+
+**Júlia (23, iniciante, iPhone):** camiseta prometida pra quem entra atrasada (e "15 dias" no dia 12); HIIT do fim do treino não contava no cardio do Natal mas a tela dizia que contava; "7 PTS" do Natal x pontos da Loja e duas camisetas; Início lotado com 3 "desafios" e passeio sem Natal/Nutri/Água; vídeo do Igor escondido atrás de "O Igor te respondeu"; Nutri 1500 kcal sem dizer de onde veio e bolinha de marcar invisível; "Treinou presencial?" pra quem é só online; drop explicado 3x e "×" que parece "vezes"; "Sou nova" saía do app; Meus pontos voltava pra Evolução; "Água"/"Treinar" do Natal largavam no topo do Início.
+**Carla (34, Android lento, veio do Mfit):** treino pausado escondia o card do Natal (única porta do desafio); cardio do Natal sem sinal se perdia; card do Natal entrava atrasado e empurrava o Início; vídeo de 13 MB; Meus treinos só com os 8 últimos; última série demorava ~1 s; Início sobrecarregado; bolinha da Nutri; "Treinar" do Natal ia pro Início; drop explicado 4x; galeria mudava o botão da câmera.
+**Márcia (52, letra grande/zoom):** pop-up do presencial passava da tela e não rolava (Registrar sumia); Natal em 288 com botão pra fora do card; bolinha da Nutri 1,2:1; botões de 30 px (camiseta, cardio, trocar, ✕ do vídeo, 🔥); vídeo escondido; nome do bi-set cortado com "…"; calendário do Natal apagado (opacity) e 🎁 em cima do número; rodapé da anamnese comendo 30% da tela; Nutri com abreviação e sem PDF; "Fiz!" da tarefa surpresa sem confirmar.
+**Renata (29, mãe, Personalizado):** camiseta impossível pra quem entrou no dia 3; HIIT do treino não conta; Natal some com treino pausado (até com 0 séries); 30 s de HIIT viravam "+ opcional ✓"; vídeo escondido; recado dela chegava ao Igor grudado na lista "faltou: …"; dois "pts" iguais e Histórico cheio de +1; meta "Treino do app" sem dizer que Express conta; "Puxar do relógio" no navegador mandava pro Perfil que mandava pra loja; "Treino pela metade" de manhã sem dizer que não pontua.
+**Bia (19, celular velho, sinal ruim, casa):** vídeo de 13 MB baixando sozinho; cardio/tarefa do Natal sem sinal se perdiam; card do Natal sumia sem sinal; HIIT do treino não conta; água sem sinal perto da meia-noite (suspeita); 1ª abertura 14 s / 810 KB no 4G ruim (app.js cresceu pra 455 KB); "Puxar do relógio" sem sinal culpava o relógio; card "chama o Igor pra adaptar pra casa" com a planilha Em casa já escolhida; Nutri sem PDF; voltar reabria o card "Treino feito".
+
+### Corrigido
+- [x] Desafio de Natal sem sinal: cardio, tarefa surpresa e água vão pra fila com o DIA em que ela fez e um código (não soma 2x no reenvio); a tela e o card avisam "fica guardado e sobe quando a internet voltar"; ao voltar o sinal sobe 1 vez e avisa. Migração 044 (função que aceita o dia/código); sem ela o app usa a função antiga.
+- [x] Card do Natal no Início aparece também com treino pausado e na hora, do guardado (sem esperar a rede; sem sinal também).
+- [x] HIIT/cardio feito dentro do treino (≥ 1 min) entra como cardio do Natal ao enviar o treino; texto diz que conta.
+- [x] Textos honestos do Natal: "Faltam N dias pro Natal" (13 no dia 12); quem entra depois do dia 10 lê que a camiseta é de quem fechou todos os dias desde 10/12 e que cada meta vale ponto pro prêmio de quem fizer mais; "não desanima" virou "cada meta ainda vale ponto…"; selo "🎄 7 no desafio" (não "7 PTS"); explica que o +1 entra no saldo da Loja e que a camiseta do desafio é presente; "Vale qualquer treino com 10 min ou mais, até o Express".
+- [x] Tela do Natal: "Treinar" abre a aba Treino, "Água" leva até o card de água, atalho "🤝 Treinei com o Igor", botão "▶ O Igor explica o desafio"; "Fiz!" da surpresa pergunta antes; aviso de entrada curto.
+- [x] Recado em vídeo: aparece mesmo com "O Igor te respondeu" e vem primeiro; vídeo recodificado 13,4 → 3,6 MB (540p); não pré-baixa (preload metadata), "Carregando…", sem sinal avisa e não baixa; "✕ Fechar" de 44 px.
+- [x] Pop-ups que passam da tela rolam (presencial com letra Maior em 375x667/288); prévia da foto menor; botões Tirar/Galeria quebram linha; galeria não muda o botão da câmera.
+- [x] 30 s de HIIT não vira "+ opcional ✓" (aparece "+ opcional pela metade").
+- [x] Abriu o treino e saiu sem marcar nada em menos de 3 min: não vira "treino pausado".
+- [x] Painel: o recado da aluna aparece sozinho entre aspas; "faltaram N exercícios · ⏸ pausas · ⚡ Express" numa linha cinza (lista, perfil e Responder).
+- [x] "Treino pela metade" de outro dia diz "Foram N min: fica no histórico, mas não pontua" quando é curto.
+- [x] Nutri: "✓ Comi"/"✓ Feito" de 44 px com contraste; sem "un"/"colh."; "Antes do treino (pré-treino)"; "calorias" no lugar de "kcal"; linha dizendo de onde veio a faixa (peso da ficha ou cardápio-base); "📄 Baixar pra imprimir" (PDF branco com as trocas); "↻ trocar" com 44 px.
+- [x] Pontos: Histórico junta os +1 do Natal numa linha "🎄 Desafio de Natal"; "‹ Voltar" volta de onde veio (Início ou Evolução).
+- [x] Meus treinos: "Ver mais treinos" (+10) e filtro por treino A/B/C/D.
+- [x] Voltar do celular não reabre o card "Treino feito" (saindo do card ele sai do histórico).
+- [x] "Puxar do relógio": sem sinal fala da internet; no navegador explica que o Apple Watch/Android é no app da loja e oferece "Colocar à mão".
+- [x] Card "Você treina em casa? chama o Igor" não aparece na planilha Em casa nem por "banco"/"leg".
+- [x] Entrada: "Sou nova, quero começar" → "Quero ser aluna (planos e preços) ↗".
+- [x] Passeio com Desafio de Natal, Plano alimentar e Água; "Desafio do mês" vira "Meta do mês" enquanto o Natal está no ar.
+- [x] Drop: a explicação embaixo da série só até ela fazer o drop uma vez; aviso de cima curto; "✕" da queda virou 🗑.
+- [x] Última série do exercício responde em ~0,2 s (antes 0,45 s + redesenho).
+- [x] Visual: Natal em 288/letra Maior com botão embaixo do texto e calendário em 5 colunas; dias futuros com borda (sem opacity) e 🎁 embaixo; camiseta/cardio/minutos com 44 px; "🔥 semanas" com 44 px; nome do bi-set em 2 linhas sem "…"; anamnese com Voltar/Próxima lado a lado (letra Maior).
+- [x] Texto do aviso "Série marcada sem descanso" menos robótico; tira-dúvidas do demo aponta pro botão "🚧 Ocupado?".
+- [x] Testes: `tests/rodada-1212.mjs` novo (360 e 375); demo do Natal falha sem sinal igual ao banco real e soma o cardio. SW v126.
+
+### Pendente
+- [ ] **Igor rodar `supabase/migracao-044-natal-sem-sinal.sql`** no SQL Editor: sem ela, o que ficou guardado sem sinal conta no dia em que chegou (não no dia em que ela fez) e um reenvio no 4G ruim pode somar os minutos 2x.
+- [ ] Camiseta do Natal pra quem entrou depois do dia 10: hoje ninguém que entrou atrasada consegue (regra "todos os 15 dias"). Decisão do Igor: contar a partir do dia em que entrou? (o texto agora diz a regra de verdade).
+- [ ] "Treinou presencial com o Igor?" pra quem é só online: precisa do campo de plano misto no cadastro (decisão do Igor; banco). Segue de 07/11.
+- [ ] Início sobrecarregado no Natal (Carla/Júlia): feito só o "Meta do mês"; reorganizar a ordem dos cards (Natal no lugar do Desafio do mês) é decisão de produto do Igor.
+- [ ] 1ª abertura no 4G ruim (14 s, app.js 455 KB): separar o app.js em pedaços segue pendente (mudança grande).
+- [ ] SUSPEITA: água batida sem sinal que só sobe depois da meia-noite (o app confere só a água de hoje).
+- [ ] Desfazer a tarefa surpresa depois de marcada precisa apagar no banco: no lugar, o "Fiz!" agora pergunta antes.
+- [ ] Testes que já falhavam antes desta rodada (mesmo erro no código de ontem, bateria inteira em 360): anamnese-envio, animacoes, apito-repetido, corrida-planilha-igor, critico-0612-noite, planilha-automatica, strava, rodada-0711 (presencial "diz por que o Registrar está apagado"). Não são problema da aluna. puxar-relogio e rodada-2510 atualizados pro texto novo.
+- [ ] Seguem os de antes: migrações 028/029 (pontos), publicar a função `assistente`, WhatsApp, vídeos, fotos dos prêmios, link da Kiwify, aviso no celular quando o Igor responde.

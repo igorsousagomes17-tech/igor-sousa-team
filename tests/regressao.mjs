@@ -77,7 +77,7 @@ const txt = async (p, s) => (await p.innerText(s)).replace(/\s+/g, ' ');
   const depois = await p.evaluate(() => JSON.parse(localStorage.getItem('demo:state')).sessoes.filter(s => s.finalizada_em).length);
   ok(depois === antes + 1, `treino offline enviado 1 vez só (${antes}→${depois})`);
   await p.click('.tabs [data-go="home"]'); await espera(p, 600); if (await p.$('#semPula')) { await p.click('#semPula'); await espera(p, 500); } /* segunda-feira: pergunta da semana */ ok(/Treino B/i.test(await txt(p, '.card.hero')), 'programa extra não muda o "Treino de hoje"');
-  await p.goBack(); await espera(p, 600); ok(!/Sou nova/.test(await txt(p, 'body')), 'voltar do celular logada não cai na tela de entrada');
+  await p.goBack(); await espera(p, 600); ok(!/Sou nova|Quero ser aluna/.test(await txt(p, 'body')), 'voltar do celular logada não cai na tela de entrada');
   await ctx.close(); }
 
 // 7. Story: sem compartilhar, avisa onde ficou a imagem; exercício "cada lado" de tempo conta 2x

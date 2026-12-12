@@ -72,6 +72,9 @@ const hojeK = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1)
 function lerDia(LS) { return (LS.get('nutri', {}) || {})[hojeK()] || []; }
 function gravarDia(LS, arr) { const t = LS.get('nutri', {}) || {}; t[hojeK()] = arr; const ks = Object.keys(t).sort().slice(-14), o = {}; ks.forEach(k => o[k] = t[k]); LS.set('nutri', o); }
 const trocas = LS => LS.get('nutriTroca', {}) || {};
+// 12/12 (Márcia): sem abreviação na tela ("1 un" → "1 unidade", "3 colh. de sopa" → "3 colheres de sopa")
+const extenso = x => String(x).replace(/(\d+|½)\s*un\b\.?/g, (m, n) => n + (n === '1' || n === '½' ? ' unidade' : ' unidades')).replace(/(\d+|½)\s*colh\.?/g, (m, n) => n + (n === '1' || n === '½' ? ' colher' : ' colheres')).replace(/\bcolh\.\s?/g, 'colher ');
+const nomeRef = n => n === 'Pré-treino' ? 'Antes do treino (pré-treino)' : n;
 
 const waLaura = p => `https://wa.me/${LAURA.wa}?text=${encodeURIComponent(`Oi, Laura! Sou ${String(p?.nome || '').split(' ')[0]}, aluna do Igor (Nutri do Time). Queria saber sobre o plano alimentar individual.`)}`;
 // 10/12: o Igor quer a dieta aparecendo pra todas na hora. Sem faixa escolhida no painel, vale a sugestão da ficha
@@ -88,7 +91,7 @@ export function cardHtml(p, LS, esc) {
   if (fx === 0) return `<div class="card nutri-card"><b style="font-size:0.9375rem">🥗 Nutri do Time</b><p class="muted">Pro seu caso, o melhor é um plano feito só pra você com a nutri do time, a ${esc(LAURA.nome.split(' ')[0])}.</p><a class="btn ghost sm" style="margin-top:8px" href="${waLaura(p)}" target="_blank" rel="noopener">Falar com a Laura</a></div>`;
   if (!temPlano(p)) return '';
   const feitas = lerDia(LS).filter(Boolean).length, tot = PLANOS[fx].length;
-  return `<button class="card nutri-card" data-go="nutri" style="text-align:left;border:1px solid var(--line);color:var(--fg);width:100%"><div class="row between"><b style="font-size:0.9375rem">🥗 Seu plano alimentar</b><span class="pill">${fx} kcal</span></div>
+  return `<button class="card nutri-card" data-go="nutri" style="text-align:left;border:1px solid var(--line);color:var(--fg);width:100%"><div class="row between"><b style="font-size:0.9375rem">🥗 Seu plano alimentar</b><span class="pill">${fx} calorias</span></div>
   <p class="muted">${feitas ? `${feitas} de ${tot} refeições hoje${feitas === tot ? ' · dia completo 🧡' : ''}` : 'Toca pra ver as refeições de hoje e as trocas'}</p>
   <div class="row" style="gap:4px;margin-top:6px">${Array.from({ length: tot }, (_, i) => `<i class="dot ${i < feitas ? 'on' : ''}"></i>`).join('')}</div></button>`;
 }
@@ -104,17 +107,26 @@ export function tela(p, LS, { render, go, $, $$, esc }) {
   const kcal = faixaDe(p), M = PLANOS[kcal];
   const desenha = () => {
     const feito = lerDia(LS), tr = trocas(LS), n = feito.filter(Boolean).length;
-    render(`<div class="view fx nutri"><div class="topbar"><button class="back" id="nVolta">‹ Voltar</button><span class="pill on">${kcal} kcal</span></div>
+    render(`<div class="view fx nutri"><div class="topbar"><button class="back" id="nVolta">‹ Voltar</button><span class="pill on">${kcal} calorias</span></div>
     <div><p class="muted">Nutri do Time</p><h1>Seu plano de hoje</h1></div>
     <div class="card row" style="gap:12px;align-items:center"><div class="nutri-av">LG</div><div style="flex:1;min-width:0"><b>${esc(LAURA.nome)}</b><p class="muted small">Nutricionista · ${esc(LAURA.crn)} · cardápio de ${esc(VERSAO.periodo)}</p></div></div>
+    ${p?.nutri_kcal == null ? `<p class="muted small">${(s => s.kcal && !s.erro ? `Cardápio-base do time pra quem pesa uns ${Math.round(s.peso)} kg (${kcal} calorias por dia). Quer um ajuste só seu? Fala com a Laura lá embaixo.` : 'Esse é o cardápio-base do time (1500 calorias por dia). Completa seu peso na ficha, no Perfil, pra ver a faixa certa pra você.')(sugerir(p))}</p>` : '' /* 12/12 (Júlia): de onde saiu o número */}
     <div><div class="row between small"><span>Refeições feitas</span><b style="color:var(--accent-t)">${n} de ${M.length}</b></div><div class="nutri-bar"><i style="width:${Math.round(n / M.length * 100)}%"></i></div></div>
-    ${M.map((m, a) => `<div class="card nutri-ref ${feito[a] ? 'ok' : ''}"><div class="row between" style="gap:8px"><b style="font-size:1rem">${esc(m.n)}</b><button class="nutri-ck" data-ref="${a}" aria-pressed="${feito[a] ? 'true' : 'false'}" aria-label="Marcar ${esc(m.n)} como feita">✓</button></div>
-      ${m.i.map((o, b) => { const k = `${a}-${b}`, ix = (tr[k] || 0) % o.length; return `<div class="nutri-it"><span>${esc(o[ix])}</span>${o.length > 1 ? `<button class="nutri-sw" data-tr="${k}" data-n="${o.length}" aria-label="Trocar ${esc(o[ix])}">↻ trocar</button>` : ''}</div>`; }).join('')}
+    ${M.map((m, a) => `<div class="card nutri-ref ${feito[a] ? 'ok' : ''}"><div class="row between" style="gap:8px"><b style="font-size:1rem">${esc(nomeRef(m.n))}</b><button class="nutri-ck" data-ref="${a}" aria-pressed="${feito[a] ? 'true' : 'false'}" aria-label="Marcar ${esc(m.n)} como feita">${feito[a] ? '✓ Feito' : '✓ Comi'}</button></div>
+      ${m.i.map((o, b) => { const k = `${a}-${b}`, ix = (tr[k] || 0) % o.length; return `<div class="nutri-it"><span>${esc(extenso(o[ix]))}</span>${o.length > 1 ? `<button class="nutri-sw" data-tr="${k}" data-n="${o.length}" aria-label="Trocar ${esc(o[ix])}">↻ trocar</button>` : ''}</div>`; }).join('')}
       ${m.obs ? `<p class="muted small" style="margin-top:6px">${esc(m.obs)}</p>` : ''}</div>`).join('')}
-    <p class="muted small center">Os itens com "trocar" têm substituições equivalentes. Marcar a refeição é só pra você acompanhar: não mexe nos seus pontos.</p>
+    <p class="muted small center">Toca em "✓ Comi" quando fizer a refeição. Os itens com "trocar" têm substituições equivalentes. Marcar é só pra você acompanhar: não mexe nos seus pontos.</p>
+    <button class="btn ghost" id="nPdf">📄 Baixar pra imprimir</button>
     <a class="btn ghost" href="${waLaura(p)}" target="_blank" rel="noopener">Quer um plano só seu? Falar com a Laura</a></div>`, 'home');
     $('#nVolta').onclick = () => history.state && history.length > 1 ? history.back() : go('home');
     $$('[data-ref]').forEach(b => b.onclick = () => { const f = lerDia(LS); f[+b.dataset.ref] = !f[+b.dataset.ref]; gravarDia(LS, f); desenha(); });
+    $('#nPdf').onclick = async e => { const b = e.currentTarget, tr2 = trocas(LS); b.disabled = true; b.textContent = 'Gerando PDF…';
+      try { const m = await import('./pdf.js'); await m.gerarPdfCardapio({ titulo: `Meu cardápio · ${kcal} calorias`, subtitulo: `Nutri do Time · ${LAURA.nome} (${LAURA.crn}) · ${VERSAO.periodo}`,
+        refeicoes: M.map((r, a) => ({ n: nomeRef(r.n), obs: r.obs, itens: r.i.map((o, k) => extenso(o[(tr2[`${a}-${k}`] || 0) % o.length]) + (o.length > 1 ? `  (ou: ${o.filter((_, j) => j !== (tr2[`${a}-${k}`] || 0) % o.length).map(extenso).join('; ')})` : '')) })),
+        rodape: 'Igor Sousa Team · Nutri do Time. As trocas entre parênteses são equivalentes.' }); }
+      catch { alertaPdf(); }
+      b.disabled = false; b.textContent = '📄 Baixar pra imprimir'; };
+    const alertaPdf = () => { const el = document.createElement('p'); el.className = 'muted small center'; el.textContent = navigator.onLine === false ? 'Sem internet: na 1ª vez o PDF precisa de sinal pra baixar o gerador. Depois funciona sem.' : 'Não consegui gerar o PDF agora. Tenta de novo em um minutinho.'; $('#nPdf')?.after(el); };
     $$('[data-tr]').forEach(b => b.onclick = () => { const t = trocas(LS); t[b.dataset.tr] = ((t[b.dataset.tr] || 0) + 1) % +b.dataset.n; LS.set('nutriTroca', t); desenha(); });
   };
   desenha();

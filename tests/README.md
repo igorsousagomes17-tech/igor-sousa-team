@@ -80,3 +80,7 @@ textos sem "senha é o WhatsApp", card do treino curto com o motivo e sem "8/7",
 "22,5" com vírgula, botão de tempo inteiro com letra Maior): `W=360 OUT=/tmp/shots NODE_OPTIONS=--import=./tests/_abre-detalhes.mjs node tests/rodada-0512.mjs`.
 
 `tests/recado-video.mjs` testa o recado do Igor em vídeo (11/12, Thalia sem som no vídeo do Desafio de Natal): abre no app sem mudo, iPhone toca o som mesmo no silencioso enquanto o vídeo está aberto, volta pro modo do apito ao fechar e mostra "Abrir o vídeo" se não tocar: `W=360 OUT=/tmp/shots node tests/recado-video.mjs`.
+
+`tests/rodada-1212.mjs` testa a rodada 12/12 (Desafio de Natal sem sinal vai pra fila com o dia e sobe 1 vez, card do Natal com treino pausado e sem sinal, "🎄 N no desafio",
+Água/presencial/vídeo na tela do desafio, "Fiz!" pergunta, recado em vídeo à vista e sem baixar sem sinal, pop-up do presencial que rola, Nutri "✓ Comi" e PDF, Meus pontos volta de onde veio,
+voltar não reabre o card, "Ver mais treinos", 288 px com letra Maior no desafio): `W=360 OUT=/tmp/shots NODE_OPTIONS=--import=./tests/_abre-detalhes.mjs node tests/rodada-1212.mjs`.

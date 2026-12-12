@@ -41,8 +41,11 @@ export function boasVindas(perfil) {
 const PASSOS = [
   ['#semana', 'Começo da semana', 'Toda segunda você escolhe por qual treino começar a semana. Na dúvida, toca em "seguir a ordem normal" e eu mostro o treino do dia.'],
   ['.card.hero', 'Treino de hoje', 'Aqui aparece o treino do dia. Toca em abrir e é só seguir: o app mostra o exercício, a sua última carga e o cronômetro do descanso.'],
+  ['#natalHome.card', 'Desafio de Natal', 'Até 24/12: seu treino do app, a meta de água e 20 min de cardio por dia. Toca no card pra ver as metas de hoje.'], // 12/12 (Júlia)
+  ['.nutri-card', 'Seu plano alimentar', 'O cardápio da nutri do time, a Laura. Toca pra ver as refeições de hoje e marcar o que comeu.'],
   ['.home-ia', 'Tira-dúvidas 24h', 'Ficou com dúvida no meio do treino? Pergunta aqui. A IA do time responde na hora, com base no seu treino.'],
   ['.home-rank', 'Ranking do mês', 'Você não treina sozinha: aqui fica o ranking do mês. Toca pra ver o ranking inteiro e quem já treinou hoje.'],
+  ['#agua', 'Água do dia', 'Toca no copo cada vez que beber água. Bateu a meta, conta sozinho.'],
   ['.home-loja', 'Loja do time', 'Treino completo vale 50 pontos. Aqui você vê quanto falta pra trocar pela camiseta do time ou pelo plano trimestral.'],
   ['.tabs', 'As abas', 'Aqui embaixo: Treino (todos os seus treinos), Vídeos, Evolução (com seus pontos) e Perfil. No Perfil tem sua ficha, as respostas do Igor e este passeio, se quiser ver de novo.'],
 ];

@@ -83,7 +83,11 @@ export async function entregarPlanilha() { try { const { data, error } = await s
 // Desafio de Natal (migração 039)
 export async function natalStatus() { try { const { data, error } = await sb.rpc('fn_natal_status'); return error ? null : data; } catch { return null; } }
 export async function natalInscrever(tam = null) { const { data, error } = await sb.rpc('fn_natal_inscrever', { p_tamanho: tam }); if (error) throw error; if (data?.erro) throw new Error(data.erro); return data; }
-export async function natalMarcar(tipo, minutos = null, cardio = null) { const { data, error } = await sb.rpc('fn_natal_marcar', { p_tipo: tipo, p_minutos: minutos, p_cardio: cardio }); if (error) throw error; if (data?.erro) throw new Error(data.erro); return data; }
+// 12/12: com o dia e um código (feito sem sinal, enviado depois). Sem a migração 044 cai na função antiga (conta no dia em que chegou).
+export async function natalMarcar(tipo, minutos = null, cardio = null, dia = null, ref = null) {
+  let { data, error } = dia || ref ? await sb.rpc('fn_natal_marcar_dia', { p_tipo: tipo, p_minutos: minutos, p_cardio: cardio, p_dia: dia, p_ref: ref }) : { data: null, error: { code: 'PGRST202' } };
+  if (error && (error.code === 'PGRST202' || /fn_natal_marcar_dia|function/i.test(error.message || ''))) ({ data, error } = await sb.rpc('fn_natal_marcar', { p_tipo: tipo, p_minutos: minutos, p_cardio: cardio }));
+  if (error) throw error; if (data?.erro) throw new Error(data.erro); return data; }
 // Puxar do relógio (migração 043): treino do relógio vira cardio no app, sem contar duas vezes
 export async function cardioImportar(itens) { const { data, error } = await sb.rpc('fn_cardio_importar', { p_itens: itens }); if (error) throw error; if (data?.erro) throw new Error(data.erro); return data; }
 export async function cardioPuxados() { try { const { data, error } = await sb.rpc('fn_cardio_puxados'); return error ? [] : (data || []); } catch { return []; } }

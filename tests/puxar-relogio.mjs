@@ -9,7 +9,7 @@ await p.click('text=ENTRAR'); await p.fill('#em','ana@demo.com'); await p.press(
 let entrou=false; const abrir = async () => { if(!entrou){ await p.click('#natalEntra'); entrou=true; } else { await p.click('[data-go="home"] >> nth=0'); await p.waitForTimeout(1200); await p.click('#natalHome'); } await p.waitForTimeout(1200); await p.click('#natalCardio'); await p.waitForTimeout(300); await p.click('#cRlg'); await p.waitForTimeout(900); };
 // 1) sem relógio ligado: explica onde ligar
 await abrir();
-ok(/Perfil/.test(await p.innerText('#rlgLista')) && await p.locator('#rlgPerfil').count()===1, 'sem relógio: manda ligar no Perfil');
+ok(/Perfil/.test(await p.innerText('#rlgLista')) && (await p.locator('#rlgPerfil').count()===1 || await p.locator('#rlgMao').count()===1), 'sem relógio: explica (navegador: app da loja ou Garmin no Perfil) e oferece colocar à mão (12/12)');
 await p.click('#rlgX');
 // 2) Health Connect (demo) + Garmin ligados
 await p.evaluate(async()=>{ const {LS}=await import('/js/db-mock.js'); LS.set('saudeDemo',true); LS.set('saudeDemoOk',true); LS.set('garmin_demo',true); });
