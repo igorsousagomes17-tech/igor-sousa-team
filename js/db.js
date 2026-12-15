@@ -56,13 +56,19 @@ export async function salvarPerfil(patch) {
 const mesLocal1 = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`; };
 // Até 3 planilhas por aluna (027): pega a mais recente de cada "slot" e entrega a que ela escolheu (padrão: a 1).
 // p.opcoes lista as planilhas pra ela trocar no app; trocar só muda LS 'slot', não mexe no banco.
+// 15/12: treino programado. Plano com início no futuro fica guardado e só aparece no dia (igual ao Mfit); até lá a aluna vê o atual.
+// Planos programados usam mes = data de início (não precisa ser dia 1), então a busca vai até hoje, não até o dia 1 do mês.
+const hojeLocal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export async function planoAtual(alunaId) {
-  const mesStr = mesLocal1();
+  const hoje = hojeLocal();
   const { data, error } = await sb.from('planos')
     .select('id,mes,slot,titulo,obs,inicio,fim,treinos(id,letra,nome,duracao_min,ordem,exercicios(id,ordem,nome,series,reps,descanso_s,video_url,dica,alternativa,biset_com))')
-    .eq('aluna_id', alunaId).lte('mes', mesStr).order('mes', { ascending: false }).limit(12);
+    .eq('aluna_id', alunaId).lte('mes', hoje).order('mes', { ascending: false }).limit(24);
   if (error || !data?.length) return planoGuardado();
-  const porSlot = new Map(); data.forEach(x => { const k = x.slot || 1; if (!porSlot.has(k)) porSlot.set(k, x); });
+  const comecou = x => !x.inicio || x.inicio <= hoje;
+  const ordem = (a, b) => ((b.inicio || b.mes) > (a.inicio || a.mes) ? 1 : (b.inicio || b.mes) < (a.inicio || a.mes) ? -1 : 0);
+  const porSlot = new Map(); data.filter(comecou).sort(ordem).forEach(x => { const k = x.slot || 1; if (!porSlot.has(k)) porSlot.set(k, x); });
+  if (!porSlot.size) return planoGuardado();
   const lista = [...porSlot.values()].sort((a, b) => (a.slot || 1) - (b.slot || 1));
   const quero = +LS.get('slot', 0), p = lista.find(x => (x.slot || 1) === quero) || lista[0];
   const opcoes = lista.map(x => ({ slot: x.slot || 1, titulo: x.titulo || null, treinos: x.treinos.length }));
@@ -430,6 +436,8 @@ export const admin = {
   },
   async salvarPlano(alunaId, mesStr, treinos, datas = {}) {
     // treinos: [{letra,nome,duracao_min,exercicios:[{nome,series,reps,descanso_s,video_url,dica,alternativa}]}]; datas.slot (1-3) e datas.titulo = qual planilha
+    // 15/12: começo no futuro = treino programado; mes vira a própria data de início, pra não sobrescrever o treino atual do mesmo mês
+    if (datas.inicio && datas.inicio > hojeLocal()) mesStr = datas.inicio;
     const { data: plano, error } = await sb.from('planos').upsert({ aluna_id: alunaId, mes: mesStr, slot: datas.slot || 1, titulo: datas.titulo || null, inicio: datas.inicio || null, fim: datas.fim || null, visto_em: null }, { onConflict: 'aluna_id,mes,slot' }).select().single();
     if (error) throw error;
     await sb.from('treinos').delete().eq('plano_id', plano.id);

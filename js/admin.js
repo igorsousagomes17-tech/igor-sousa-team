@@ -555,12 +555,14 @@ const NIVEL_TXT = { 'Nunca treinei': 'Iniciante', 'Menos de 6 meses': 'Iniciante
 const dataCheia = d => d ? d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4) : "";
 async function rotinasAluna(alunaId, nome, go, { verAnt = false, alvo = null } = {}) { // alvo: desenha dentro do perfil da aluna (aba Treinos) em vez de abrir por cima
   let dados; try { dados = await db.admin.rotinasDe(alunaId); } catch (e) { return toast(traduzErro(e), true); }
-  const vistos = new Set(), ativas = [], antigas = [];
-  dados.planos.forEach(p => { const k = p.slot || 1; (vistos.has(k) ? antigas : (vistos.add(k), ativas)).push(p); });
+  const vistos = new Set(), ativas = [], antigas = [], programadas = [], hoje0 = hojeIso();
+  // 15/12: rotina com início no futuro = programada (a aluna só vê no dia); a ativa é a mais recente que já começou
+  dados.planos.forEach(p => { if (p.inicio && p.inicio > hoje0) return programadas.push(p); const k = p.slot || 1; (vistos.has(k) ? antigas : (vistos.add(k), ativas)).push(p); });
+  programadas.sort((a, b) => (a.inicio > b.inicio ? 1 : -1));
   ativas.sort((a, b) => (a.slot || 1) - (b.slot || 1));
   const pf = dados.perfil || {}, sub = [OBJ_TXT[pf.objetivo] || pf.objetivo, NIVEL_TXT[pf.experiencia]].filter(Boolean).join(' | ');
   const hoje = hojeIso(), dias = d => Math.round((new Date(d + 'T12:00') - new Date(hoje + 'T12:00')) / 864e5);
-  const status = p => { if (!p.fim) return ''; const n = dias(p.fim); return n < 0 ? `<span class="pill warn">venceu há ${pl(-n, 'dia', 'dias')}</span>` : n <= 5 ? `<span class="pill warn">vence ${n === 0 ? 'hoje' : n === 1 ? 'amanhã' : 'em ' + n + ' dias'}</span>` : `<span class="pill on">em dia</span>`; };
+  const status = p => { if (p.inicio && p.inicio > hoje) return `<span class="pill">programada · aparece pra ela em ${dataCheia(p.inicio)}</span>`; if (!p.fim) return ''; const n = dias(p.fim); return n < 0 ? `<span class="pill warn">venceu há ${pl(-n, 'dia', 'dias')}</span>` : n <= 5 ? `<span class="pill warn">vence ${n === 0 ? 'hoje' : n === 1 ? 'amanhã' : 'em ' + n + ' dias'}</span>` : `<span class="pill on">em dia</span>`; };
   const tit = p => esc(p.titulo && p.titulo !== NOME_PADRAO ? p.titulo : 'Treino mensal');
   const card = (p, velha) => `<div class="rot-card${velha ? ' velha' : ''}">
       <button class="rot-abre" ${velha ? `data-rpdf="${p.id}"` : `data-rslot="${p.slot || 1}"`}>
@@ -578,6 +580,7 @@ async function rotinasAluna(alunaId, nome, go, { verAnt = false, alvo = null } =
   const livre = [1, 2, 3].find(n => !ativas.some(x => (x.slot || 1) === n));
   const corpo = `<button class="rot-criar" id="rotN">＋ Criar rotina</button>
     ${ativas.length ? ativas.map(p => card(p, false)).join('') : '<p class="muted">Ela ainda não tem rotina. Cria a primeira aqui em cima.</p>'}
+    ${programadas.length ? `<p class="muted small" style="margin-top:10px">Programadas (${programadas.length}): já prontas, aparecem pra ela na data de início.</p>${programadas.map(p => card(p, true).replace('rot-card velha', 'rot-card').replace('</b>', '</b>' + status(p))).join('')}` : ''}
     ${antigas.length ? `<button class="btn ghost sm" id="rotAnt">${verAnt ? 'Esconder anteriores' : `Anteriores (${antigas.length})`}</button>${verAnt ? `<p class="muted small">Rotinas que já foram substituídas. Toca pra baixar o PDF.</p>${antigas.map(p => card(p, true)).join('')}` : ''}` : ''}
 `;
   if (alvo) alvo.innerHTML = corpo;
