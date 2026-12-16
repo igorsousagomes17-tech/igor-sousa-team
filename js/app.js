@@ -2057,12 +2057,17 @@ function mostraCorridas(box, lista, R, prox, origem = '') {
 const htmlGarmin = () => `<div class="card garmin" id="gmCard"><b>⌚ ${t('Relógio Garmin')}</b><div id="gmCorpo"><p class="muted small">${t('Carregando...')}</p></div></div>`;
 async function ligaGarmin(R, c, sem, prox) {
   const box = $('#gmCorpo'); if (!box || !db.garmin) return;
-  let st = null; try { st = await db.garmin.status(); db.LS.set('garmin_on', !!st.conectado); } catch { $('#gmCard')?.remove(); return; } // sem servidor/sinal: some, sem mensagem de erro
-  if (!st.configurado) { $('#gmCard')?.remove(); return; }
+  let st = null; try { st = await db.garmin.status(); db.LS.set('garmin_on', !!st.conectado); } catch { if (box.isConnected) box.closest('#gmCard')?.remove(); return; } // sem servidor/sinal: some, sem mensagem de erro
+  // 16/12: enquanto a Garmin respondia, a aluna já tinha saído da tela (ou a tela foi redesenhada): o cartão antigo
+  // não está mais na página e q('#gmOn') voltava null (erro "null is not an object" em iPhones). Agora só mexe no cartão se ele ainda estiver na tela,
+  // e procura os botões dentro dele.
+  if (!box.isConnected) return;
+  const q = s => box.querySelector(s);
+  if (!st.configurado) { box.closest('#gmCard')?.remove(); return; }
   if (!st.conectado) {
     box.innerHTML = `<p class="muted">${t('Conecta sua conta Garmin pra mandar os treinos do plano pro relógio e trazer as corridas de volta.')}</p><button class="btn mt" id="gmOn" style="width:100%">${t('Conectar Garmin')}</button>`;
-    $('#gmOn').onclick = async () => {
-      const b = $('#gmOn'); b.disabled = true;
+    q('#gmOn').onclick = async () => {
+      const b = q('#gmOn'); b.disabled = true;
       // No app de loja o login da Garmin abre no navegador do celular: quando ela voltar pro app, confere de novo
       const volta = () => { if (document.visibilityState !== 'visible') return; document.removeEventListener('visibilitychange', volta); if ($('#gmCorpo')) ligaGarmin(R, c, sem, prox); };
       document.addEventListener('visibilitychange', volta);
@@ -2078,22 +2083,22 @@ async function ligaGarmin(R, c, sem, prox) {
     <div id="gmLista"><p class="muted small">${t('As corridas chegam sozinhas depois que o relógio sincroniza. Toca em puxar pra ver.')}</p></div>
     <button class="back small mt" id="gmOff" style="color:var(--muted);text-decoration:underline">${t('Desconectar Garmin')}</button>`;
   const erro = e => toast(e?.codigo === 'sem_permissao' ? t('A Garmin não deixou receber treino. No app Garmin Connect, libera "importar treinos" pro Igor Sousa Team.') : t('Não deu pra falar com a Garmin agora. Tenta de novo.'), true);
-  $('#gmProx').onclick = async () => { const b = $('#gmProx'); b.disabled = true; try { await envia(prox, diaLocal()); toast(t('Treino enviado pra Garmin ✓')); } catch (e) { erro(e); } finally { b.disabled = false; } };
-  $('#gmSem').onclick = async () => {
+  q('#gmProx').onclick = async () => { const b = q('#gmProx'); b.disabled = true; try { await envia(prox, diaLocal()); toast(t('Treino enviado pra Garmin ✓')); } catch (e) { erro(e); } finally { b.disabled = false; } };
+  q('#gmSem').onclick = async () => {
     const feitos = c.feitos || {}, falta = sem.sessoes.filter(x => !feitos[x.id]); if (!falta.length) return toast(t('Essa semana já está toda feita ✓'));
-    const b = $('#gmSem'); b.disabled = true; let n = 0;
+    const b = q('#gmSem'); b.disabled = true; let n = 0;
     try { for (const [k, x] of falta.entries()) { const d = new Date(); d.setDate(d.getDate() + k * 2); await envia(x, diaLocal(d)); n++; } toast(tp(n, '{n} treino enviado pra Garmin ✓', '{n} treinos enviados pra Garmin ✓')); }
     catch (e) { erro(e); } finally { b.disabled = false; }
   };
-  $('#gmLer').onclick = async () => {
-    const l = $('#gmLista'); l.innerHTML = `<p class="muted small">${t('Buscando na Garmin...')}</p>`;
+  q('#gmLer').onclick = async () => {
+    const l = q('#gmLista'); l.innerHTML = `<p class="muted small">${t('Buscando na Garmin...')}</p>`;
     let lista = [];
     try { const desde = new Date((c.inicio || diaLocal()) + 'T00:00:00'); desde.setDate(desde.getDate() - 7); lista = (await db.garmin.corridas(desde.toISOString()))?.corridas || []; }
     catch { l.innerHTML = `<p class="muted small">${t('Não deu pra falar com a Garmin agora. Tenta de novo.')}</p>`; return; }
     if (!lista.length) { l.innerHTML = `<p class="muted small">${t('Nenhuma corrida ainda. Depois de correr, abre o app Garmin Connect pra sincronizar e puxa de novo.')}</p>`; return; }
     mostraCorridas(l, lista, R, prox, 'garmin');
   };
-  $('#gmOff').onclick = async () => {
+  q('#gmOff').onclick = async () => {
     const ok = await perguntar(t('Desconectar a Garmin?'), t('As corridas que vieram da Garmin saem do app. As que você já contou continuam no seu histórico.'), t('Desconectar'), t('Voltar')); if (!ok) return;
     try { await db.garmin.desconectar(); toast(t('Garmin desconectado.')); ligaGarmin(R, c, sem, prox); } catch { toast(t('Não deu pra desconectar agora. Tenta de novo.'), true); }
   };
