@@ -870,3 +870,9 @@ Base antes de mexer: fluxo-treino ok. Foco novo: o que entrou desde 05/12 (Desaf
 - [ ] Desfazer a tarefa surpresa depois de marcada precisa apagar no banco: no lugar, o "Fiz!" agora pergunta antes.
 - [ ] Testes que já falhavam antes desta rodada (mesmo erro no código de ontem, bateria inteira em 360): anamnese-envio, animacoes, apito-repetido, corrida-planilha-igor, critico-0612-noite, planilha-automatica, strava, rodada-0711 (presencial "diz por que o Registrar está apagado"). Não são problema da aluna. puxar-relogio e rodada-2510 atualizados pro texto novo.
 - [ ] Seguem os de antes: migrações 028/029 (pontos), publicar a função `assistente`, WhatsApp, vídeos, fotos dos prêmios, link da Kiwify, aviso no celular quando o Igor responde.
+
+## 2026-12-17 (noite) — 28 vídeos novos de exercício gravados pelo Igor
+- [x] 28 vídeos (alongamentos, mobilidade, mesa flexora, búlgaro, elevação de quadril unilateral, pontes, perdigueiro, abdominal rotação isométrica e 11 tríceps) cortados só na execução, sem som, 540p, em `videos/` e ligados pelo nome em `js/animacoes.js` (VIDEOS). Originais 4K ficam no Drive dele.
+- [x] Nomes que já existiam nos treinos ganham o vídeo sem duplicar exercício no banco; parecidos (búlgaro smith/goblet, flexora unilateral, elevação com halter/banco, tríceps barra reta/pernas dobradas) ficam sem.
+- [x] Teste: bloco "vídeo 17/12" em `tests/animacoes.mjs` (parte sem navegador: 370 ok; a falha "abdução 45°" já existia). Parte com navegador não rodou aqui (sem chromium). SW v129.
+- [ ] Suposição: "Tríceps testa com barra" foi ligado a "Tríceps Testa com Barra W" (o vídeo é de lado e não mostra a barra).
