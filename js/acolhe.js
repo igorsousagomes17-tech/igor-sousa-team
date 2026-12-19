@@ -196,7 +196,7 @@ export function cardDupla(d) {
   const barra = n => `<div class="dupla-barra"><i style="width:${Math.round(100 * Math.min(n, d.meta) / d.meta)}%"></i></div>`;
   const ok = d.eu >= d.meta && d.ela >= d.meta;
   return `<div class="card dupla" id="duplaHome"><b style="font-size:0.9375rem">👯 ${t('Sua dupla do mês: {n}', { n: esc(d.parceira) })}</b>
-    <div class="dupla-linhas"><span>${t('Você')}</span>${barra(d.eu)}<b>${d.eu}/${d.meta}</b><span>${esc(String(d.parceira).split(' ')[0])}</span>${barra(d.ela)}<b>${d.ela}/${d.meta}</b></div>
+    <p class="muted small" style="margin-top:2px">${t('dias de treino neste mês')}</p><div class="dupla-linhas"><span>${t('Você')}</span>${barra(d.eu)}<b>${d.eu}/${d.meta}</b><span>${esc(String(d.parceira).split(' ')[0])}</span>${barra(d.ela)}<b>${d.ela}/${d.meta}</b></div>
     <p class="muted small">${ok ? t('As duas bateram! +{n} pontos pra cada uma no dia 1º 🎉', { n: d.bonus }) : t('Bora 💪 Quando as duas chegam em {m} dias de treino no mês, cada uma ganha +{n}. Não tira ponto de ninguém.', { m: d.meta, n: d.bonus })}</p></div>`;
 }
 
@@ -246,6 +246,6 @@ export function htmlRankHome(d, meu) {
   const medalha = i => ['🥇', '🥈', '🥉'][i] || `${i + 1}º`, lista = rankComEmpate(d), top3 = lista.filter(x => x.i < 3).slice(0, 3), eu = lista.find(x => x.r.eu);
   if (!lista.length) return `<b style="font-size:0.9375rem">🏆 ${t('Ranking do mês')}</b><p class="muted">${t('O ranking começa com o primeiro treino do mês.')}</p>`;
   return `<div class="row between" style="align-items:baseline"><b style="font-size:0.9375rem">🏆 ${t('Ranking do mês')}</b><span class="small" style="color:var(--accent-t);font-weight:700">${t('ver tudo')} ›</span></div>
-    <div class="rank" style="margin-top:6px">${top3.map(({ r, i }) => `<div class="rk ${r.eu ? 'eu' : ''}" style="padding:3px 6px"><span class="md">${medalha(i)}</span><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.nome)}${r.eu ? ` <span class="pill on" style="font-size:0.6875rem">${t('você')}</span>` : ''}</b><span class="n">${tp(r.n, '{n} treino', '{n} treinos')}</span></div>`).join('')}</div>
+    <div class="rank" style="margin-top:6px">${top3.map(({ r, i }) => `<div class="rk ${r.eu ? 'eu' : ''}" style="padding:3px 6px"><span class="md">${medalha(i)}</span><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.nome)}</b>${r.eu ? `<span class="pill on" style="font-size:0.6875rem;flex-shrink:0">${t('você')}</span>` : '' /* 19/12 (Márcia): o selo ficava dentro do corte ("Ana P. V…") */}<span class="n">${tp(r.n, '{n} treino', '{n} treinos')}</span></div>`).join('')}</div>
     ${top3.includes(eu) ? `<p class="muted small" style="margin-top:4px">${t('Top 3 ganha +{a}, +{b} e +{c} pontos no dia 1º.', { a: num(BONUS_RANKING[0]), b: num(BONUS_RANKING[1]), c: num(BONUS_RANKING[2]) })}</p>` : voceContraVoce(meu)}`;
 }

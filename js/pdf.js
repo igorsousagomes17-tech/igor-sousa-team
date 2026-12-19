@@ -41,6 +41,8 @@ async function fotoCapa(url) {
 const limpa = s => String(s ?? '').replace(/[–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[^\x20-\xFF]/g, '').trim();
 
 // programa: título do programa extra (o PDF vira o do programa, sem a ordem A/B/C/D)
+// "7 exercícios + 1 opcional", igual no app (19/12, Bia: o PDF dizia 8)
+const qtdEx = t => { const o = (t.exercicios || []).filter(e => /opcional/i.test(e?.nome || '')).length, n = (t.exercicios || []).length - o; return tp(n, '{n} exercício', '{n} exercícios') + (o ? ' + ' + tp(o, '{n} opcional', '{n} opcionais') : ''); };
 export async function gerarPdfTreino(plano, perfil, programa = null, ainda = null) { // ainda(): ela continua na tela do PDF? (saiu pro treino: não abre o compartilhar no meio da série)
   await carregarIdioma(LP()); // chinês/hindi: o PDF sai em inglês (carrega o dicionário dele)
   const { jsPDF } = await carregar();
@@ -70,7 +72,7 @@ export async function gerarPdfTreino(plano, perfil, programa = null, ainda = nul
     doc.setFillColor(28, 28, 30); doc.roundedRect(M, y - 5.5, W - 2 * M, 11, 2, 2, 'F');
     doc.setTextColor(...LARANJA); doc.setFontSize(12); doc.text(limpa(t.letra), M + 5, y + 1.8);
     doc.setTextColor(...CLARO); doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.text(limpa(tc(t.nome)), M + 14, y + 1.8);
-    doc.setTextColor(...CINZA); doc.setFontSize(9); doc.text(limpa(tp(t.exercicios.length, '{n} exercício', '{n} exercícios') + ' · ' + T('~{d} min', { d: t.duracao_min || 40 })), W - M - 4, y + 1.8, { align: 'right' });
+    doc.setTextColor(...CINZA); doc.setFontSize(9); doc.text(limpa(qtdEx(t) + ' · ' + T('~{d} min', { d: t.duracao_min || 40 })), W - M - 4, y + 1.8, { align: 'right' });
     doc.setFont('helvetica', 'bold'); y += 14;
   });
 
@@ -91,7 +93,7 @@ export async function gerarPdfTreino(plano, perfil, programa = null, ainda = nul
   // Programa extra com treinos curtos (HIIT): o treino seguinte continua na mesma folha se couber (não gasta 5 folhas pra 5 linhas)
   let yFim = programa && plano.treinos.length === 1 && plano.treinos[0].exercicios.length <= 8 ? yCapa : null;
   plano.treinos.forEach((t, ti) => {
-    const resumo = limpa(T('~{d} min', { d: t.duracao_min || 40 }) + '  ·  ' + tp(t.exercicios.length, '{n} exercício', '{n} exercícios'));
+    const resumo = limpa(T('~{d} min', { d: t.duracao_min || 40 }) + '  ·  ' + qtdEx(t));
     let y;
     if (programa && yFim != null && yFim + 50 < H - 16) {
       if (ti === 0) { doc.setFillColor(255, 255, 255); doc.rect(0, yFim + 2, W, H - yFim - 2, 'F'); } // na capa (fundo escuro): faixa branca pros exercícios, igual às outras folhas

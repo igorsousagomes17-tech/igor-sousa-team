@@ -876,3 +876,48 @@ Base antes de mexer: fluxo-treino ok. Foco novo: o que entrou desde 05/12 (Desaf
 - [x] Nomes que já existiam nos treinos ganham o vídeo sem duplicar exercício no banco; parecidos (búlgaro smith/goblet, flexora unilateral, elevação com halter/banco, tríceps barra reta/pernas dobradas) ficam sem.
 - [x] Teste: bloco "vídeo 17/12" em `tests/animacoes.mjs` (parte sem navegador: 370 ok; a falha "abdução 45°" já existia). Parte com navegador não rodou aqui (sem chromium). SW v129.
 - [ ] Suposição: "Tríceps testa com barra" foi ligado a "Tríceps Testa com Barra W" (o vídeo é de lado e não mostra a barra).
+
+## 2026-12-19 (rodada automática, 5 críticas: Júlia, Carla, Márcia, Renata, Bia · 47 pontos, ~44 únicos)
+Base antes de mexer: fluxo-treino ok. Foco novo: treino que atravessa a noite, Suas cargas, Nutri, vídeos novos de 17/12, Natal no fim, consumo de dados no 4G ruim, letra Maior em 300 px.
+
+**Júlia (23, iniciante, iPhone):** treino parado dizia que só o completo "conta no desafio" (no Natal conta); pirâmide manda subir mas vem o mesmo peso escrito; camiseta pedida pra quem já não pode ganhar; vídeos novos do Igor não aparecem na aba Vídeos; "tríceps" trazia Dead Bug; vídeo do Igor sem nome, sem loop e sem capa; "Como ganhar pontos" sem o Natal; halter sem dizer se é 1 ou 2; três contas do mês diferentes (dupla x meta x ranking); Loja pelo Início acendia Evolução.
+**Carla (34, Android lento, veio do Mfit):** "✕" em Suas cargas apagava o exercício inteiro do dia pra corrigir 1 número; "Última vez (série mais pesada)" diferente de Minhas cargas; desfazer a troca no descanso deixava "Próxima: hack 50 kg"; treino pausado de sábado ia inteiro pro domingo; nome do A2 cortado (regressão do clamp); 4 botões 3+1 em 360; "+15s" sozinho no descanso; Meus treinos "7 de 7" em treino que não pontuou; quedas do drop 17 kg (não existe) e explicação 4x; "‹ Corrigir" passava dos 3 min.
+**Márcia (52, letra Maior/300 px):** Sáb/Dom fora da tela na corrida; "última: 64,2" virava "última: 6"; Salvar saindo da caixa nos pop-ups; "ESTEIRA/CAMINHADA" vazando; botões de 30 px (filtros de Meus treinos, Semana passada/Esta semana); "VOCÊ" cortado no ranking; jargão da corrida (longão, polimento, FC máxima); erro do login fora da tela; "↻ trocar" da Nutri trocava às cegas; Nutri só em português.
+**Renata (29, mãe, Personalizado):** treino pausado à noite e terminado de manhã perdia o dia do Natal; 3 h fora com cronômetro de exercício não pausava nem lembrava de aquecer; trocar a foto ruim do mês criava registro novo (a ruim virava o "Antes"); véu dizia sempre "10 min"; Igor via "⏸ 1 pausa" num treino de 9 h; "180 min fora"; "bora a próxima série" em cima do "Faltam N"; resposta do Igor sobre dor abaixo da 1ª tela.
+**Bia (19, celular velho, 4G ruim, casa):** água batida pelo card do Início não contava no Natal; PDF da Nutri empilhava "Sem internet" e não dizia que salvou; recado do Natal 3,6 MB tocando sozinho; vídeo baixava ~180 KB antes do ▶; volta do sinal não falava dos +30 do story; "Quero participar" sem sinal culpava o servidor; PDF dizia 8 exercícios (app 7 + 1 opcional); vídeo passava da tela em 640; capas de Corrida/Spinning/Hyrox baixando pra quem treina em casa; (1ª abertura 805 KB: já pendente).
+
+### Corrigido
+- [x] Treino que começa num dia e termina no outro: no fim pergunta "Em que dia ele conta?" (padrão: o dia em que começou) e grava lá (sequência, semana, Natal). Texto do Pausar não promete mais "amanhã… ele pontua" sem explicar.
+- [x] Fora 10+ min com cronômetro de exercício rodando: depois do "Fez tudo?" vem "Ficou 3 h fora: o músculo esfriou, faz uma série leve". Véu da pausa automática com o tempo real (atualiza sozinho). "Ficou 3 h fora" em horas.
+- [x] Painel do Igor: "⏸ 1 pausa (a maior de 9 h 30 min, começou sáb)" quando a pausa passou de 30 min.
+- [x] Pop-up "Faltam N exercícios" fecha o aviso "bora a próxima série".
+- [x] Registro do mês: trocar a foto que saiu ruim grava no registro do mês que já existe (a ruim não vira o "Antes"); peso digitado junto vai pro dia de hoje.
+- [x] Suas cargas: ✎ abre o treino daquele dia pra corrigir só a série; 🗑 pergunta "Apagar o dia inteiro desse exercício?" com "Manter" em destaque.
+- [x] "Última vez (a mais pesada que fechou as reps)" (o rótulo agora diz o critério).
+- [x] Trocar/desfazer o aparelho com o descanso aberto: o "Próxima" passa pro exercício certo.
+- [x] Natal: treino parado com 10+ min diz que já conta no Desafio de Natal; card do fim "🎄 Conta no Desafio de Natal ✓"; camiseta (tamanho) só pra quem ainda pode ganhar, as outras leem que cada meta ainda vale ponto; "Quero participar" sem sinal fala da internet; "Como ganhar pontos" com a linha do Natal.
+- [x] Água pelo card do Início conta no Natal em qualquer toque (antes só o 1º era ouvido).
+- [x] Volta do sinal: "+30 pts entraram" (story/registro que estavam esperando).
+- [x] Nutri: "↻ trocar (2)" abre a lista de opções (a atual marcada, a do plano indicada); PDF com uma mensagem só, "PDF salvo ✓ Tá na pasta Downloads" e aviso de internet lenta; tela e card da Nutri nos 6 idiomas (os alimentos seguem em português, cardápio da Laura).
+- [x] Vídeos: Biblioteca do Igor (os 53 vídeos gravados aparecem na busca e em Todos, mesmo fora do treino dela); busca procura primeiro pelo nome do exercício ("tríceps" não traz mais Dead Bug); vídeo com capa (1º quadro, ~15 KB), nome em negrito, em loop, sem baixar nada antes do ▶ no 4G (preload none) e cabendo em 360x640 com o aviso de MB em cima.
+- [x] Recado em vídeo do Natal recodificado (3,6 → 1,9 MB); no 4G não toca sozinho e diz quantos MB.
+- [x] Capas dos programas só carregam perto da tela (60 px; 0 em rede lenta/economia de dados).
+- [x] PDF do treino: "7 exercícios + 1 opcional", igual no app.
+- [x] Drop: quedas sugeridas arredondadas pro que existe (40 → 30 / 22,5 / 17,5); na 1ª vez a explicação embaixo da série não repete no aviso.
+- [x] Pirâmide: "Fez todas as reps: tenta subir… Digita o peso novo (o número cinza é o da última vez)". Halter na 1ª vez: "anota o peso de um halter só".
+- [x] "‹ Corrigir" some sozinho nos 3 min. Meus treinos marca "não pontuou" (treino < 10 min). Início: "💬 Resposta nova do Igor: lê antes de treinar ›" dentro do card do treino de hoje. Dupla do mês com "dias de treino neste mês". Pontos aberto pelo Início não acende Evolução.
+- [x] Visual: corrida com as opções quebrando linha (Sáb/Dom à vista) e degradê nas listas que rolam de lado; "Última vez: 64,2 kg" embaixo do campo; Cancelar/Salvar dentro da caixa nos pop-ups; pílulas do cardio do Natal quebram linha; filtros de Meus treinos e Semana passada/Esta semana com 44 px; selo "você" fora do corte no ranking; nome do A2 em até 3 linhas; 4 atalhos numa linha em 360; "Pular descanso" sozinho e −15/+15 lado a lado até 380 px; erro do login rola pra vista.
+- [x] Corrida sem jargão: "corrida mais comprida (longão)", "batimento máximo (do relógio · não sabe? deixa em branco)", "Semana leve antes da prova" no lugar de "Polimento".
+- [x] Teste novo `tests/rodada-1912.mjs` (360 e 375). Traduções novas nos 6 idiomas. SW v130.
+
+### Pendente
+- [ ] Pirâmide sugerir automaticamente +1 passo de carga quando ela fez todas as reps (Júlia): é regra de progressão do Igor. Hoje só o texto pede pra digitar o peso novo.
+- [ ] Três contas do mês (Meta do mês = treinos completos, Dupla = dias de treino, Ranking = treinos): só os rótulos foram ajustados; juntar numa conta só é decisão de produto do Igor.
+- [ ] Minhas cargas (maior kg do dia) x "Última vez" (mais pesada que fechou as reps): critérios diferentes de propósito; só o rótulo foi corrigido. Unificar é regra de treino do Igor.
+- [ ] Hyrox com nomes oficiais (wall ball, SkiErg): já tem explicação na entrada; renomear muda o histórico.
+- [ ] 1ª abertura no 4G ruim (~805 KB sem gzip, app.js 470 KB): separar o app.js segue pendente (mudança grande).
+- [ ] SUSPEITA (Carla): "−1 kg" em Minhas cargas com um dia só de histórico (apareceu com relógio falso misturado).
+- [ ] SUSPEITA (Júlia, sem iPhone real): vídeo do Igor com caixa preta no iPhone antes do ▶ — agora tem capa, falta confirmar no aparelho.
+- [ ] Seguem os de antes: migrações 028/029 (pontos) e 044 (Natal sem sinal), publicar a função `assistente`, WhatsApp, vídeos, fotos dos prêmios, link da Kiwify, aviso no celular quando o Igor responde, camiseta pra quem entrou depois do dia 10.
+- [x] (extra) "⚠ SENTI DOR" numa linha em 360 (português); ranking do Início com letra grande quebra o nome em vez de "An…".
+- [ ] Testes que já falhavam antes desta rodada (mesmo erro no código de ontem, bateria inteira em 360 e 375): anamnese-envio, animacoes, corrida-planilha-igor, critico-0612-noite, planilha-automatica, strava, rodada-0711. natal, rodada-1212, recado-video e indicacao precisam de `PW_PATH=/opt/pw-browsers/chromium` aqui (passam). nutri, rodada-2111 e rodada-3110 atualizados pro fluxo novo.

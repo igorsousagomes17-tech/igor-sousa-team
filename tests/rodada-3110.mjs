@@ -98,7 +98,7 @@ const fechar = async p => { if (await p.locator('#rest-skip').count()) { await p
 
 // 7. Registro do mês (Renata): peso/cintura não vêm preenchidos com o antigo
 { const { ctx, p } = await nova(); await entrar(p); await p.click('.tabs [data-go="evolucao"]'); await w(p, 900); await p.click('#add'); await w(p, 600);
-  ok(await p.inputValue('#pk') === '' && /última/.test(await p.getAttribute('#pk', 'placeholder')), 'registro: peso vazio com "última: …" de exemplo'); await ctx.close(); }
+  ok(await p.inputValue('#pk') === '' && /Última vez/.test(await p.innerText('#m')), 'registro: peso vazio e "Última vez: …" embaixo do campo (19/12)'); await ctx.close(); }
 
 // 8. Busca (Júlia/Bia): pergunta em frase e exercícios do Hyrox
 { const { ctx, p } = await nova(); await entrar(p); await p.click('.tabs [data-go="videos"]'); await w(p, 1000);

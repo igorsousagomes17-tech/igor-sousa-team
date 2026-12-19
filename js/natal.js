@@ -71,7 +71,7 @@ export function tela(st, extra = {}) {
   </div>`}
   <div class="card"><b>🏆 ${t('Ranking do desafio')}</b><div style="margin-top:6px">${rank.map(linhaRank).join('')}${eu >= 10 ? linhaRank(st.ranking[eu], eu) : ''}</div>
     <p class="muted small" style="margin-top:6px">${t('A camiseta é de quem fechar as 3 metas todos os dias, de 10 a 24/12. Quem fizer mais pontos ganha um prêmio especial. Cada meta vale +1 ponto, que também entra no seu saldo da Loja. A camiseta do desafio é presente: não sai dos seus pontos.')}</p></div>
-  <div class="card"><b>👕 ${t('Tamanho da sua camiseta')}</b><div class="row natal-tam" style="gap:6px;margin-top:8px">${TAMANHOS.map(x => `<button class="pill ${st.tamanho === x ? 'on' : ''}" data-tam="${x}">${x}</button>`).join('')}</div></div>
+  ${passou.every(d => d.treino && d.agua && d.cardio) ? `<div class="card"><b>👕 ${t('Tamanho da sua camiseta')}</b><div class="row natal-tam" style="gap:6px;margin-top:8px">${TAMANHOS.map(x => `<button class="pill ${st.tamanho === x ? 'on' : ''}" data-tam="${x}">${x}</button>`).join('')}</div></div>` : `<p class="muted small center">👕 ${t('A camiseta não dá mais pra esse desafio (faltou meta em algum dia), mas cada meta ainda vale ponto pro prêmio de quem fizer mais.')}</p>` /* 19/12 (Júlia): pedia o tamanho de quem já não podia ganhar */}
   </div>`;
 }
 

@@ -90,7 +90,7 @@ export const FASES = {
   base: { nome: 'Base', txt: 'Construir o fôlego: quase tudo leve, com acelerações curtas.' },
   construcao: { nome: 'Construção', txt: 'Entram os treinos de ritmo: limiar e tiros controlados.' },
   pico: { nome: 'Pico', txt: 'Semanas mais fortes, com treino no ritmo da prova.' },
-  polimento: { nome: 'Polimento', txt: 'Menos volume pra chegar descansada e afiada.' },
+  polimento: { nome: 'Semana leve antes da prova', txt: 'Menos volume pra chegar descansada e afiada.' },
   prova: { nome: 'Semana da prova', txt: 'Treino curto, sono em dia e confiança. Agora é aproveitar.' }
 };
 // Semana de alívio a cada 4 (volume 80%): o corpo absorve o treino

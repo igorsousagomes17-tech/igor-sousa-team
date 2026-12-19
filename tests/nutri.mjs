@@ -18,7 +18,7 @@ for (const vw of [375,360]) {
   if(!(await p.innerText('body')).includes('2 de 5')) errs.push(vw+' não contou as refeições marcadas');
   const antes=await p.innerText('.nutri-ref:nth-of-type(1)').catch(()=>'');
   const sw=await p.$('[data-tr="2-0"]'); const t0=await p.evaluate(()=>document.querySelector('[data-tr="2-0"]').previousElementSibling.textContent);
-  await sw.click(); await p.waitForTimeout(150); const t1=await p.evaluate(()=>document.querySelector('[data-tr="2-0"]').previousElementSibling.textContent);
+  await sw.click(); await p.waitForTimeout(150); await p.click('[data-op="2-0"][data-j="1"]'); await p.waitForTimeout(150); /* 19/12: trocar abre a lista de opções */ const t1=await p.evaluate(()=>document.querySelector('[data-tr="2-0"]').previousElementSibling.textContent);
   if(t0===t1) errs.push(vw+' trocar não trocou: '+t0);
   if(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth)) errs.push(vw+' scroll horizontal na Nutri');
   await p.screenshot({path:`${D}/nutri-tela-${vw}.png`,fullPage:true});

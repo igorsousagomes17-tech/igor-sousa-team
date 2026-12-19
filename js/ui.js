@@ -2,6 +2,8 @@
 import { t, tp, dataLocal, idioma , tc, dec } from './i18n.js';
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+// 1º quadro do vídeo do Igor (videos/poster/*.jpg, ~15 KB): mostra o exercício sem baixar o vídeo (19/12)
+export const posterDe = u => /(^|\/)videos\/[a-z0-9-]+\.mp4/.test(u || '') ? String(u).replace(/videos\/([a-z0-9-]+)\.mp4.*$/, 'videos/poster/$1.jpg') : '';
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let tt, ttEm = 0;
@@ -72,16 +74,16 @@ export function videoModal(nome, url, dica, temCache = false) {
     return;
   }
   // Vídeo gravado do Igor (~1,5 MB): no 4G só baixa quando ela tocar no ▶ (o 4G fraco do Android diz "4g" e baixava tudo na hora)
-  const gravado = /(^|\/)videos\/[a-z0-9-]+\.mp4$/.test(url || ''), dadosAviso = gravado && navigator.connection?.type !== 'wifi' ? `<br><span id="vm-mb">${t('Toca no ▶ pra ver (até 1,5 MB de internet).')}</span>` : '';
+  const gravado = /(^|\/)videos\/[a-z0-9-]+\.mp4$/.test(url || ''), dadosAviso = gravado && navigator.connection?.type !== 'wifi' ? `<span id="vm-mb" class="small" style="display:block;color:var(--accent-t)">${t('Toca no ▶ pra ver (até 1,5 MB de internet).')}</span>` : '';
   if (dadosAviso) fetch(url, { method: 'HEAD' }).then(r => { const b = +r.headers.get('content-length'), el = document.getElementById('vm-mb'); if (b > 0 && el) el.textContent = t('Toca no ▶ pra ver (uns {n} de internet).', { n: b < 1e6 ? Math.max(1, Math.round(b / 1024 / 10) * 10) + ' KB' : dec(Math.round(b / 1048576 * 10) / 10) + ' MB' }); }).catch(() => {}); // tamanho de verdade (05/12: 480 KB avisava 1,5 MB)
   const anim = /(^|\/)anim\/[a-z0-9-]+\.mp4$/.test(url || ''), img = /\.(jpe?g|png|webp|gif|heic)(\?|$)/i.test(url || '');
   const inner = yt ? `<iframe src="${yt}" allow="autoplay; encrypted-media" allowfullscreen></iframe>`
     : anim ? `<video id="vm-anim" autoplay loop muted playsinline></video>`
     : img ? `<img src="${esc(url)}" alt="${esc(tc(nome))}" style="width:100%;height:100%;object-fit:contain">`
-    : url ? `<video src="${esc(url)}" ${redeFraca() || (gravado && navigator.connection?.type !== 'wifi') ? 'preload="metadata"' : navigator.connection ? 'autoplay loop' : 'autoplay'} muted playsinline controls></video>`
+    : url ? `<video src="${esc(url)}" ${redeFraca() || (gravado && navigator.connection?.type !== 'wifi') ? 'preload="none"' /* 19/12 (Bia): "metadata" já baixava ~180 KB antes do ▶ */ : 'autoplay'} loop muted playsinline controls${gravado ? ` poster="${esc(posterDe(url))}"` : ''}></video>`
     : null;
   const o = overlay(inner ? `<div class="modal" id="vm"><div class="box"><div class="area${anim ? ' anim' : ''}">${inner}</div>
-    <div class="row between" style="padding:10px 14px"><span class="muted small">${anim ? `<b style="display:block;color:var(--fg)">${esc(tc(nome))}</b>${t('Animação de como fazer · o vídeo do Igor tá chegando')}${dica ? '<br>' + esc(tc(dica)) : ''}` : esc(dica || nome) + dadosAviso}</span><button class="back" style="color:var(--accent-t)" id="vm-close">${t('Fechar')}</button></div></div></div>`
+    <div class="row between" style="padding:10px 14px"><span class="muted small">${anim ? `<b style="display:block;color:var(--fg)">${esc(tc(nome))}</b>${t('Animação de como fazer · o vídeo do Igor tá chegando')}${dica ? '<br>' + esc(tc(dica)) : ''}` : `${dadosAviso}${nome ? `<b style="display:block;color:var(--fg)">${esc(tc(nome))}</b>` : ''}${dica && dica !== nome ? esc(tc(dica)) : ''}` /* 19/12 (Júlia): nome em negrito como na animação; (Bia) o aviso de MB em cima, não cortado no pé */}</span><button class="back" style="color:var(--accent-t)" id="vm-close">${t('Fechar')}</button></div></div></div>`
     : `<div class="modal" id="vm"><div class="box" style="padding:20px;display:flex;flex-direction:column;gap:12px"><span class="pill" style="align-self:flex-start">🎬 ${t('vídeo em gravação')}</span><h2>${esc(tc(nome))}</h2>
       ${dica ? `<div class="card" style="background:var(--n1)"><b style="font-size:0.875rem;color:var(--accent-t)">${t('DICA DO IGOR')}</b><p style="margin-top:4px;font-size:1rem;line-height:1.4">${esc(tc(dica))}</p></div>` : ''}
       <p class="muted small">${t('O Igor tá gravando os vídeos de todos os exercícios. Ficou com dúvida na execução?')}</p><button class="btn sm" data-duvida="${esc(nome)}">? ${t('Tirar dúvida da execução com a IA')}</button><a class="btn ghost sm" href="https://wa.me/${esc(window.ISTEAM_CONFIG?.WHATSAPP_IGOR || '')}" target="_blank" rel="noopener">${t('Chamar o Igor no WhatsApp')}</a><button class="link-fim" id="vm-close" style="margin-top:0">${t('Fechar')}</button></div></div>`);
@@ -221,7 +223,9 @@ export function restTimer(segundos, proximo, titulo = 'Descanso', { meio = false
     let total = segundos + jaFeito, fim = Date.now() + segundos * 1000, iv, trocou = jaFeito > total / 2;
     const trabalho = titulo !== 'Descanso', L = camada();
     // próximo: texto (como antes) ou { tipo: 'exercicio'|'serie', nome, titulo, detalhe, dica, texto }; o texto simples vai pro chip e pro aviso
-    const px = proximo && typeof proximo === 'object' ? proximo : null, pxTxt = px ? (px.texto || px.titulo || px.nome || '') : String(proximo || '');
+    const px = proximo && typeof proximo === 'object' ? proximo : null; let pxTxt = px ? (px.texto || px.titulo || px.nome || '') : String(proximo || '');
+    // Trocou/desfez o aparelho no meio do descanso: o "Próxima" acompanha (19/12, Carla)
+    window.__descansoProx = np => { if (!np || typeof np !== 'object') return; pxTxt = np.texto || np.titulo || np.nome || ''; const el = q('#rest-p'); if (el && np.tipo === 'serie') el.innerHTML = `<b>${esc(np.titulo || np.nome || '')}</b>${np.detalhe ? `<span class="prox-d">${esc(np.detalhe)}</span>` : ''}`; };
     const cartao = !px ? `<p class="muted center" id="rest-p">${esc(pxTxt)}</p>` : px.tipo === 'exercicio'
       ? (() => { const vs = px.vids || [], dv = v => `data-vid="${esc(v.nome)}" data-url="${esc(v.url)}" data-dica="${esc(v.dica)}"`, um = vs.length === 1; // tocar no próximo abre o vídeo/animação da execução (o descanso segue correndo atrás)
         const nomes = um || !vs.length ? `<b class="prox-n">${esc(px.nome || '')}</b>` : vs.map(v => `<button class="prox-n prox-b" ${dv(v)}>▶ ${esc(v.rotulo)}</button>`).join('');

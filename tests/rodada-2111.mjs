@@ -42,7 +42,7 @@ const sessao = p => p.evaluate(() => JSON.parse(localStorage.getItem('demo:sessa
   await p.fill('.set[data-k="0"] input[data-f="kg"]', '40'); await p.fill('.set[data-k="0"] input[data-f="reps"]', '12');
   await p.click('.set[data-k="0"] .rest'); await w(p, 500);
   ok(!(await p.$('#rest:not(.mini)')), 'drop: ⏱ antes das quedas não abre o descanso');
-  ok(/quedas/i.test(await p.innerText('#toast')), 'drop: avisa "agora as quedas"');
+  ok(/quedas/i.test(await p.innerText('#toast')) || await p.isVisible('.dl-exp'), 'drop: avisa "agora as quedas" (na 1ª vez pela explicação embaixo da série, 19/12)');
   ok(/^\d/.test(await p.getAttribute('.dl[data-k="0"][data-d="0"] input[data-df="kg"]', 'placeholder') || ''), 'drop: queda mostra um peso de referência (última vez ou ~75%)');
   ok(/só depois da última queda/i.test(await p.innerText('.view')), 'dica do drop diz quando tocar no ⏱');
   await ctx.close(); }

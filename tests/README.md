@@ -84,3 +84,7 @@ textos sem "senha é o WhatsApp", card do treino curto com o motivo e sem "8/7",
 `tests/rodada-1212.mjs` testa a rodada 12/12 (Desafio de Natal sem sinal vai pra fila com o dia e sobe 1 vez, card do Natal com treino pausado e sem sinal, "🎄 N no desafio",
 Água/presencial/vídeo na tela do desafio, "Fiz!" pergunta, recado em vídeo à vista e sem baixar sem sinal, pop-up do presencial que rola, Nutri "✓ Comi" e PDF, Meus pontos volta de onde veio,
 voltar não reabre o card, "Ver mais treinos", 288 px com letra Maior no desafio): `W=360 OUT=/tmp/shots NODE_OPTIONS=--import=./tests/_abre-detalhes.mjs node tests/rodada-1212.mjs`.
+
+`tests/rodada-1912.mjs` testa a rodada 19/12 (treino que vira o dia pergunta em que dia conta e grava lá, água do Início conta no Natal, camiseta só pra quem ainda pode ganhar,
+Pontos pelo Início sem acender Evolução, Nutri com opções na troca e PDF com uma mensagem só, busca "tríceps" pelo nome, Biblioteca do Igor, vídeo com capa e sem baixar antes do ▶,
+quedas do drop arredondadas, PDF "+ 1 opcional", registro do mês em 300 px com letra Maior): `W=360 OUT=/tmp/shots node tests/rodada-1912.mjs`.
