@@ -467,7 +467,12 @@ routes.home = async () => {
   if (N.noAr() && db.natalStatus) natalNoInicio(p, sessoes);
   if ($('#recVid')) $('#recVid').onclick = e => abrirVideoRecado(e.currentTarget.dataset.v);
   if (S.rolarAgua) { S.rolarAgua = false; setTimeout(() => { const a = $('#agua'); a?.closest('.card')?.scrollIntoView({ block: 'center' }) || a?.scrollIntoView({ block: 'center' }); }, 60); } // 12/12: "Água" do Natal leva até o card de água, não pro topo
-  if (db.minhaDupla) rapido(db.minhaDupla(), null, 6000).then(d => { const el = $('#duplaHome'); if (el && d && rotaAtual === 'home') el.outerHTML = A.cardDupla(d); });
+  if (db.minhaDupla) rapido(db.minhaDupla(), null, 6000).then(d => { const el = $('#duplaHome'); if (el && d && rotaAtual === 'home') { el.outerHTML = A.cardDupla(d); if ($('#duplaRecado')) $('#duplaRecado').onclick = () => mandarRecado(); } });
+  if (db.recadosMeus) rapido(db.recadosMeus(), [], 6000).then(l => { const el = $('#duplaHome'); if (!el || !l?.length || rotaAtual !== 'home' || $('#recadosTime')) return; // 21/12: recado que a amiga do time mandou
+    el.insertAdjacentHTML('beforebegin', `<div id="recadosTime">${l.map(r => `<div class="card" style="border:1px solid var(--accent)" data-rc="${esc(r.id)}"><b style="font-size:0.9375rem">💌 ${t('Recado da {n}', { n: esc(r.de) })}</b><p style="margin-top:4px;white-space:pre-wrap">${esc(r.texto)}</p><div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" data-rcok="${esc(r.id)}" style="flex:1">❤️ ${t('Valeu!')}</button><button class="btn ghost sm" data-rcvolta="${esc(r.id)}" style="flex:1">💌 ${t('Responder')}</button></div></div>`).join('')}</div>`);
+    $$('[data-rcok]').forEach(b => b.onclick = () => { db.recadoLido(b.dataset.rcok); b.closest('[data-rc]')?.remove(); });
+    $$('[data-rcvolta]').forEach(b => b.onclick = () => { db.recadoLido(b.dataset.rcvolta); b.closest('[data-rc]')?.remove(); mandarRecado(); });
+  });
   rapido(db.comunidade(), null, 6000).then(d => { const el = $('#rankHome'); if (el && rotaAtual === 'home') el.innerHTML = d ? A.htmlRankHome(d, meuMes) : `<b style="font-size:0.9375rem">🏆 ${t('Ranking do mês')}</b><p class="muted">${t('Toca pra ver o ranking e quem treinou hoje.')}</p>`; });
   if (A.passeioPendente(p) && !S.fotosPend && !$('#overlay')?.innerHTML && !document.querySelector('.bv')) setTimeout(() => { if (rotaAtual === 'home' && !S.fotosPend && !$('#overlay')?.innerHTML && !document.querySelector('.tour')) A.passeio(p); }, 500);
   $$('.semop').forEach(b => b.onclick = () => { db.LS.set('inicioSemana', { semana: isoWeek(new Date()), letra: b.dataset.letra }); routes.home(); toast(t('Semana começa pelo Treino {l} ✓', { l: b.dataset.letra })); });
@@ -2651,6 +2656,28 @@ async function puxarDoRelogio(depois) {
     } catch { b.disabled = false; b.textContent = t('Puxar'); toast(t('Não consegui salvar agora.'), true); }
   });
 }
+// RECADO PRO TIME (21/12, Pollyana): a tarefa surpresa pedia um recado pra dupla e o app não tinha onde mandar.
+// Ela escolhe a dupla (já vem marcada) ou outra amiga, escreve e manda. A amiga vê no Início. Conta na tarefa do dia.
+async function mandarRecado(depois) {
+  overlay(`<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:10px"><h2>💌 ${t('Mandar um recado')}</h2>
+    <label class="small muted" for="rcPara">${t('Pra quem')}</label><select id="rcPara" class="input"><option>${t('Carregando…')}</option></select>
+    <div class="row" style="gap:6px;flex-wrap:wrap">${[t('Bora que hoje tem treino! 💪'), t('Tô orgulhosa de você, segue firme!'), t('Falta pouco pro Natal, não para agora! 🎄')].map(x => `<button class="pill" style="white-space:normal;text-align:left;max-width:100%" data-rcsug="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+    <textarea id="rcTxt" class="input" rows="3" maxlength="500" placeholder="${t('Escreve seu recado de incentivo…')}"></textarea>
+    <button class="btn" id="rcEnv">${t('Mandar recado')}</button><button class="btn ghost sm" id="rcX">${t('Cancelar')}</button></div></div>`);
+  $('#rcX').onclick = closeOverlay;
+  $$('[data-rcsug]').forEach(b => b.onclick = () => { $('#rcTxt').value = b.dataset.rcsug; $('#rcTxt').focus(); });
+  let amigas = []; try { amigas = await db.timeAmigas(); } catch { /* sem sinal */ }
+  const sel = $('#rcPara'); if (!sel) return;
+  sel.innerHTML = amigas.length ? amigas.map(a => `<option value="${esc(a.id)}">${esc(a.nome)}${a.dupla ? ' · ' + t('sua dupla do mês') : ''}</option>`).join('') : `<option value="">${t('Sem internet agora. Tenta de novo em um minutinho.')}</option>`;
+  $('#rcEnv').onclick = async () => {
+    const para = sel.value, txt = $('#rcTxt').value.trim();
+    if (!para) return toast(t('Sem internet agora. Tenta de novo em um minutinho.'), true);
+    if (!txt) return toast(t('Escreve o recado antes de mandar.'), true);
+    $('#rcEnv').disabled = true;
+    try { const r = await db.recadoEnviar(para, txt); closeOverlay(); toast(r?.missao ? t('Recado enviado! Tarefa surpresa feita 🎁') : t('Recado enviado! 💌')); depois?.(r); }
+    catch { $('#rcEnv').disabled = false; toast(t('Não consegui mandar agora. Tenta de novo em um minutinho.'), true); }
+  };
+}
 routes.natal = async () => {
   let st = db.LS.get('natalSt', null);
   if (st?.inscrita) render(N.tela(st), 'home'); else render(`<div class="view fx"><p class="muted center">${t('Carregando…')}</p></div>`, 'home');
@@ -2667,6 +2694,7 @@ routes.natal = async () => {
     if ($('#natalAgua')) $('#natalAgua').onclick = () => { S.rolarAgua = true; go('home'); };
     const atualiza = x => { if (x) { st = x; db.LS.set('natalSt', x); } pinta(); };
     $$('[data-tam]').forEach(b => b.onclick = async () => { try { atualiza(await db.natalInscrever(b.dataset.tam)); toast(t('Tamanho {x} anotado ✓', { x: b.dataset.tam })); } catch { toast(t('Não consegui salvar agora.'), true); } });
+    if ($('#natalRecado')) $('#natalRecado').onclick = () => mandarRecado(async r => { if (r?.missao) { const x = await db.natalStatus().catch(() => null); atualiza(x); } });
     if ($('#natalMissao')) $('#natalMissao').onclick = async e => { const b = e.currentTarget; // 12/12 (Márcia): um toque sem querer não conta o que ela não fez
       if (!(await perguntar(t('Fez a tarefa surpresa?'), st.missao_hoje?.texto || '', t('Fiz!'), t('Ainda não')))) return;
       b.disabled = true; try { const x = await natalMarca('missao'); atualiza(x); toast(x?.pendente ? t('Tarefa guardada: conta quando a internet voltar 🎁') : t('Tarefa surpresa feita! 🎁')); } catch { toast(t('Não consegui salvar agora. Tenta de novo em um minutinho.'), true); pinta(); } };

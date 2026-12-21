@@ -98,6 +98,11 @@ export async function natalMarcar(tipo, minutos = null, cardio = null, dia = nul
 export async function cardioImportar(itens) { const { data, error } = await sb.rpc('fn_cardio_importar', { p_itens: itens }); if (error) throw error; if (data?.erro) throw new Error(data.erro); return data; }
 export async function cardioPuxados() { try { const { data, error } = await sb.rpc('fn_cardio_puxados'); return error ? [] : (data || []); } catch { return []; } }
 export async function natalPainel() { try { const { data, error } = await sb.rpc('fn_natal_painel'); return error ? null : data; } catch { return null; } }
+// Recado pra dupla / amiga do time (migração 045)
+export async function timeAmigas() { const { data, error } = await sb.rpc('fn_time_amigas'); if (error) throw error; return data || []; }
+export async function recadoEnviar(para, texto) { const { data, error } = await sb.rpc('fn_recado_enviar', { p_para: para, p_texto: texto }); if (error) throw error; if (data?.erro) throw new Error(data.erro); return data; }
+export async function recadosMeus() { try { const { data, error } = await sb.rpc('fn_recados_meus'); return error ? [] : (data || []); } catch { return []; } }
+export async function recadoLido(id) { try { await sb.rpc('fn_recado_lido', { p_id: id }); } catch { /* sem sinal */ } }
 export async function minhaDupla() { try { const { data, error } = await sb.rpc('fn_minha_dupla'); return error ? null : data; } catch { return null; } }
 export async function programaDesafio() {
   const { data } = await sb.from('programas').select('*,programa_treinos(id,nome,duracao_min,ordem,exercicios)').eq('slug', 'desafio21').maybeSingle();

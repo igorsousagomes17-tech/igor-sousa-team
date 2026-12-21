@@ -46,7 +46,7 @@ export async function planoAtual() {
 let natalMock = { inscrita: false, hoje: '2026-12-12', inscritas: 14 };
 const natalCheio = () => ({ inscrita: true, hoje: '2026-12-12', inicio: '2026-12-10', fim: '2026-12-24', tamanho: natalMock.tamanho || null, pontos: 7, cardio_hoje: natalMock.cardio_min || 0,
   dias: Array.from({ length: 15 }, (_, i) => { const d = `2026-12-${String(10 + i).padStart(2, '0')}`; return { dia: d, treino: i < 2, agua: i < 3, cardio: i < 2, missao: false, tem_missao: ['2026-12-11','2026-12-13','2026-12-15','2026-12-17','2026-12-19','2026-12-21','2026-12-24'].includes(d) }; }),
-  missao_hoje: null, ranking: [{ nome: 'Marcela D.', pts: 9 }, { nome: 'Você', pts: 7, eu: true }, { nome: 'Carla S.', pts: 6 }], inscritas: 15 });
+  missao_hoje: LS.get('natalMissaoDemo', null), ranking: [{ nome: 'Marcela D.', pts: 9 }, { nome: 'Você', pts: 7, eu: true }, { nome: 'Carla S.', pts: 6 }], inscritas: 15 });
 // 12/12: sem sinal o demo falha igual ao banco de verdade (pra testar a fila do desafio)
 const semRede = () => { if (navigator.onLine === false) throw new Error('Failed to fetch'); };
 export async function natalStatus() { await wait(); if (navigator.onLine === false) return null; return natalMock.inscrita ? natalCheio() : natalMock; }
@@ -56,6 +56,10 @@ let puxadosMock = [];
 export async function cardioImportar(itens) { await wait(); let novos = 0; for (const i of itens || []) if (!puxadosMock.includes(i.id)) { puxadosMock.push(i.id); novos++; natalMock.cardio_min = (natalMock.cardio_min || 0) + Math.round(i.seg / 60); } window.__cardioImportado = puxadosMock.slice(); return { novos, ja: puxadosMock.slice(), natal: natalMock.inscrita ? natalCheio() : null }; }
 export async function cardioPuxados() { return puxadosMock.slice(); }
 export async function natalPainel() { await wait(); return []; }
+export async function timeAmigas() { await wait(); return [{ id: 'm1', nome: 'Marcela D.', dupla: true }, { id: 'm2', nome: 'Júlia S.', dupla: false }]; }
+export async function recadoEnviar(para, texto) { await wait(); window.__recados = [...(window.__recados || []), { para, texto }]; return { ok: true, missao: true }; }
+export async function recadosMeus() { return LS.get('recadosDemo', []); }
+export async function recadoLido(id) { LS.set('recadosDemo', LS.get('recadosDemo', []).filter(r => r.id !== id)); }
 export async function minhaDupla() { await wait(); return { parceira: 'Marcela D.', eu: 5, ela: 7, meta: 12, bonus: 40 }; }
 export async function programaDesafio() { await wait(); const { DESAFIO, DESAFIO_TREINOS } = await import('./desafio.js'); return { slug: DESAFIO.slug, titulo: 'Desafio 21 dias', capa_url: 'icons/casa_s.jpg', programa_treinos: DESAFIO_TREINOS.map((t, i) => ({ id: 'dz' + i, ordem: i, ...t })) }; }
 export async function programas() { return [

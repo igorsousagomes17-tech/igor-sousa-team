@@ -197,7 +197,8 @@ export function cardDupla(d) {
   const ok = d.eu >= d.meta && d.ela >= d.meta;
   return `<div class="card dupla" id="duplaHome"><b style="font-size:0.9375rem">👯 ${t('Sua dupla do mês: {n}', { n: esc(d.parceira) })}</b>
     <p class="muted small" style="margin-top:2px">${t('dias de treino neste mês')}</p><div class="dupla-linhas"><span>${t('Você')}</span>${barra(d.eu)}<b>${d.eu}/${d.meta}</b><span>${esc(String(d.parceira).split(' ')[0])}</span>${barra(d.ela)}<b>${d.ela}/${d.meta}</b></div>
-    <p class="muted small">${ok ? t('As duas bateram! +{n} pontos pra cada uma no dia 1º 🎉', { n: d.bonus }) : t('Bora 💪 Quando as duas chegam em {m} dias de treino no mês, cada uma ganha +{n}. Não tira ponto de ninguém.', { m: d.meta, n: d.bonus })}</p></div>`;
+    <p class="muted small">${ok ? t('As duas bateram! +{n} pontos pra cada uma no dia 1º 🎉', { n: d.bonus }) : t('Bora 💪 Quando as duas chegam em {m} dias de treino no mês, cada uma ganha +{n}. Não tira ponto de ninguém.', { m: d.meta, n: d.bonus })}</p>
+    <button class="btn ghost sm" id="duplaRecado" style="margin-top:8px">💌 ${t('Mandar um recado pra {n}', { n: esc(String(d.parceira).split(' ')[0]) })}</button></div>`;
 }
 
 // 5) O TIME (comunidade) -----------------------------------------------------------------
