@@ -247,12 +247,12 @@ export const assistente = {
 };
 // Presencial (demo): nomes inventados, mesmas regras da migração 046
 const pz = n => String(n).padStart(2, '0'), pDia = d => `${d.getFullYear()}-${pz(d.getMonth() + 1)}-${pz(d.getDate())}`;
-let PR = LS.get('presencial') || (() => {
+let PR = LS.get('presencial2') || (() => {
   const al = (i, nome, dias, hora, aulas_mes, valor, tipo = 'mensal') => ({ id: 'pa' + i, nome, whatsapp: i % 2 ? '6299999000' + i : null, tipo, aulas_mes, valor, inicio: '2020-01-01', ativo: true, presencial_horarios: dias.map(dow => ({ dow, hora })) });
   const t = [0, 1, 2, 3, 4, 5, 6];
-  return { alunos: [al(1, 'Beatriz', t, '05:00:00', 12, 700), al(2, 'Carlos', t, '06:00:00', 12, 720), al(3, 'Débora e Elisa', t, '08:00:00', 12, 800), al(4, 'Fernando', [1, 3], '09:00:00', 60, 900), al(5, 'Helena', t, '16:00:00', null, 70, 'por_aula')], aulas: [], pagos: [] };
+  return { alunos: [al(1, 'Beatriz', t, '05:00:00', 12, 700), al(2, 'Carlos', t, '06:00:00', 12, 720), al(3, 'Débora e Elisa', t, '08:00:00', 8, 800), al(4, 'Fernando', [1, 3], '09:00:00', 4, 300), al(5, 'Helena', t, '16:00:00', null, 70, 'por_aula')], aulas: [], receb: [['pa1', 12, 700], ['pa2', 1, 90], ['pa3', 8, 800]].map(([aluno_id, aulas, valor], i) => ({ id: 'pr' + i, aluno_id, aulas, valor, acerto: false, pago_em: '2027-01-04' })) };
 })();
-const pSalva = () => LS.set('presencial', PR);
+const pSalva = () => LS.set('presencial2', PR);
 export const presencial = {
   async gerar() { for (const a of PR.alunos.filter(x => x.ativo)) for (let i = 0; i <= 35; i++) { const d = new Date(); d.setHours(12); d.setDate(d.getDate() + i); const dia = pDia(d); if (dia < a.inicio) continue;
     for (const h of a.presencial_horarios.filter(h => h.dow === d.getDay())) { const e = PR.aulas.find(x => x.aluno_id === a.id && x.dia === dia && x.hora === h.hora); if (!e) PR.aulas.push({ id: 'au' + id(), aluno_id: a.id, dia, hora: h.hora, status: 'marcada', encaixe_de: null, treino: null }); else if (e.status === 'cancelada') { e.status = 'marcada'; e.encaixe_de = null; } } } pSalva(); },
@@ -263,8 +263,10 @@ export const presencial = {
   async encaixar(vaga, aluno) { await wait(); const v = PR.aulas.find(x => x.id === vaga); if (PR.aulas.some(x => x.encaixe_de === vaga && ['marcada', 'dada'].includes(x.status))) throw new Error('essa vaga já foi preenchida'); PR.aulas.push({ id: 'au' + id(), aluno_id: aluno, dia: v.dia, hora: v.hora, status: 'marcada', encaixe_de: vaga, treino: null }); pSalva(); },
   async salvar(p) { const { horarios, ...r } = p, a = PR.alunos.find(x => x.id === p.id) || PR.alunos[PR.alunos.push({ id: 'pa' + id() }) - 1]; Object.assign(a, r, { id: a.id, aulas_mes: +p.aulas_mes || null, valor: p.valor === '' ? null : +p.valor, presencial_horarios: horarios.map(h => ({ dow: h.dow, hora: h.hora.slice(0, 5) + ':00' })) });
     const hj = pDia(new Date()); PR.aulas.filter(x => x.aluno_id === a.id && x.dia >= hj && x.status === 'marcada').forEach(x => { if (!a.ativo || (!x.encaixe_de && (x.dia < a.inicio || !a.presencial_horarios.some(h => h.dow === new Date(x.dia + 'T12:00').getDay() && h.hora === x.hora)))) x.status = 'cancelada'; }); await presencial.gerar(); return a.id; },
-  async pagamentos(mes) { return PR.pagos.filter(x => x.mes === mes); },
-  async pagar(aluno_id, mes, valor) { PR.pagos.push({ aluno_id, mes, valor }); pSalva(); },
-  async desfazerPago(aluno_id, mes) { PR.pagos = PR.pagos.filter(x => !(x.aluno_id === aluno_id && x.mes === mes)); pSalva(); },
+  async saldos() { const w = { dada: 1, desmarcou: 1, avisou: 0.5 }; return PR.alunos.map(a => ({ aluno_id: a.id, pagas: PR.receb.filter(r => r.aluno_id === a.id).reduce((s, r) => s + r.aulas, 0), feitas: PR.aulas.filter(x => x.aluno_id === a.id).reduce((s, x) => s + (w[x.status] || 0), 0) })); },
+  async recebidos(ini, fim) { return PR.receb.filter(r => !r.acerto && r.pago_em >= ini && r.pago_em <= fim).reverse(); },
+  async receber(r) { await wait(); PR.receb.push({ id: 'pr' + id(), acerto: false, ...r }); pSalva(); },
+  async historico(i) { return { aulas: structuredClone(PR.aulas.filter(x => x.aluno_id === i && ['dada', 'desmarcou', 'avisou'].includes(x.status))).sort((a, b) => (b.dia + b.hora).localeCompare(a.dia + a.hora)), ultimo: PR.receb.filter(r => r.aluno_id === i && !r.acerto).pop() || null }; },
+  async desfazerRecebido(i) { PR.receb = PR.receb.filter(r => r.id !== i); pSalva(); },
   async agenda() { window.__agenda = (window.__agenda || 0) + 1; return { configurado: true, pendentes: 0, falhas: 0 }; }
 };

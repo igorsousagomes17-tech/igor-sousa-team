@@ -183,3 +183,32 @@ export async function gerarPdfCardapio({ titulo, subtitulo, refeicoes, rodape, n
   if (navigator.canShare?.({ files: [arquivo] })) { try { await navigator.share({ files: [arquivo], title: limpa(titulo) }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'cancel'; } }
   doc.save(nome); return 'download';
 }
+// 21/12 (Igor): relatório das aulas do aluno presencial, pra mandar junto com a cobrança.
+// linhas: [{ dia, situacao, treino }], total: "12 aulas", fecho: texto da cobrança
+export async function gerarPdfAulas({ nome, periodo, total, linhas, fecho }) {
+  const { jsPDF } = await carregar();
+  const doc = new jsPDF({ unit: 'mm', format: 'a4' }), W = 210, H = 297, M = 16, TX = M + 36; let y;
+  doc.setFillColor(...PRETO); doc.rect(0, 0, W, 46, 'F'); doc.setFillColor(...LARANJA); doc.rect(0, 46, W, 1.5, 'F');
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(10); doc.setTextColor(...LARANJA); doc.text('IGOR SOUSA PERSONAL', M, 14);
+  doc.setFontSize(22); doc.setTextColor(...CLARO); doc.text(doc.splitTextToSize(limpa(nome), W - 2 * M)[0], M, 27);
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(11); doc.text(limpa(`Relatório de aulas · ${periodo}`), M, 36);
+  y = 60; doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.setTextColor(20, 20, 20); doc.text(limpa(total), M, y); y += 11;
+  linhas.forEach(l => {
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10);
+    const ts = l.treino ? doc.splitTextToSize(l.treino.split('\n').map(limpa).filter(Boolean).join('\n'), W - M - TX) : [], h = 6 + ts.length * 4.8;
+    // aula com treino comprido: só vai pra outra folha se couber lá; texto maior que a folha quebra linha a linha
+    if (y + Math.min(h, 40) > H - 20) { doc.addPage(); y = 20; }
+    doc.setFont('helvetica', 'bold'); doc.setTextColor(...LARANJA); doc.setFontSize(11); doc.text(limpa(l.dia), M, y);
+    doc.setTextColor(20, 20, 20); doc.text(limpa(l.situacao), TX, y); y += 5.5;
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(80, 80, 80);
+    ts.forEach(t => { if (y > H - 18) { doc.addPage(); y = 20; } doc.text(t, TX, y); y += 4.8; });
+    doc.setDrawColor(225, 225, 225); doc.line(M, y, W - M, y); y += 6.5;
+  });
+  if (fecho) { const ls = doc.setFont('helvetica', 'bold').setFontSize(12).splitTextToSize(limpa(fecho), W - 2 * M - 10), h = ls.length * 6 + 8; if (y + h > H - 16) { doc.addPage(); y = 20; } doc.setFillColor(...PRETO); doc.roundedRect(M, y, W - 2 * M, h, 2, 2, 'F'); doc.setTextColor(...CLARO); doc.text(ls, M + 5, y + 8); }
+  const n = doc.getNumberOfPages(); for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...CINZA); doc.text('Igor Sousa Personal  ·  @igorsousa.personal', M, H - 8); doc.text(`${i}/${n}`, W - M, H - 8, { align: 'right' }); }
+  const arq = `Aulas ${limpa(nome)}.pdf`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w.]+/g, '-'), blob = doc.output('blob'), titulo = limpa(`Relatório de aulas · ${nome}`);
+  const nat = await compartilharNativo(blob, arq, titulo); if (nat === 'shared' || nat === 'cancel') return nat;
+  const file = new File([blob], arq, { type: 'application/pdf' });
+  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: titulo }); return 'shared'; } catch (e) { if (e.name === 'AbortError') return 'cancel'; } }
+  doc.save(arq); return 'download';
+}

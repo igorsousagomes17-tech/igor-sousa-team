@@ -517,8 +517,11 @@ export const presencial = {
   async anotar(id, treino) { ok1(await sb.from('presencial_aulas').update({ treino: treino || null }).eq('id', id).select('id').single()); },
   async encaixar(vaga, aluno) { return ok1(await sb.rpc('fn_presencial_encaixar', { p_vaga: vaga, p_aluno: aluno })); },
   async salvar(p) { return ok1(await sb.rpc('fn_presencial_salvar', { p })); },
-  async pagamentos(mes) { return ok1(await sb.from('presencial_pagamentos').select('*').eq('mes', mes)) || []; },
-  async pagar(aluno_id, mes, valor) { ok1(await sb.from('presencial_pagamentos').upsert({ aluno_id, mes, valor })); },
-  async desfazerPago(aluno_id, mes) { ok1(await sb.from('presencial_pagamentos').delete().eq('aluno_id', aluno_id).eq('mes', mes)); },
+  async saldos() { return ok1(await sb.rpc('fn_presencial_saldos')) || []; },
+  async recebidos(ini, fim) { return ok1(await sb.from('presencial_recebimentos').select('*').eq('acerto', false).gte('pago_em', ini).lte('pago_em', fim).order('pago_em', { ascending: false }).order('criado_em', { ascending: false })) || []; },
+  async receber(r) { ok1(await sb.from('presencial_recebimentos').insert(r)); },
+  // Pro relatório: aulas que contaram (mais novas primeiro) e o último pagamento
+  async historico(aluno_id) { const [a, r] = await Promise.all([sb.from('presencial_aulas').select('dia,hora,status,treino').eq('aluno_id', aluno_id).in('status', ['dada', 'desmarcou', 'avisou']).order('dia', { ascending: false }).order('hora', { ascending: false }).limit(200), sb.from('presencial_recebimentos').select('aulas,pago_em').eq('aluno_id', aluno_id).eq('acerto', false).order('pago_em', { ascending: false }).order('criado_em', { ascending: false }).limit(1)]); return { aulas: ok1(a) || [], ultimo: (ok1(r) || [])[0] || null }; },
+  async desfazerRecebido(id) { ok1(await sb.from('presencial_recebimentos').delete().eq('id', id)); },
   async agenda() { const { data, error } = await sb.functions.invoke('agenda', { body: {} }); if (error) throw error; return data; }
 };

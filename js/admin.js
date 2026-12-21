@@ -137,7 +137,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
       <p class="muted small">Coisas que quebraram no celular das alunas. Me manda print dessa lista que eu corrijo.</p>
       ${errosG.slice(0, 15).map(e => `<div class="linhacard" style="display:block"><b class="small">${esc(e.msg)}</b><span class="muted small" style="display:block">${e.n}× · tela: ${esc(e.tela || '?')} · ${esc(e.onde || '')} · ${esc(e.versao || '')} · ${esc([...e.quem].slice(0, 3).join(', '))} · ${fmtData(e.criado_em)}</span></div>`).join('')}
     </details></section>` : ''}
-    <button class="bigcard" id="ir-pres">${svg('cal')}<span><b>Presencial</b><span class="muted small" style="display:block;margin-top:4px">Aulas do dia, encaixes e fechamento</span></span>${svg('seta')}</button>
+    <button class="bigcard" id="ir-pres">${svg('cal')}<span><b>Presencial</b><span class="muted small" style="display:block;margin-top:4px">Aulas do dia, encaixes e pagamentos</span></span>${svg('seta')}</button>
     <section class="bloco"><h3>Suas alunas</h3>
       <div class="grid2"><button class="tile cheio" id="nova">${svg('add')}<b>Cadastrar aluna</b></button><button class="tile cheio" id="lote">${svg('lote')}<b>Cadastro em lote</b></button></div>
       <button class="btn ghost mt" id="linkCad" style="width:100%">🔗 Link pra aluna se cadastrar</button>

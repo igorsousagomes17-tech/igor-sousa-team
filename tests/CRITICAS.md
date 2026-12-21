@@ -928,3 +928,5 @@ Base antes de mexer: fluxo-treino ok. Foco novo: treino que atravessa a noite, S
 - [x] Migração 046 rodada e conferida (aluna logada não lê nada).
 - [ ] Publicar a função `agenda` (Verify JWT desligado) e colocar os segredos do Google. Sincronização com a agenda ainda não testada com o Google de verdade.
 - [ ] tests/regressao.mjs para na linha 86 (`terminarTudo` não existe); já falhava antes desta mudança.
+- [x] (21/12, migração 047) Cobrança por pacote de 12, 8 ou 4 pago antes, ou por aula pago depois: saldo, Hora de cobrar, Acabando, Recebi, acerto de saldo. SW v133. presencial_pagamentos (046) ficou sem uso.
+- [x] (21/12) Relatório das aulas: mensagem pronta que abre na conversa do aluno no WhatsApp e PDF pelo compartilhar. Nada é enviado sozinho.
