@@ -92,7 +92,7 @@ export async function montarPresencial(el, db) {
     overlay(`<div class="modal" id="m"><div class="box" role="dialog" aria-label="Vaga aberta" style="padding:16px;display:flex;flex-direction:column;gap:10px"><h2>Vaga aberta</h2><p class="muted">${esc(al(v.aluno_id).nome)} saiu: ${quando}. Quer encaixar alguém?</p>
       <div class="pr-lista">${lista.map(x => `<div class="pr-c"><div><b>${esc(x.nome)}</b><span class="muted small">${x.noDia ? `já treina às ${hh(x.noDia.hora)} nesse dia` : x.repor ? `tem ${x.repor} pra repor no mês` : x.tipo === 'por_aula' ? 'paga por aula' : 'mês completo'}</span></div>
         ${x.whatsapp ? `<a class="btn wa sm" href="https://wa.me/55${x.whatsapp.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '')}?text=${encodeURIComponent(`Oi ${x.nome.split(' ')[0]}! Abriu uma vaga ${quando}. Quer treinar nesse horário?`)}" target="_blank" rel="noopener">Chamar</a>` : ''}<button class="btn sm" data-enc="${x.id}">Encaixar</button></div>`).join('') || '<p class="muted">Nenhum outro aluno livre nesse horário.</p>'}</div>
-      <div class="row" style="gap:6px"><input class="input" id="prOut" maxlength="80" aria-label="Outra pessoa" placeholder="Outra pessoa (nome)"><button class="btn sm" id="prOutOk">Encaixar</button></div>
+      <div class="row" style="gap:6px"><input class="input" id="prOut" maxlength="80" aria-label="Outra pessoa" placeholder="Outra pessoa (nome)"><button class="btn sm" id="prOutOk" style="flex:0 0 auto">Encaixar</button></div>
       <button class="btn ghost sm" id="c" style="width:100%">Deixar vago</button></div></div>`);
     $('#c').onclick = closeOverlay;
     // Quem não está cadastrado: entra na lista sem horário fixo, pagando por aula (o valor ele completa em Alunos)
