@@ -137,6 +137,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
       <p class="muted small">Coisas que quebraram no celular das alunas. Me manda print dessa lista que eu corrijo.</p>
       ${errosG.slice(0, 15).map(e => `<div class="linhacard" style="display:block"><b class="small">${esc(e.msg)}</b><span class="muted small" style="display:block">${e.n}× · tela: ${esc(e.tela || '?')} · ${esc(e.onde || '')} · ${esc(e.versao || '')} · ${esc([...e.quem].slice(0, 3).join(', '))} · ${fmtData(e.criado_em)}</span></div>`).join('')}
     </details></section>` : ''}
+    <button class="bigcard" id="ir-pres">${svg('cal')}<span><b>Presencial</b><span class="muted small" style="display:block;margin-top:4px">Aulas do dia, encaixes e fechamento</span></span>${svg('seta')}</button>
     <section class="bloco"><h3>Suas alunas</h3>
       <div class="grid2"><button class="tile cheio" id="nova">${svg('add')}<b>Cadastrar aluna</b></button><button class="tile cheio" id="lote">${svg('lote')}<b>Cadastro em lote</b></button></div>
       <button class="btn ghost mt" id="linkCad" style="width:100%">🔗 Link pra aluna se cadastrar</button>
@@ -200,18 +201,19 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
   }
   const telaExercicios = () => `${topo('Biblioteca de exercícios')}<div id="bib" class="painel-sec"><p class="muted">Carregando…</p></div>`;
   const telaModelos = () => `${topo('Biblioteca de treinos')}<div id="bib" class="painel-sec"><p class="muted">Carregando…</p></div>`;
+  const telaPresencial = () => `${topo('Presencial')}<div id="pres" class="painel-sec" style="display:flex;flex-direction:column;gap:12px"><p class="muted">Carregando…</p></div>`;
   function telaDuvidas() {
     return `${topo('Dúvidas na IA')}<p class="muted">O que as alunas perguntam pro tira-dúvidas. Bom pra pauta de conteúdo e pra ver quem precisa de você.</p><div class="card" id="duv"><p class="muted">Carregando…</p></div>`;
   }
 
   function desenhar() {
-    const corpo = { inicio: telaInicio, alunas: telaAlunas, atencao: telaAtencao, feedbacks: telaFeedbacks, duvidas: telaDuvidas, atualizacoes: telaAtualizacoes, exercicios: telaExercicios, modelos: telaModelos }[secao] || telaInicio;
+    const corpo = { inicio: telaInicio, alunas: telaAlunas, atencao: telaAtencao, feedbacks: telaFeedbacks, duvidas: telaDuvidas, atualizacoes: telaAtualizacoes, exercicios: telaExercicios, modelos: telaModelos, presencial: telaPresencial }[secao] || telaInicio;
     // Computador (04/12): menu fixo à esquerda e área larga, parecido com o MFit. Celular continua igual.
     const desk = matchMedia('(min-width: 1024px)').matches; document.body.classList.toggle('desk-admin', desk);
     if (desk) {
       const it = (s, txt, n, m) => `<button class="desk-it ${secao === s && (m === undefined || modo === m) ? 'on' : ''}" data-desk="${s}" ${m ? `data-dm="${m}"` : ''}>${txt}${n ? `<span class="desk-n">${n}</span>` : ''}</button>`;
       render(`<div class="desk"><nav class="desk-nav" aria-label="Menu do painel"><div class="desk-logo">Igor Sousa<br><span>Team</span></div>
-        ${it('inicio', 'Início')}${it('alunas', 'Alunas', alunas.length, null)}${it('atualizacoes', 'Atualizações', pendentes.length)}${it('feedbacks', 'Feedbacks', semResposta.filter(escrever).length)}${it('atencao', 'Precisam de atenção', atencao.length)}
+        ${it('inicio', 'Início')}${it('presencial', 'Presencial')}${it('alunas', 'Alunas', alunas.length, null)}${it('atualizacoes', 'Atualizações', pendentes.length)}${it('feedbacks', 'Feedbacks', semResposta.filter(escrever).length)}${it('atencao', 'Precisam de atenção', atencao.length)}
         ${it('alunas', 'Montar treino', 0, 'treino')}${it('modelos', 'Biblioteca de treinos')}${it('exercicios', 'Exercícios e vídeos')}${it('duvidas', 'Dúvidas na IA')}
         <span style="flex:1"></span><button class="desk-it desk-aluna" id="deskAluna">Ver o app como aluna</button></nav>
         <div class="view noTabs fx painel desk-main">${corpo()}</div></div>`);
@@ -265,6 +267,8 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     $$('[data-lida]').forEach(b => b.onclick = async () => { const f = fb.find(x => String(x.id) === b.dataset.lida); try { await db.admin.marcarRespostaLida(b.dataset.lida); if (f) f.resposta_aluna_lida_em = new Date().toISOString(); const i = delasNovas.indexOf(f); if (i >= 0) delasNovas.splice(i, 1); desenhar(); } catch (e) { toast(e.message, true); } });
     if (secao === 'duvidas') carregarDuvidas();
     on('#t-nutri', () => N.painel(alunas.filter(a => a.ativa), new Map(anam.map(x => [x.id, x])), { overlay, closeOverlay, $, $$, esc, toast, salvar: (id, v) => db.admin.setNutri(id, v) }));
+    on('#ir-pres', () => abrir('presencial'));
+    if (secao === 'presencial') { const el = $('#pres'); import('./presencial.js').then(m => m.montarPresencial(el, db)).catch(() => { el.innerHTML = '<p class="muted">Não abriu agora. Confere a internet e tenta de novo.</p>'; }); }
     on('#t-exercicios', () => abrir('exercicios')); on('#t-modelos', () => abrir('modelos'));
     if (secao === 'exercicios') montarExercicios($('#bib'), db);
     if (secao === 'modelos') montarModelos($('#bib'), db, { aoEnviar: () => { recarregar = true; } });

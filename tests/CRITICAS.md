@@ -921,3 +921,8 @@ Base antes de mexer: fluxo-treino ok. Foco novo: treino que atravessa a noite, S
 - [ ] Seguem os de antes: migrações 028/029 (pontos) e 044 (Natal sem sinal), publicar a função `assistente`, WhatsApp, vídeos, fotos dos prêmios, link da Kiwify, aviso no celular quando o Igor responde, camiseta pra quem entrou depois do dia 10.
 - [x] (extra) "⚠ SENTI DOR" numa linha em 360 (português); ranking do Início com letra grande quebra o nome em vez de "An…".
 - [ ] Testes que já falhavam antes desta rodada (mesmo erro no código de ontem, bateria inteira em 360 e 375): anamnese-envio, animacoes, corrida-planilha-igor, critico-0612-noite, planilha-automatica, strava, rodada-0711. natal, rodada-1212, recado-video e indicacao precisam de `PW_PATH=/opt/pw-browsers/chromium` aqui (passam). nutri, rodada-2111 e rodada-3110 atualizados pro fluxo novo.
+
+## 21/12 · Aba Presencial (pedido do Igor) — ramo presencial-agenda, ainda não publicada
+- [x] Painel › Presencial: aulas do dia, cadastro com dias e horários, encaixe na vaga, treino anotado e fechamento (js/presencial.js, migração 046, tests/presencial-agenda.mjs).
+- [x] Contagem: dada 1, desmarcou em cima 1, avisou antes 0,5, Igor desmarcou 0. SW v132.
+- [ ] Rodar a migração 046, publicar a função `agenda` (Verify JWT desligado) e colocar os segredos do Google. Sincronização com a agenda ainda não testada com o Google de verdade.

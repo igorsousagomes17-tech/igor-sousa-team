@@ -507,3 +507,18 @@ export const assistente = {
     return data || [];
   }
 };
+// Alunos presenciais (migração 046): só o Igor. Aulas, encaixes, fechamento e agenda do Google.
+const ok1 = ({ data, error }) => { if (error) throw error; return data; };
+export const presencial = {
+  async gerar() { return ok1(await sb.rpc('fn_presencial_gerar')); },
+  async alunos() { return ok1(await sb.from('presencial_alunos').select('*,presencial_horarios(dow,hora)').order('nome')) || []; },
+  async aulas(ini, fim) { return ok1(await sb.from('presencial_aulas').select('id,aluno_id,dia,hora,status,encaixe_de,treino').gte('dia', ini).lte('dia', fim).neq('status', 'cancelada').order('dia').order('hora').limit(1000)) || []; },
+  async marcar(id, status) { ok1(await sb.from('presencial_aulas').update({ status }).eq('id', id).select('id').single()); },
+  async anotar(id, treino) { ok1(await sb.from('presencial_aulas').update({ treino: treino || null }).eq('id', id).select('id').single()); },
+  async encaixar(vaga, aluno) { return ok1(await sb.rpc('fn_presencial_encaixar', { p_vaga: vaga, p_aluno: aluno })); },
+  async salvar(p) { return ok1(await sb.rpc('fn_presencial_salvar', { p })); },
+  async pagamentos(mes) { return ok1(await sb.from('presencial_pagamentos').select('*').eq('mes', mes)) || []; },
+  async pagar(aluno_id, mes, valor) { ok1(await sb.from('presencial_pagamentos').upsert({ aluno_id, mes, valor })); },
+  async desfazerPago(aluno_id, mes) { ok1(await sb.from('presencial_pagamentos').delete().eq('aluno_id', aluno_id).eq('mes', mes)); },
+  async agenda() { const { data, error } = await sb.functions.invoke('agenda', { body: {} }); if (error) throw error; return data; }
+};
