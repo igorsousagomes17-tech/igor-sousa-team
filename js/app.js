@@ -473,6 +473,8 @@ routes.home = async () => {
     $$('[data-rcok]').forEach(b => b.onclick = () => { db.recadoLido(b.dataset.rcok); b.closest('[data-rc]')?.remove(); });
     $$('[data-rcvolta]').forEach(b => b.onclick = () => { db.recadoLido(b.dataset.rcvolta); b.closest('[data-rc]')?.remove(); mandarRecado(); });
   });
+  if (db.mural) { const rk = $('#rankHome'); if (rk && !$('#muralHome')) rk.insertAdjacentHTML('afterend', `<button class="card row" id="muralHome" data-go="mural" style="gap:12px;text-align:left;color:var(--fg);width:100%"><div style="font-size:1.5rem">📣</div><div style="flex:1"><b style="font-size:0.9375rem">${t('Mural do time')}</b><p class="muted small" id="muralAviso">${t('Conta como foi seu treino e incentiva o time.')}</p></div><span aria-hidden="true">›</span></button>`);
+    rapido(db.mural.avisos(db.LS.get('muralVisto', null)), [], 6000).then(l => { const el = $('#muralAviso'); if (!el || !l?.length) return; const a = l[0]; el.innerHTML = `<b style="color:var(--accent-t)">${esc(a.emoji ? t('{n} deixou {e} no seu post', { n: a.nome, e: a.emoji }) : t('{n} comentou no seu post', { n: a.nome }))}${l.length > 1 ? ' ' + t('e mais {n}', { n: l.length - 1 }) : ''}</b>`; }); }
   rapido(db.comunidade(), null, 6000).then(d => { const el = $('#rankHome'); if (el && rotaAtual === 'home') el.innerHTML = d ? A.htmlRankHome(d, meuMes) : `<b style="font-size:0.9375rem">🏆 ${t('Ranking do mês')}</b><p class="muted">${t('Toca pra ver o ranking e quem treinou hoje.')}</p>`; });
   if (A.passeioPendente(p) && !S.fotosPend && !$('#overlay')?.innerHTML && !document.querySelector('.bv')) setTimeout(() => { if (rotaAtual === 'home' && !S.fotosPend && !$('#overlay')?.innerHTML && !document.querySelector('.tour')) A.passeio(p); }, 500);
   $$('.semop').forEach(b => b.onclick = () => { db.LS.set('inicioSemana', { semana: isoWeek(new Date()), letra: b.dataset.letra }); routes.home(); toast(t('Semana começa pelo Treino {l} ✓', { l: b.dataset.letra })); });
@@ -1719,6 +1721,7 @@ routes.card = async (arg) => { try { ['800 54px "Barlow Condensed"', '500 30px B
   ${d.vol > 0 && d.completo !== false ? `<div class="card"><b>🏋️ ${t('Peso total levantado: {n} kg', { n: num(d.vol) })}</b><p class="muted">${d.volAnt && d.vol > d.volAnt ? t('+{n}% que da última vez nesse treino', { n: Math.round((d.vol - d.volAnt) / d.volAnt * 100) || 1 }) : d.volAnt ? t('Soma de tudo que você levantou hoje (peso × repetições).') : t('Soma de tudo que você levantou hoje (peso × repetições). Da próxima vez a gente compara.')}</p></div>` : ''}
   ${semStory ? `<div class="card"><p style="font-weight:600">${d.total && d.ex >= d.total ? t('Feito inteiro ✓ e ficou no seu histórico. Treino com menos de 10 min não pontua (regra do time): da próxima, com 10 min ou mais, vale 50 pontos e dá um card pro story 💪') : t('Ficou no seu histórico 💪 Da próxima, com 10 min ou mais já pontua, mesmo sem terminar.')}</p></div><div class="row"><button class="btn sm" style="flex:1" data-go="home">${t('Voltar pro início')}</button><button class="btn ghost sm" style="flex:1" data-go="evolucao">${t('Minha evolução')}</button></div>` : `${natalConta() && !d.presencial && (d.seg == null || d.seg >= 600) && !/corrida|spin|hyrox/i.test(d.titulo || '') ? `<p class="small center" style="color:var(--accent-t);font-weight:600">🎄 ${t('Conta no Desafio de Natal ✓')}</p>` : ''}<div class="row"><button class="btn sm" style="flex:1" id="share">${t('Postar no story')}</button><button class="btn ghost sm" style="flex:1" data-go="evolucao">${t('Minha evolução')}</button></div>
   <button class="btn ghost sm" id="shareFoto">📸 ${t('Story com a sua foto de fundo')}</button>`}
+  ${db.mural ? `<button class="btn ghost sm" data-go="mural" data-arg="postar">📣 ${t('Postar no mural do time')}</button>` : ''}
   ${d.titulo === 'Cardio 20 min' || d.hiit || d.express || d.ex === 0 || d.completo === false ? '' : `<button class="btn ghost sm" data-go="assistente" data-arg='${esc(JSON.stringify({ pergunta: t('Me passa um cardio de 20 minutos pra fazer agora'), contexto: 'Ela acabou de terminar o ' + (d.titulo || 'treino') + '.', enviar: true, cardio: true }))}'>🔥 ${t('Quer um cardio de 20 min agora?')}</button>`}
   ${A.lembreteSuportado() && !A.lembreteLigado() && Notification.permission === 'default' && !db.LS.get('lembretePerg') ? `<div class="card" id="lemb"><b style="font-size:0.9375rem">🔔 ${t('Quer que eu te lembre se passar uns dias sem treinar?')}</b><p class="muted">${t('Um aviso carinhoso, sem cobrança. Dá pra desligar no Perfil.')}</p><div class="row mt"><button class="btn ghost sm" id="lembN" style="flex:1">${t('Agora não')}</button><button class="btn sm" id="lembS" style="flex:1">${t('Quero')}</button></div></div>` : ''}
   ${semStory ? '' : `<p class="muted center small">${t('Cada story é um convite pra sua amiga entrar no time.')}</p>${amigaBtn(S.perfil)}`}</div>`, 'home');
@@ -2508,6 +2511,7 @@ routes.comunidade = async () => {
   render(`<div class="view fx"><div class="topbar"><button class="back" data-go="home">‹ ${t('Início')}</button><h2>${t('O time')}</h2></div><div class="card"><p class="muted">${t('Carregando…')}</p></div></div>`, 'home');
   const d = await rapido(db.comunidade(), null, 8000); if (rotaAtual !== 'comunidade') return;
   render(`<div class="view fx"><div class="topbar"><button class="back" data-go="home">‹ ${t('Início')}</button><h2>${t('O time')}</h2></div>
+  <button class="btn" data-go="mural">📣 ${t('Mural do time')}</button>
   ${d ? A.htmlTime(d) : `<div class="card"><b>${t('O time abre já já 🔥')}</b><p class="muted">${t('Sem conexão com o time agora. Tenta de novo daqui a pouco.')}</p><button class="btn ghost sm mt" id="tn" style="width:100%">↻ ${t('Tentar de novo')}</button></div>`}</div>`, 'home');
   if ($('#tn')) $('#tn').onclick = () => routes.comunidade();
 };
@@ -2798,6 +2802,7 @@ routes.evolucao = async () => {
   const linhaCarga = n => { const c = cargas[n], d = c && c.ant != null ? +c.kg - +c.ant : 0; return `<button class="linha" data-hist="${esc(n)}"><span style="color:var(--fg);flex:1;min-width:0">${esc(tc(n))}</span><span>${c ? `<b style="color:var(--fg)">${dec(c.kg)} kg</b>${/^\d+$/.test(String(c.reps ?? '')) ? ` × ${c.reps}` : ''}${d ? ` <i style="font-style:normal;color:${d > 0 ? 'var(--accent-t)' : 'var(--muted)'}">${d > 0 ? '+' : '−'}${dec(Math.abs(d))} kg</i>` : ''}` : t('sem registro')} ›</span></button>`; };
   render(`<div class="view fx"><div class="topbar"><h2>${t('Minha evolução')}</h2><button class="pill on" data-go="pontos">⭐ ${t('{n} pts', { n: num(S.perfil?.pontos || 0) })} ›</button></div>
   <button class="card row" data-go="semana" style="gap:12px;text-align:left;border:1px solid var(--accent);color:var(--fg);width:100%"><div style="font-size:1.5rem">📊</div><div style="flex:1"><b style="font-size:0.9375rem">${t('Resumo da semana')}</b><p class="muted">${t('Treinos, minutos e cargas que subiram. Dá pra postar no story.')}</p></div><span style="color:var(--accent-t)">›</span></button>
+  <button class="card row" data-go="leituras" style="gap:12px;text-align:left;color:var(--fg);width:100%"><div style="font-size:1.5rem">📚</div><div style="flex:1"><b style="font-size:0.9375rem">${t('Leituras')}</b><p class="muted small">${t('Terminou um livro? +200 pontos')}</p></div><span aria-hidden="true">›</span></button>
   <div class="row" id="ang" style="gap:6px">${ANG.map(([k, l], i) => `<button class="pill big-pill ${i ? '' : 'on'}" data-a="${k}">${t(l)}</button>`).join('')}</div>
   <div id="fotos"></div>
   <button class="btn ghost sm" id="add" style="align-self:flex-start">+ ${t('Registro do mês')}${jaContou ? '' : ' (' + t('+{n} pts', { n: 80 }) + ')'}</button>
@@ -2930,6 +2935,130 @@ async function comprimir(file) {
   const c = document.createElement('canvas'); c.width = img.width * r; c.height = img.height * r; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   return new Promise(res => c.toBlob(b => res(new File([b], 'foto.jpg', { type: 'image/jpeg' })), 'image/jpeg', .8));
 }
+
+// FOTO: tirar ou escolher da galeria (leituras e mural)
+const fotoPicker = (id, rot) => `<div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn ghost sm" style="flex:1 1 8rem;display:flex;align-items:center;justify-content:center;gap:6px">📸 <span>${rot || t('Tirar foto')}</span><input type="file" accept="image/*" capture="environment" class="${id}" style="display:none"></label>
+  <label class="btn ghost sm" style="flex:1 1 8rem;display:flex;align-items:center;justify-content:center;gap:6px">🖼️ <span>${t('Da galeria')}</span><input type="file" accept="image/*" class="${id}" style="display:none"></label></div>
+  <img id="${id}Prev" alt="" style="display:none;width:100%;max-height:220px;object-fit:cover;border-radius:12px">`;
+const ligaFoto = (id, cb) => $$('.' + id).forEach(i => i.onchange = async ev => { const f = ev.target.files?.[0]; if (!f) return; try { const b = await comprimir(f); const pv = $('#' + id + 'Prev'); if (pv) { pv.src = URL.createObjectURL(b); pv.style.display = 'block'; } cb(b); } catch { toast(t('Essa foto não abriu aqui. Tenta outra.'), true); } });
+const haTempo = d => { const m = Math.max(1, Math.round((Date.now() - new Date(d)) / 60000)); return m < 60 ? t('há {n} min', { n: m }) : m < 1440 ? tp(Math.round(m / 60), 'há {n} hora', 'há {n} horas') : tp(Math.round(m / 1440), 'há {n} dia', 'há {n} dias'); };
+const diasDesde = d => Math.max(0, Math.round((new Date(diaLocal() + 'T12:00:00') - new Date(String(d).slice(0, 10) + 'T12:00:00')) / 86400000));
+
+// LEITURAS (Igor, 21/12): livro começado e terminado com foto; +200 por livro (mín. 5 dias, até 2 por mês com ponto)
+routes.leituras = async () => {
+  render(`<div class="view fx"><div class="topbar"><button class="back" data-go="evolucao">‹ ${t('Evolução')}</button><h2>📚 ${t('Leituras')}</h2></div><div class="card"><p class="muted">${t('Carregando…')}</p></div></div>`, 'evolucao');
+  let l = null; try { l = await db.livros.meus(); } catch { /* sem sinal */ }
+  if (rotaAtual !== 'leituras') return;
+  const lendo = (l || []).filter(x => !x.terminado_em), lidos = (l || []).filter(x => x.terminado_em);
+  render(`<div class="view fx"><div class="topbar"><button class="back" data-go="evolucao">‹ ${t('Evolução')}</button><h2>📚 ${t('Leituras')}</h2></div>
+  <div class="card"><b>${t('Terminou um livro? +200 pontos')}</b><p class="muted small">${t('Registra quando começar (foto da capa) e quando terminar (foto da última página). O app conta os dias. Vale ponto o livro lido em pelo menos 5 dias, até 2 livros por mês.')}</p>
+    ${lendo.length < 3 ? `<button class="btn mt" id="livNovo" style="width:100%">📖 ${t('Comecei um livro')}</button>` : `<p class="small mt">${t('Você já tem 3 livros em andamento. Termina um pra começar outro.')}</p>`}</div>
+  ${l == null ? `<div class="card"><p class="muted">${t('Sem internet agora. Tenta de novo em um minutinho.')}</p></div>` : ''}
+  ${lendo.length ? `<h3>${t('Lendo agora')}</h3>${lendo.map(x => `<div class="card"><b>${esc(x.titulo)}</b>${x.autor ? `<span class="muted small" style="display:block">${esc(x.autor)}</span>` : ''}
+    <p class="muted small" style="margin-top:4px">${t('Começou em {d} · {n}', { d: fmtData(x.iniciado_em), n: tp(diasDesde(x.iniciado_em), '{n} dia de leitura', '{n} dias de leitura') })}</p>
+    <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" data-livfim="${esc(x.id)}" style="flex:2">✓ ${t('Terminei')}</button><button class="btn ghost sm" data-livdes="${esc(x.id)}" style="flex:1">${t('Desisti')}</button></div></div>`).join('')}` : ''}
+  ${lidos.length ? `<h3>${t('Minha estante')} · ${lidos.length}</h3>${lidos.map(x => `<div class="card row" style="gap:10px"><span style="font-size:1.5rem">📕</span><span style="flex:1;min-width:0"><b>${esc(x.titulo)}</b><span class="muted small" style="display:block">${t('Lido em {n}', { n: tp(Math.max(1, diasDesde(x.iniciado_em) - diasDesde(x.terminado_em)), '{n} dia', '{n} dias') })} · ${fmtData(x.terminado_em)}</span></span>${x.pontos ? `<b style="color:var(--accent-t)">+${x.pontos}</b>` : ''}</div>`).join('')}` : ''}
+  </div>`, 'evolucao');
+  if ($('#livNovo')) $('#livNovo').onclick = () => {
+    let foto = null;
+    overlay(`<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:10px"><h2>📖 ${t('Comecei um livro')}</h2>
+      <input class="input" id="livT" maxlength="150" placeholder="${t('Nome do livro')}"><input class="input" id="livA" maxlength="100" placeholder="${t('Autor (opcional)')}">
+      <p class="small muted">${t('Foto da capa (ou de você com o livro)')}</p>${fotoPicker('livF')}
+      <button class="btn" id="livOk" disabled>${t('Registrar')}</button><button class="btn ghost sm" id="livX">${t('Cancelar')}</button></div></div>`);
+    const pronto = () => { $('#livOk').disabled = !(foto && $('#livT').value.trim()); };
+    $('#livT').oninput = pronto; ligaFoto('livF', b => { foto = b; pronto(); }); $('#livX').onclick = closeOverlay;
+    $('#livOk').onclick = async () => { $('#livOk').disabled = true; $('#livOk').textContent = t('Salvando…');
+      try { const path = await db.livros.foto(foto); await db.livros.comecar($('#livT').value.trim(), $('#livA').value.trim(), path); closeOverlay(); toast(t('Boa leitura! 📖 Quando terminar, volta aqui.')); routes.leituras(); }
+      catch (e) { $('#livOk').disabled = false; $('#livOk').textContent = t('Registrar'); toast(/muitos/.test(e?.message) ? t('Você já tem 3 livros em andamento. Termina um pra começar outro.') : t('Não consegui salvar agora. Tenta de novo em um minutinho.'), true); } };
+  };
+  $$('[data-livfim]').forEach(b => b.onclick = () => {
+    const x = lendo.find(y => y.id === b.dataset.livfim); let foto = null;
+    overlay(`<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:10px"><h2>🎉 ${t('Terminei!')}</h2><p><b>${esc(x.titulo)}</b></p>
+      <p class="small muted">${t('Foto da última página (ou de você com o livro fechado)')}</p>${fotoPicker('livG')}
+      <button class="btn" id="livFim" disabled>${t('Registrar livro lido')}</button><button class="btn ghost sm" id="livX">${t('Cancelar')}</button></div></div>`);
+    ligaFoto('livG', bl => { foto = bl; $('#livFim').disabled = false; }); $('#livX').onclick = closeOverlay;
+    $('#livFim').onclick = async () => { $('#livFim').disabled = true; $('#livFim').textContent = t('Salvando…');
+      try { const path = await db.livros.foto(foto); const r = await db.livros.terminar(x.id, path); closeOverlay();
+        if (r.pontos) { S.perfil.pontos = (S.perfil.pontos || 0) + r.pontos; toast(t('Livro lido em {n}! +{p} pontos 🎉', { n: tp(r.dias, '{n} dia', '{n} dias'), p: r.pontos })); }
+        else toast(r.sem_ponto === 'rapido' ? t('Livro na estante! 📕 Esse não vale ponto: precisa de pelo menos 5 dias entre começar e terminar.') : t('Livro na estante! 📕 Você já ganhou ponto em 2 livros este mês; esse fica só na estante.'));
+        routes.leituras(); }
+      catch { $('#livFim').disabled = false; $('#livFim').textContent = t('Registrar livro lido'); toast(t('Não consegui salvar agora. Tenta de novo em um minutinho.'), true); } };
+  });
+  $$('[data-livdes]').forEach(b => b.onclick = () => perguntar(t('Desistir desse livro?'), t('Ele sai da lista. Sem problema: nem todo livro é pra gente.'), async () => { try { await db.livros.desistir(b.dataset.livdes); routes.leituras(); } catch { toast(t('Não consegui salvar agora. Tenta de novo em um minutinho.'), true); } }));
+};
+// Painel do Igor: todas as leituras, com as fotos, e "Anular" se não valeu
+routes.leiturasAdmin = async () => {
+  if (S.perfil?.role !== 'admin') return go('home');
+  render(`<div class="view fx"><div class="topbar"><button class="back" data-go="admin">‹ Painel</button><h2>📚 Leituras</h2></div><p class="muted">Carregando…</p></div>`, 'admin');
+  let l = []; try { l = await db.livros.todos(); } catch { /* sem sinal */ }
+  if (rotaAtual !== 'leiturasAdmin') return;
+  render(`<div class="view fx"><div class="topbar"><button class="back" data-go="admin">‹ Painel</button><h2>📚 Leituras</h2></div>
+    <p class="muted small">${l.filter(x => !x.terminado_em && !x.anulado).length} lendo agora · ${l.filter(x => x.terminado_em && !x.anulado).length} livros terminados. Toca na foto pra ver grande. "Anular" tira o livro e os pontos.</p>
+    ${l.length ? l.map(x => `<div class="card" style="${x.anulado ? 'opacity:.5' : ''}"><div class="row between" style="gap:8px"><b>${esc(x.profiles?.nome || 'Aluna')}</b><span class="small muted">${x.anulado ? 'anulado' : x.terminado_em ? `lido em ${Math.max(1, Math.round((new Date(x.terminado_em) - new Date(x.iniciado_em)) / 86400000))} dias · +${x.pontos}` : `lendo desde ${fmtData(x.iniciado_em)}`}</span></div>
+      <p style="margin-top:2px">${esc(x.titulo)}${x.autor ? ` <span class="muted small">· ${esc(x.autor)}</span>` : ''}</p>
+      <div class="row" style="gap:8px;margin-top:6px">${[x.foto_ini, x.foto_fim].filter(Boolean).map(f => `<img data-livimg="${esc(f)}" alt="" style="width:72px;height:96px;object-fit:cover;border-radius:8px;background:var(--line);cursor:pointer">`).join('')}
+      ${!x.anulado ? `<button class="btn ghost sm" data-livanul="${esc(x.id)}" style="width:auto;margin-left:auto;align-self:flex-end">Anular</button>` : ''}</div></div>`).join('') : '<div class="card"><p class="muted">Ninguém registrou livro ainda.</p></div>'}</div>`, 'admin');
+  $$('[data-livimg]').forEach(async im => { const u = await rapido(db.fotoUrl(im.dataset.livimg), null, 8000); if (u) { im.src = u; im.onclick = () => window.open(u, '_blank'); } });
+  $$('[data-livanul]').forEach(b => b.onclick = () => perguntar('Anular esse livro?', 'Ele sai da estante dela e os pontos dele são tirados.', async () => { try { const r = await db.livros.anular(b.dataset.livanul); toast(r.tirou ? `Anulado. -${r.tirou} pontos.` : 'Anulado.'); routes.leiturasAdmin(); } catch (e) { toast(traduzErro(e), true); } }));
+};
+
+// MURAL DO TIME (Igor, 21/12): post de treino com foto opcional, 👏 💪 🔥, comentário curto. +10 por postar, 1x por dia.
+const EMO = ['👏', '💪', '🔥'];
+function postarNoMural(depois) {
+  let foto = null;
+  overlay(`<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:10px"><h2>📣 ${t('Postar no mural')}</h2>
+    <textarea id="muT" class="input" rows="3" maxlength="300" placeholder="${t('Conta pro time: o que você treinou hoje?')}"></textarea>
+    <p class="small muted">${t('Foto (opcional)')}</p>${fotoPicker('muF')}
+    <button class="btn" id="muOk">${t('Postar')}</button><button class="btn ghost sm" id="muX">${t('Cancelar')}</button></div></div>`);
+  ligaFoto('muF', b => { foto = b; }); $('#muX').onclick = closeOverlay;
+  $('#muOk').onclick = async () => {
+    const txt = $('#muT').value.trim(); if (!txt && !foto) return toast(t('Escreve alguma coisa ou põe uma foto.'), true);
+    $('#muOk').disabled = true; $('#muOk').textContent = t('Postando…');
+    try { const path = foto ? await db.mural.foto(foto) : null; const r = await db.mural.postar(txt, path); closeOverlay(); if (r.pontos) S.perfil.pontos = (S.perfil.pontos || 0) + r.pontos;
+      toast(r.pontos ? t('Postado! +{n} pontos 🔥', { n: r.pontos }) : t('Postado! 🔥')); depois?.(); }
+    catch (e) { $('#muOk').disabled = false; $('#muOk').textContent = t('Postar'); toast(/limite/.test(e?.message) ? t('Você já postou bastante hoje. Volta amanhã! 😉') : t('Não consegui postar agora. Tenta de novo em um minutinho.'), true); }
+  };
+}
+routes.mural = async (arg) => {
+  const topo = `<div class="topbar"><button class="back" data-go="comunidade">‹ ${t('O time')}</button><h2>📣 ${t('Mural do time')}</h2></div>`;
+  render(`<div class="view fx">${topo}<div class="card"><p class="muted">${t('Carregando…')}</p></div></div>`, 'home');
+  let d = null; try { d = await db.mural.lista(); } catch { /* sem sinal */ }
+  if (rotaAtual !== 'mural') return;
+  db.LS.set('muralVisto', new Date().toISOString());
+  if (d?.erro || !d) { render(`<div class="view fx">${topo}<div class="card"><p class="muted">${t('Sem internet agora. Tenta de novo em um minutinho.')}</p><button class="btn ghost sm mt" id="muTn">↻ ${t('Tentar de novo')}</button></div></div>`, 'home'); if ($('#muTn')) $('#muTn').onclick = () => routes.mural(); return; }
+  const adm = !!d.admin, posts = d.posts || [];
+  const urls = await rapido(db.mural.urls(posts.map(p => p.foto)), {}, 6000) || {};
+  if (rotaAtual !== 'mural') return;
+  const card = p => `<div class="card" data-post="${esc(p.id)}" style="${p.fixado ? 'border:1px solid var(--accent)' : p.denunciado ? 'border:1px dashed #e5484d' : ''}">
+    <div class="row between" style="gap:8px"><span><b>${esc(p.autor)}</b>${p.do_igor ? ' <span class="pill on" style="padding:1px 8px;font-size:.7rem">Coach</span>' : ''}<span class="muted small" style="display:block">${p.fixado ? '📌 ' + t('Fixado') + ' · ' : ''}${haTempo(p.criado_em)}${p.denunciado ? ' · ⚠️ ' + t('denunciado') : ''}</span></span><button class="pill" data-pmenu="${esc(p.id)}" aria-label="${t('Opções')}">⋯</button></div>
+    ${p.texto ? `<p style="margin-top:6px;white-space:pre-wrap">${esc(p.texto)}</p>` : ''}
+    ${p.foto ? (urls[p.foto] ? `<img src="${esc(urls[p.foto])}" alt="" loading="lazy" style="width:100%;border-radius:12px;margin-top:8px;max-height:420px;object-fit:cover">` : `<p class="muted small mt">📷 ${t('Foto sem internet agora')}</p>`) : ''}
+    <div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${EMO.map(e => `<button class="pill ${p.minhas.includes(e) ? 'on' : ''}" data-reage="${esc(p.id)}" data-e="${e}">${e} <b>${p.reacoes[e] || ''}</b></button>`).join('')}<button class="pill" data-pcom="${esc(p.id)}" style="margin-left:auto">💬 ${p.n_coment || ''}</button></div>
+    <div data-cbox="${esc(p.id)}" style="display:none;margin-top:8px">${p.comentarios.map(c => `<p class="small" style="margin:4px 0"><b>${esc(c.autor)}</b> ${esc(c.texto)}${c.meu || adm ? ` <button class="pill" data-capaga="${esc(c.id)}" data-cp="${esc(p.id)}" style="padding:0 6px" aria-label="${t('Apagar')}">✕</button>` : ''}</p>`).join('')}
+      <div class="row" style="gap:6px;margin-top:6px"><input class="input" data-cinp="${esc(p.id)}" maxlength="150" placeholder="${t('Manda um incentivo…')}" style="flex:1"><button class="btn sm" data-cenv="${esc(p.id)}" style="width:auto">${t('Enviar')}</button></div></div></div>`;
+  render(`<div class="view fx">${topo}
+    <button class="btn" id="muPost">📣 ${t('Postar no mural')}</button><p class="muted small center">${t('Postou hoje? +10 pontos (1 vez por dia). Só o time vê.')}</p>
+    ${posts.length ? posts.map(card).join('') : `<div class="card"><b>${t('O mural tá esperando o primeiro post 🔥')}</b><p class="muted">${t('Conta como foi seu treino e puxa o time junto.')}</p></div>`}</div>`, 'home');
+  const reabre = () => { const y = window.scrollY; routes.mural().then(() => window.scrollTo(0, y)); };
+  $('#muPost').onclick = () => postarNoMural(reabre);
+  if (arg === 'postar') postarNoMural(reabre);
+  $$('[data-reage]').forEach(b => b.onclick = async () => { const on = b.classList.toggle('on'), n = b.querySelector('b'), v = Math.max(0, (+n.textContent || 0) + (on ? 1 : -1)); n.textContent = v || ''; try { await db.mural.reagir(b.dataset.reage, b.dataset.e); } catch { b.classList.toggle('on'); n.textContent = (+n.textContent || 0) + (on ? -1 : 1) || ''; toast(t('Sem internet agora. Tenta de novo em um minutinho.'), true); } });
+  $$('[data-pcom]').forEach(b => b.onclick = () => { const bx = $(`[data-cbox="${b.dataset.pcom}"]`); bx.style.display = bx.style.display === 'none' ? 'block' : 'none'; if (bx.style.display === 'block') bx.querySelector('input')?.focus(); });
+  $$('[data-cenv]').forEach(b => b.onclick = async () => { const i = $(`[data-cinp="${b.dataset.cenv}"]`), txt = i.value.trim(); if (!txt) return; b.disabled = true; try { await db.mural.comentar(b.dataset.cenv, txt); reabre(); setTimeout(() => { const bx = $(`[data-cbox="${b.dataset.cenv}"]`); if (bx) bx.style.display = 'block'; }, 400); } catch { b.disabled = false; toast(t('Não consegui mandar agora. Tenta de novo em um minutinho.'), true); } });
+  $$('[data-capaga]').forEach(b => b.onclick = async () => { try { await db.mural.apagar(b.dataset.cp, b.dataset.capaga); reabre(); } catch { toast(t('Sem internet agora. Tenta de novo em um minutinho.'), true); } });
+  $$('[data-pmenu]').forEach(b => b.onclick = () => {
+    const p = posts.find(x => x.id === b.dataset.pmenu), ops = [];
+    if (p.meu || adm) ops.push(['apagar', '🗑 ' + t('Apagar post')]);
+    if (!p.meu) ops.push(['denunciar', '⚠️ ' + t('Denunciar')]);
+    if (adm) ops.push(p.fixado ? ['desafixar', '📌 Desafixar'] : ['fixar', '📌 Fixar no topo']);
+    if (adm && p.denunciado) ops.push(['liberar', '✓ Liberar (não tem problema)']);
+    overlay(`<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:8px">${ops.map(([k, l]) => `<button class="btn ghost" data-op="${k}">${l}</button>`).join('')}<button class="btn ghost sm" id="opX">${t('Cancelar')}</button></div></div>`);
+    $('#opX').onclick = closeOverlay;
+    $$('[data-op]').forEach(o => o.onclick = async () => { const k = o.dataset.op; closeOverlay();
+      try { if (k === 'apagar') await db.mural.apagar(p.id); else if (k === 'denunciar') { await db.mural.denunciar(p.id); toast(t('Obrigado. O post saiu do mural até o Igor olhar.')); } else await db.mural.moderar(p.id, k); reabre(); }
+      catch { toast(t('Sem internet agora. Tenta de novo em um minutinho.'), true); } });
+  });
+};
 
 // PERFIL ----------------------------------------------------------------------------
 const chipOff = () => { try { return localStorage.getItem('chip_on') !== '1'; } catch { return true; } }; // vem desligado: o áudio do chip pausava a música da aluna no Android

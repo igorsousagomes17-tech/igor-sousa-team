@@ -302,6 +302,32 @@ export async function fotoUrl(path) {
   return url;
 }
 
+// LEITURAS (migração 047): livro começado/terminado com foto, +200 por livro terminado
+const rpcJ = async (fn, args) => { const { data, error } = await sb.rpc(fn, args); if (error) throw error; if (data?.erro) throw new Error(data.erro); return data; };
+async function subirFoto(bucket, pasta, blob) { const { data: { user } } = await sb.auth.getUser(); const path = `${user.id}/${pasta}/${Date.now().toString(36)}.jpg`; const up = await sb.storage.from(bucket).upload(path, blob, { contentType: 'image/jpeg', upsert: false }); if (up.error) throw up.error; return path; }
+export const livros = {
+  async meus() { const { data, error } = await sb.from('livros').select('*').eq('anulado', false).order('iniciado_em', { ascending: false }).limit(100); if (error) throw error; return data || []; },
+  async foto(blob) { return subirFoto('evolucao', 'livros', blob); },
+  comecar(titulo, autor, foto) { return rpcJ('fn_livro_comecar', { p_titulo: titulo, p_autor: autor, p_foto: foto }); },
+  terminar(id, foto) { return rpcJ('fn_livro_terminar', { p_id: id, p_foto: foto }); },
+  desistir(id) { return rpcJ('fn_livro_desistir', { p_id: id }); },
+  async todos() { const { data, error } = await sb.from('livros').select('*,profiles!livros_aluna_id_fkey(nome)').order('criado_em', { ascending: false }).limit(200); if (error) throw error; return data || []; },
+  anular(id) { return rpcJ('fn_livro_anular', { p_id: id }); }
+};
+// MURAL DO TIME (migração 048)
+export const mural = {
+  lista(antes = null) { return rpcJ('fn_mural', { p_antes: antes }); },
+  async foto(blob) { return subirFoto('mural', 'posts', blob); },
+  async urls(paths) { const ps = [...new Set(paths.filter(Boolean))]; if (!ps.length) return {}; const { data } = await sb.storage.from('mural').createSignedUrls(ps, 3600); return Object.fromEntries((data || []).filter(x => x.signedUrl).map(x => [x.path, x.signedUrl])); },
+  postar(texto, foto) { return rpcJ('fn_mural_postar', { p_texto: texto, p_foto: foto }); },
+  reagir(post, emoji) { return rpcJ('fn_mural_reagir', { p_post: post, p_emoji: emoji }); },
+  comentar(post, texto) { return rpcJ('fn_mural_comentar', { p_post: post, p_texto: texto }); },
+  apagar(post, comentario = null) { return rpcJ('fn_mural_apagar', { p_post: post, p_comentario: comentario }); },
+  denunciar(post) { return rpcJ('fn_mural_denunciar', { p_post: post }); },
+  moderar(post, acao) { return rpcJ('fn_mural_moderar', { p_post: post, p_acao: acao }); },
+  async avisos(desde) { try { return await rpcJ('fn_mural_avisos', { p_desde: desde }); } catch { return []; } }
+};
+
 // Admin ----------------------------------------------------------------
 // O time: quem treinou hoje, ranking do mês (só primeiro nome + inicial). Função no banco (migração 009).
 export async function comunidade() { const { data, error } = await sb.rpc('fn_comunidade'); if (error) throw error; return data; }

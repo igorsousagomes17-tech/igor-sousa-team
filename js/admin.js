@@ -109,6 +109,8 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
       <button class="atalho" id="recado"><span class="ico">${svg('rec')}</span>Recado</button>
       <button class="atalho" data-go="corridaAlunas"><span class="ico" style="font-size:1.25rem">🏃</span>Corrida</button>
       ${new Date() <= new Date('2026-12-25T03:00:00Z') ? `<button class="atalho" id="natalAdm"><span class="ico" style="font-size:1.25rem">🎄</span>Natal</button>` : ''}
+      <button class="atalho" data-go="mural"><span class="ico" style="font-size:1.25rem">📣</span>Mural</button>
+      <button class="atalho" data-go="leiturasAdmin"><span class="ico" style="font-size:1.25rem">📚</span>Leituras</button>
       <button class="atalho" data-go="home"><span class="ico">${svg('ver')}</span>Ver como aluna</button>
     </div>
     ${(() => { // "Hoje você precisa" (crítico 06/12): o que pede ação hoje, cada um com o botão da ação
