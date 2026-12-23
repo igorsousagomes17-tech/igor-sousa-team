@@ -15,7 +15,7 @@ create policy "notas: só admin" on notas_aluna for all using (is_admin()) with 
 -- 2) Pagamentos: 100% Kiwify (Igor, 23/12). Quem escreve aqui é o aviso da Kiwify; nenhum dinheiro passa pelo app. Só o Igor vê.
 create table if not exists assinaturas (
   aluna_id uuid primary key references profiles(id) on delete cascade,
-  plano text not null default 'mensal' check (plano in ('planilha', 'mensal', 'trimestral', 'outro')),
+  plano text not null default 'mensal' check (plano in ('planilha', 'mensal', 'trimestral', 'black', 'outro')), -- black = Black Friday: compra única, vale até "vence"
   valor numeric(10,2) check (valor is null or valor >= 0),
   vence date,
   status text not null default 'ativa' check (status in ('ativa', 'atrasada', 'cancelada', 'isenta')),
