@@ -1,6 +1,7 @@
 // Painel do Igor
 import { $, $$, esc, toast, overlay, closeOverlay, fmtData, campoSenha, traduzErro } from './ui.js';
 import * as N from './nutri.js'; // Nutri do Time (09/12)
+import * as G from './gestao.js'; // avisos, pagamentos, retenção, cargas, anotações, aniversários (23/12)
 import { construtor, montarExercicios, montarModelos, hojeStr as hojeIso, somaFim, somaDias, brDia, camposDatas, ligarDatas } from './biblioteca.js';
 
 const C = window.ISTEAM_CONFIG;
@@ -66,6 +67,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
   novos = await db.admin.aguardando?.().catch(() => []) || [];
   desafio = await db.admin.noDesafio?.().catch(() => []) || [];
   { const ids = new Set(desafio.map(d => d.id)); alunas = alunas.filter(a => !ids.has(a.id)); } // quem está no desafio não é aluna (não entra na lista nem nas contas)
+  const nasc = await db.admin.nascimentos?.().catch(() => []) || []; let avisoIni = null; // avisoIni: alunas já escolhidas na Retenção
   const corridas = await db.corridaPedidos?.pendentes().catch(() => []) || []; // planilhas de corrida esperando o Igor (migração 033)
   // Erros que aconteceram no celular das alunas nos últimos 3 dias (migração 035), agrupados pela mensagem
   const errosL = await db.admin.erros?.(72).catch(() => []) || [];
@@ -106,6 +108,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
       <button class="atalho" id="a-upd"><span class="ico">${svg('treino')}${badge(pendentes.length)}</span>Atualizações</button>
       <button class="atalho" id="a-fb"><span class="ico">${svg('fb')}${badge(semResposta.length + delasNovas.length)}</span>Feedbacks</button>
       <button class="atalho" id="a-duv"><span class="ico">${svg('duv')}</span>Dúvidas</button>
+      <button class="atalho" id="a-avisos"><span class="ico" style="font-size:1.25rem">🔔</span>Avisos</button>
       <button class="atalho" id="recado"><span class="ico">${svg('rec')}</span>Recado</button>
       <button class="atalho" data-go="corridaAlunas"><span class="ico" style="font-size:1.25rem">🏃</span>Corrida</button>
       ${new Date() <= new Date('2026-12-25T03:00:00Z') ? `<button class="atalho" id="natalAdm"><span class="ico" style="font-size:1.25rem">🎄</span>Natal</button>` : ''}
@@ -122,6 +125,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
       ].filter(Boolean);
       return `<section class="bloco hoje-precisa" id="hojePrecisa"><h3>Hoje você precisa</h3>${itens.length ? itens.map(([txt, bt, id]) => `<div class="linhacard"><span><b>${txt}</b></span><button class="btn sm" style="width:auto" id="${id}">${bt}</button></div>`).join('') : '<p class="muted">Nada pendente agora ✓</p>'}
         ${comEscudo.length ? `<p class="muted small" style="margin-top:4px">🛡️ Protegeram a semana: ${esc(comEscudo.map(a => a.nome.split(' ')[0]).join(', '))}</p>` : ''}</section>`; })()}
+    ${G.blocoAniversarios(G.aniversarios(nasc.filter(x => ativas.some(a => a.id === x.id))))}
     ${novos.length ? `<section class="bloco" id="novos"><h3>Cadastros novos pelo convite <span class="pill warn">${novos.length}</span></h3>
       <p class="muted small">Se cadastraram sozinhas pelo link. Só entram no time quando você liberar.</p>
       ${novos.map(n => `<div class="linhacard" style="flex-wrap:wrap;gap:8px"><span style="flex:1;min-width:150px"><b>${esc(n.nome)}</b><span class="muted small" style="display:block">${esc(n.whatsapp || '')} · ${n.anamnese_em ? 'anamnese ✓' : 'ainda sem anamnese'}</span></span>
@@ -145,6 +149,8 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
       <div class="grid2"><button class="tile cheio" id="nova">${svg('add')}<b>Cadastrar aluna</b></button><button class="tile cheio" id="lote">${svg('lote')}<b>Cadastro em lote</b></button></div>
       <button class="btn ghost mt" id="linkCad" style="width:100%">🔗 Link pra aluna se cadastrar</button>
       <button class="bigcard" id="ir-alunas">${svg('alunas')}<span><b>Alunas</b><span class="row wrap" style="gap:6px;margin-top:6px"><span class="pill good">Ativas: ${ativas.length}</span><span class="pill warn">Pausadas: ${alunas.length - ativas.length}</span></span></span>${svg('seta')}</button>
+      <button class="linhacard" id="ir-ret"><span>${svg('alunas')}<b>Retenção</b></span><span class="muted">quem tá firme e quem tá sumindo ${svg('seta')}</span></button>
+      <button class="linhacard" id="ir-pag"><span>${svg('anam')}<b>Pagamentos</b></span><span class="muted">em dia, vencendo, atrasada ${svg('seta')}</span></button>
       <button class="linhacard" id="ir-atencao"><span>${svg('alerta')}<b>Precisam de atenção</b></span><span class="muted">${atencao.length ? pl(atencao.length, 'aluna', 'alunas') : 'ninguém 🔥'} ${svg('seta')}</span></button>
       <div class="linhacard est"><span><b>Treinaram hoje</b></span><span class="muted">${treinaramHoje} de ${ativas.length} · ${Math.round(treinaramHoje / Math.max(1, ativas.length) * 100)}%</span></div>
     </section>
@@ -205,18 +211,19 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
   const telaExercicios = () => `${topo('Biblioteca de exercícios')}<div id="bib" class="painel-sec"><p class="muted">Carregando…</p></div>`;
   const telaModelos = () => `${topo('Biblioteca de treinos')}<div id="bib" class="painel-sec"><p class="muted">Carregando…</p></div>`;
   const telaPresencial = () => `${topo('Presencial')}<div id="pres" class="painel-sec" style="display:flex;flex-direction:column;gap:12px"><p class="muted">Carregando…</p></div>`;
+  const telaGestao = tit => () => `${topo(tit)}<div id="gs" class="painel-sec" style="display:flex;flex-direction:column;gap:12px"><p class="muted">Carregando…</p></div>`;
   function telaDuvidas() {
     return `${topo('Dúvidas na IA')}<p class="muted">O que as alunas perguntam pro tira-dúvidas. Bom pra pauta de conteúdo e pra ver quem precisa de você.</p><div class="card" id="duv"><p class="muted">Carregando…</p></div>`;
   }
 
   function desenhar() {
-    const corpo = { inicio: telaInicio, alunas: telaAlunas, atencao: telaAtencao, feedbacks: telaFeedbacks, duvidas: telaDuvidas, atualizacoes: telaAtualizacoes, exercicios: telaExercicios, modelos: telaModelos, presencial: telaPresencial }[secao] || telaInicio;
+    const corpo = { inicio: telaInicio, alunas: telaAlunas, atencao: telaAtencao, feedbacks: telaFeedbacks, duvidas: telaDuvidas, atualizacoes: telaAtualizacoes, exercicios: telaExercicios, modelos: telaModelos, presencial: telaPresencial, retencao: telaGestao('Retenção'), avisos: telaGestao('Avisos no celular'), pagamentos: telaGestao('Pagamentos') }[secao] || telaInicio;
     // Computador (04/12): menu fixo à esquerda e área larga, parecido com o MFit. Celular continua igual.
     const desk = matchMedia('(min-width: 1024px)').matches; document.body.classList.toggle('desk-admin', desk);
     if (desk) {
       const it = (s, txt, n, m) => `<button class="desk-it ${secao === s && (m === undefined || modo === m) ? 'on' : ''}" data-desk="${s}" ${m ? `data-dm="${m}"` : ''}>${txt}${n ? `<span class="desk-n">${n}</span>` : ''}</button>`;
       render(`<div class="desk"><nav class="desk-nav" aria-label="Menu do painel"><div class="desk-logo">Igor Sousa<br><span>Team</span></div>
-        ${it('inicio', 'Início')}${it('presencial', 'Presencial')}${it('alunas', 'Alunas', alunas.length, null)}${it('atualizacoes', 'Atualizações', pendentes.length)}${it('feedbacks', 'Feedbacks', semResposta.filter(escrever).length)}${it('atencao', 'Precisam de atenção', atencao.length)}
+        ${it('inicio', 'Início')}${it('presencial', 'Presencial')}${it('alunas', 'Alunas', alunas.length, null)}${it('atualizacoes', 'Atualizações', pendentes.length)}${it('feedbacks', 'Feedbacks', semResposta.filter(escrever).length)}${it('atencao', 'Precisam de atenção', atencao.length)}${it('retencao', 'Retenção')}${it('pagamentos', 'Pagamentos')}${it('avisos', 'Avisos no celular')}
         ${it('alunas', 'Montar treino', 0, 'treino')}${it('modelos', 'Biblioteca de treinos')}${it('exercicios', 'Exercícios e vídeos')}${it('duvidas', 'Dúvidas na IA')}
         <span style="flex:1"></span><button class="desk-it desk-aluna" id="deskAluna">Ver o app como aluna</button></nav>
         <div class="view noTabs fx painel desk-main">${corpo()}</div></div>`);
@@ -270,6 +277,10 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     $$('[data-lida]').forEach(b => b.onclick = async () => { const f = fb.find(x => String(x.id) === b.dataset.lida); try { await db.admin.marcarRespostaLida(b.dataset.lida); if (f) f.resposta_aluna_lida_em = new Date().toISOString(); const i = delasNovas.indexOf(f); if (i >= 0) delasNovas.splice(i, 1); desenhar(); } catch (e) { toast(e.message, true); } });
     if (secao === 'duvidas') carregarDuvidas();
     on('#t-nutri', () => N.painel(alunas.filter(a => a.ativa), new Map(anam.map(x => [x.id, x])), { overlay, closeOverlay, $, $$, esc, toast, salvar: (id, v) => db.admin.setNutri(id, v) }));
+    on('#ir-ret', () => abrir('retencao')); on('#ir-pag', () => abrir('pagamentos')); on('#a-avisos', () => abrir('avisos'));
+    if (secao === 'retencao') G.telaRetencao($('#gs'), { db, alunas: ativas, protegidas: protegeram, abrirPerfil: id => perfilAluna(alunas.find(a => a.id === id)), avisar: (ids, rot) => { avisoIni = { ids, rot }; abrir('avisos'); } });
+    if (secao === 'pagamentos') G.telaPagamentos($('#gs'), { db, alunas });
+    if (secao === 'avisos') { G.telaAvisos($('#gs'), { db, alunas, filtros: [['parada', 'Sem treinar 7+ dias', a => a.dias_sem_treinar >= 7], ['vencendo', 'Treino vencendo', a => diasPraVencer(a) != null && diasPraVencer(a) <= 7]], inicial: avisoIni }); avisoIni = null; }
     on('#ir-pres', () => abrir('presencial'));
     if (secao === 'presencial') { const el = $('#pres'); import('./presencial.js').then(m => m.montarPresencial(el, db)).catch(() => { el.innerHTML = '<p class="muted">Não abriu agora. Confere a internet e tenta de novo.</p>'; }); }
     on('#t-exercicios', () => abrir('exercicios')); on('#t-modelos', () => abrir('modelos'));
@@ -335,7 +346,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     const desde = p.created_at ? new Date(p.created_at).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' }).replace('.', '') : '';
     const ult = a.dias_sem_treinar === 999 ? 'nunca treinou no app' : a.dias_sem_treinar === 0 ? 'treinou hoje' : a.dias_sem_treinar === 1 ? 'treinou ontem' : `último treino há ${a.dias_sem_treinar} dias`;
     const sub = [OBJ_TXT[p.objetivo] || p.objetivo, NIVEL_TXT[p.experiencia]].filter(Boolean).join(' | ');
-    const abas = [['treinos', 'Treinos'], ['historico', 'Histórico'], ['ficha', 'Ficha'], ['avaliacao', 'Avaliação']];
+    const abas = [['treinos', 'Treinos'], ['historico', 'Histórico'], ['cargas', 'Cargas'], ['ficha', 'Ficha'], ['avaliacao', 'Avaliação']];
     const dt = s => new Date(s).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
     const hist = d.sessoes.length ? d.sessoes.map(x => `<div class="pa-treino"><div class="row between"><b>${esc(x.titulo || 'Treino')}</b><span class="muted small">${dt(x.finalizada_em)}</span></div>
         <span class="muted small">${x.duracao_s ? Math.round(x.duracao_s / 60) + ' min · ' : ''}${x.exercicios_total ? `${x.exercicios_feitos}/${x.exercicios_total} exercícios` : 'presencial'}${x.nota ? ` · nota ${x.nota / 2}★` : ''}${x.esforco ? ` · esforço ${x.esforco}/10` : ''}</span>
@@ -354,6 +365,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
         <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px"><span class="pill ${a.ativa ? 'on' : 'warn'}">${a.ativa ? 'ativa' : 'pausada'}</span>${p.whatsapp ? `<a class="btn wa sm" style="width:auto" href="${wa(p.whatsapp, `Oi ${a.nome.split(' ')[0]}! `)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}</div></div></div>
       <div class="pa-nums"><div><b>${a.treinos_mes ?? 0}</b><span>treinos no mês</span></div><div><b>${a.dias_sem_treinar === 999 ? '–' : a.dias_sem_treinar}</b><span>${a.dias_sem_treinar === 999 ? 'nunca treinou' : 'dias sem treinar'}</span></div><div><b>${a.pontos ?? 0}</b><span>pontos</span></div></div>
       <p class="muted small">${ult}</p>
+      <div id="paGs" style="display:flex;flex-direction:column;gap:8px"></div>
       <div class="pa-abas" role="tablist">${abas.map(([k, t]) => `<button role="tab" class="${k === aba ? 'on' : ''}" data-paaba="${k}">${t}</button>`).join('')}</div>
       <div id="paConteudo" class="pa-conteudo">${aba === 'historico' ? hist : aba === 'ficha' ? ficha : aba === 'avaliacao' ? aval : '<p class="muted">Carregando…</p>'}</div>
     </div></div>`);
@@ -361,6 +373,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     $('#paPts').onclick = () => darPontos(a);
     $('#paAc').onclick = () => { closeOverlay(); acesso(a).catch(e => toast('Não abriu o acesso: ' + (e?.message || e), true)); };
     $$('[data-paaba]').forEach(b => b.onclick = () => perfilAluna(a, b.dataset.paaba));
+    G.blocoPerfil($('#paGs'), db, a); if (aba === 'cargas') G.abaCargas($('#paConteudo'), db, a.id);
     if (aba === 'treinos') rotinasAluna(a.id, a.nome, go, { alvo: $('#paConteudo') });
     if ($('#paAnam')) $('#paAnam').onclick = () => { closeOverlay(); fi ? fichaAnamnese(fi, desenhar) : semAnamnese(a); };
     if ($('#paPost')) $('#paPost').onclick = () => { closeOverlay(); avaliacaoPostural(a); };
@@ -526,7 +539,7 @@ function serializar(plano) {
 // Até 3 planilhas por aluna (027): Academia, Em casa, Viagem... Cada uma tem nome e datas próprias; ela escolhe qual usar no app.
 const NOME_PADRAO = 'Treino mensal';
 async function editorTreino(alunaId, nome, go, { renovar = false, slot = 1 } = {}) {
-  const [atual, planilhas] = await Promise.all([db.admin.planoDe(alunaId, slot), db.admin.planilhasDe ? db.admin.planilhasDe(alunaId).catch(() => []) : []]);
+  const [atual, planilhas, nota] = await Promise.all([db.admin.planoDe(alunaId, slot), db.admin.planilhasDe ? db.admin.planilhasDe(alunaId).catch(() => []) : [], db.admin.notaDe(alunaId).catch(() => '')]);
   const livre = [1, 2, 3].find(n => !planilhas.some(x => x.slot === n));
   const nomeAtual = atual?.titulo && atual.titulo !== NOME_PADRAO ? atual.titulo : '';
   const seletor = `<div class="cab-planilhas" style="display:flex;flex-direction:column;gap:6px;margin-bottom:8px"><span class="muted small">Planilhas dela (até 3)</span><div class="row" style="gap:6px;flex-wrap:wrap">${planilhas.map(x => `<button type="button" class="pill ${x.slot === slot ? 'on' : ''}" data-plslot="${x.slot}">${x.slot} · ${esc(x.titulo && x.titulo !== NOME_PADRAO ? x.titulo : 'Planilha ' + x.slot)}</button>`).join('')}${!planilhas.some(x => x.slot === slot) ? `<span class="pill on">${slot} · nova</span>` : ''}${livre && planilhas.some(x => x.slot === slot) ? `<button type="button" class="pill" data-plslot="${livre}">＋ nova planilha</button>` : ''}</div>
@@ -543,7 +556,7 @@ async function editorTreino(alunaId, nome, go, { renovar = false, slot = 1 } = {
   const sem0b = renovar || !venceu ? sem0 : 4;
   construtor({
     db, titulo: `Treino de ${nome.split(' ')[0]}`, treinos: atual?.treinos || [], salvarTxt: 'Publicar pra aluna',
-    cabecalho: seletor + camposDatas(ini0, sem0b) + (renovar && depois ? `<p class="muted small">Renovação: o anterior vence em ${brDia(atual.fim)}.</p>` : ''),
+    cabecalho: (nota ? `<div class="gs-nota" style="margin-bottom:8px"><b>Suas anotações sobre ela</b><p>${esc(nota)}</p></div>` : '') + seletor + camposDatas(ini0, sem0b) + (renovar && depois ? `<p class="muted small">Renovação: o anterior vence em ${brDia(atual.fim)}.</p>` : ''),
     textoParaTreinos: parseTreinos, treinosParaTexto: tr => serializar({ treinos: tr.map(t => ({ ...t, exercicios: t.exercicios.map((e, j) => ({ ...e, ordem: j + 1 })) })) }),
     extras: [
       { id: 'usarLib', txt: '📚 usar da biblioteca', fn: est => escolherModelo(est) },

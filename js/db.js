@@ -380,6 +380,22 @@ export const precisaVer = f => !!(String(f.comentario || '').trim() || (f.nota !
 // Erros do celular da aluna (migração 035): sem a tabela ainda, só não grava (nunca quebra o app)
 export async function registrarErro(e) { try { const { data: { session } } = await sb.auth.getSession(); if (!session) return; await sb.from('erros_app').insert(e); } catch { /* sem sinal ou sem tabela */ } }
 export const admin = {
+  // Gestão (migração 049, 23/12). Sem a migração, cada tela avisa que ainda não foi ligada e o resto do painel segue igual.
+  async nascimentos() { const { data, error } = await sb.from('profiles').select('id,nome,whatsapp,nascimento').eq('ativa', true).eq('role', 'aluna').not('nascimento', 'is', null); if (error) throw error; return data || []; },
+  async retencao() { const { data, error } = await sb.rpc('fn_retencao'); if (error) throw error; return data || []; },
+  async cargasDe(id) { const { data, error } = await sb.rpc('fn_cargas_aluna', { p_aluna: id }); if (error) throw error; return data || []; },
+  async notaDe(id) { const { data, error } = await sb.from('notas_aluna').select('texto').eq('aluna_id', id).maybeSingle(); if (error) throw error; return data?.texto || ''; },
+  async salvarNota(id, texto) { const { error } = await sb.from('notas_aluna').upsert({ aluna_id: id, texto, atualizado_em: new Date().toISOString() }); if (error) throw error; },
+  async assinaturas() { const { data, error } = await sb.from('assinaturas').select('*').limit(1000); if (error) throw error; return data || []; },
+  async assinaturaDe(id) { const { data, error } = await sb.from('assinaturas').select('*').eq('aluna_id', id).maybeSingle(); if (error) throw error; return data; },
+  async salvarAssinatura(row) { const { error } = await sb.from('assinaturas').upsert({ ...row, atualizado_em: new Date().toISOString() }); if (error) throw error; },
+  async pagosDesde(dia) { const { data, error } = await sb.from('pagamentos_log').select('valor').gte('pago_em', dia).limit(1000); if (error) throw error; return data || []; },
+  async pagosDe(id) { const { data, error } = await sb.from('pagamentos_log').select('pago_em,valor').eq('aluna_id', id).order('pago_em', { ascending: false }).limit(12); if (error) throw error; return data || []; },
+  async avisos() { const { data, error } = await sb.from('avisos').select('*').order('criado_em', { ascending: false }).limit(60); if (error) throw error; return data || []; },
+  async avisoCriar(row) { const { data, error } = await sb.from('avisos').insert(row).select().single(); if (error) throw error; return data; },
+  async avisoApagar(id) { const { error } = await sb.from('avisos').delete().eq('id', id); if (error) throw error; },
+  async avisosEnviar() { const { data, error } = await sb.functions.invoke('avisos', { body: { acao: 'enviar' } }); if (error) throw error; return data; },
+  async avisosAlcance() { const { data, error } = await sb.functions.invoke('avisos', { body: { acao: 'alcance' } }); if (error) throw error; return data.ids; },
   async erros(horas = 72) { const { data, error } = await sb.from('erros_app').select('criado_em,msg,onde,tela,versao,aparelho,profiles(nome)').gt('criado_em', new Date(Date.now() - horas * 3600000).toISOString()).order('criado_em', { ascending: false }).limit(300); if (error) throw error; return data || []; },
   // Avaliação postural (só o Igor vê): fotos da evolução dela + achados marcados por ele
   async evolucaoDe(alunaId) { const { data, error } = await sb.from('evolucao').select('*').eq('aluna_id', alunaId).order('data'); if (error) throw error; return data || []; },
