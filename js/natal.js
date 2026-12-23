@@ -16,8 +16,13 @@ export function cardFim(st) {
   return `<div class="card natal" id="natalFim"><div class="natal-neve" aria-hidden="true">🎄</div><b style="font-size:1.0625rem">${t('O Desafio de Natal acabou!')}</b>
     <p style="margin-top:4px">${t('Você fechou {n} de 15 dias com as 3 metas e fez {p} pontos no desafio.', { n: completos, p: st.pontos || 0 })}</p>
     <p class="muted small" style="margin-top:4px">${todos ? t('👕 Você ganhou a camiseta do time! O Igor fala com você pra combinar a entrega.') : t('Cada meta que você fez já entrou no seu saldo da Loja. Valeu por treinar com o time no Natal!')}</p>
-    <button class="btn ghost sm mt" id="natalFimOk" style="width:100%">${t('Valeu! 💪')}</button></div>`;
+    <button class="btn sm mt" data-go="natal" style="width:100%">${t('Ver meu resultado e o ranking')}</button>
+    <button class="btn ghost sm" id="natalFimOk" style="width:100%;margin-top:6px">${t('Valeu! 💪')}</button></div>`; /* 26/12: liga o card da rodada à tela de resultado do fechamento */
 }
+// 23/12 (fechamento): de 25 a 31/12 quem participou vê o resultado no Início; depois some de vez
+export const RESULTADO_ATE = '2026-12-31';
+export const noInicio = () => hojeStr() <= RESULTADO_ATE;
+export const acabou = st => hojeStr() > FIM || String(st?.hoje || '') > FIM; // o guardado do dia 24 não segura a tela velha no dia 25
 const TAMANHOS = ['PP', 'P', 'M', 'G', 'GG'];
 const CARDIOS = [['esteira', '🚶 Esteira/caminhada'], ['corrida', '🏃 Corrida'], ['bike', '🚴 Bike'], ['escada', '🪜 Escada'], ['eliptico', '⚙️ Elíptico'], ['outro', '✨ Outro']];
 const diaN = d => +String(d).slice(8, 10);
@@ -30,7 +35,15 @@ const marca = (ok, txt) => `<span class="natal-meta ${ok ? 'ok' : ''}">${ok ? '�
 
 // Card do Início
 export function cardHome(st) {
-  if (!st || !noAr()) return '';
+  if (!st || !noInicio()) return '';
+  if (acabou(st)) { // 25 a 31/12: só pra quem participou, leva pro resultado
+    if (!st.inscrita) return '';
+    const r = resumo(st);
+    return `<button class="card natal" id="natalHome" data-go="natal" style="text-align:left;width:100%;color:var(--fg)"><div class="natal-neve" aria-hidden="true">🎄</div>
+      <b>${t('Desafio de Natal encerrado!')}</b>
+      <p class="small" style="margin-top:4px">${r.campea ? '👕 ' + t('Você fechou os 15 dias e ganhou a camiseta do time!') : t('Você fechou {d} de 15 dias e fez {p} pontos no desafio.', { d: r.completos, p: r.pts })}</p>
+      <p class="small" style="margin-top:6px;color:var(--accent-t)">${t('toca pra ver seu resultado')}</p></button>`;
+  }
   if (!st.inscrita) {
     return `<div class="card natal" id="natalHome"><div class="natal-neve" aria-hidden="true">🎄</div>
       <b style="font-size:1.0625rem">${t('Desafio de Natal')}</b>
@@ -56,8 +69,44 @@ export async function checarAgua(st, p, sessoes, LS, marcar) {
   return null;
 }
 
+// Resultado de quem participou (vale durante e depois)
+function resumo(st) {
+  const dias = st?.dias || [];
+  const completos = dias.filter(d => d.treino && d.agua && d.cardio).length;
+  const rk = st?.ranking || [], eu = rk.find(r => r.eu), pts = st?.pontos ?? eu?.pts ?? 0;
+  const pos = eu ? rk.filter(r => r.pts > eu.pts).length + 1 : null; // empate fica na mesma posição
+  return { completos, pts, pos, total: rk.length, campea: completos >= 15 };
+}
+
+// 25 a 31/12: tela de resultado (o desafio acabou, nada mais pra marcar)
+function telaFinal(st) {
+  const r = resumo(st), rank = (st.ranking || []).slice(0, 10), eu = (st.ranking || []).findIndex(x => x.eu);
+  const posDe = x => (st.ranking || []).filter(y => y.pts > x.pts).length; // empate = mesma medalha
+  const linhaRank = x => { const k = posDe(x); return `<div class="row natal-rk ${x.eu ? 'eu' : ''}"><b style="width:2rem">${k < 3 ? ['🥇', '🥈', '🥉'][k] : k + 1 + 'º'}</b><span style="flex:1">${esc(x.eu ? t('Você') : x.nome)}</span><b>${x.pts}</b></div>`; };
+  return `<div class="view fx"><div class="topbar"><button class="back" data-go="home">‹ ${t('Início')}</button><span class="pill on">${ptsTxt({ pontos: r.pts })}</span></div>
+  <div class="card natal"><div class="natal-neve" aria-hidden="true">🎄</div><h2>${t('Desafio de Natal encerrado!')}</h2>
+    <p class="muted">${t('Obrigado por treinar no Natal com o time. Olha o que você fez de 10 a 24/12:')}</p>
+    <div class="natal-fim">
+      <div><b>${r.completos}<small>/15</small></b><span>${t('dias com as 3 metas')}</span></div>
+      <div><b>${r.pts}</b><span>${t('pontos no desafio')}</span></div>
+      ${r.pos ? `<div><b>${r.pos}º</b><span>${t('lugar de {n}', { n: r.total })}</span></div>` : ''}
+    </div>
+    <div class="natal-cal">${(st.dias || []).map(d => { const c = d.treino && d.agua && d.cardio;
+      return `<i class="${c ? 'ok' : ''}" title="${diaN(d.dia)}/12">${diaN(d.dia)}</i>`; }).join('')}</div></div>
+  ${r.campea ? `<div class="card" style="border:1.5px solid var(--accent)"><b>👕 ${t('Você ganhou a camiseta do time!')}</b>
+    <p class="muted small" style="margin-top:4px">${st.tamanho ? t('Tamanho {x} anotado. O Igor combina a entrega com você.', { x: st.tamanho }) : t('Escolhe o tamanho pro Igor separar a sua:')}</p>
+    <div class="row natal-tam" style="gap:6px;margin-top:8px">${TAMANHOS.map(x => `<button class="pill ${st.tamanho === x ? 'on' : ''}" data-tam="${x}">${x}</button>`).join('')}</div></div>`
+    : `<div class="card"><p class="small">${t('A camiseta era de quem fechasse as 3 metas nos 15 dias. Seus {p} pontos do desafio já estão no seu saldo da Loja.', { p: r.pts })}</p></div>`}
+  <div class="card"><b>🏆 ${t('Ranking final')}</b><div style="margin-top:6px">${rank.map(linhaRank).join('')}${eu >= 10 ? linhaRank(st.ranking[eu]) : ''}</div>
+    <p class="muted small" style="margin-top:6px">${t('O Igor fala com quem ficou no topo sobre o prêmio especial.')}</p></div>
+  <div class="card"><b>${t('E agora?')}</b><p class="muted small" style="margin-top:4px">${t('O que você construiu nesses 15 dias não acaba no Natal. Seu treino continua aqui no app.')}</p>
+    <button class="btn mt" data-go="treino" style="width:100%">${t('Ir pro meu treino')}</button></div>
+  </div>`;
+}
+
 // Tela do desafio
 export function tela(st, extra = {}) {
+  if (acabou(st)) return telaFinal(st);
   const antes = st.hoje < INICIO, h = hojeDe(st) || {}, dia = diaDoDesafio(st.hoje);
   const completos = (st.dias || []).filter(d => d.treino && d.agua && d.cardio).length;
   const passou = (st.dias || []).filter(d => d.dia < st.hoje);
@@ -116,5 +165,10 @@ html.letra-gg .natal-cal{grid-template-columns:repeat(5,1fr)}
 .natal-item.ok b{color:var(--accent-t)}
 .natal-item.surpresa{background:rgba(255,106,0,.08);margin:0 -12px;padding:10px 12px;border-radius:12px}
 .natal-rk{padding:6px 0;border-top:1px solid var(--line)}
+.natal-fim{display:grid;grid-template-columns:repeat(auto-fit,minmax(5.5rem,1fr));gap:8px;margin-top:10px}
+.natal-fim>div{background:var(--n2);border-radius:12px;padding:10px 8px;text-align:center;display:flex;flex-direction:column;gap:2px}
+.natal-fim b{font-size:1.5rem;line-height:1.1}
+.natal-fim small{font-size:.875rem;color:var(--muted)}
+.natal-fim span{font-size:.75rem;color:var(--muted)}
 .natal-rk.eu{color:var(--accent-t)}
 `;

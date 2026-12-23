@@ -969,3 +969,16 @@ Base antes de mexer: fluxo-treino ok. Foco novo: Mural do time, Leituras, recado
 - [ ] Card do fim mostrar quando o volume caiu (Carla: "−2%, normal variar"): hoje só mostra quando sobe, de propósito (teste volume.mjs). Decisão do Igor: mostrar a queda neutra ou manter só a subida.
 - [ ] Voltar do Android no meio do treino fechar só o teclado: o navegador não avisa quando o teclado está aberto; o "Recomeçar" foi afastado.
 - [ ] Seguem os de antes: migrações 028/029 (pontos) e 044 (Natal sem sinal), publicar as funções `assistente` e `agenda`, WhatsApp, vídeos, fotos dos prêmios, link da Kiwify, aviso no celular quando o Igor responde, separar o app.js.
+
+## 2026-12-23 — Fechamento do Desafio de Natal (ramo natal-fechamento, não lançado)
+Crítico de 20/12: no dia 25 o card do Natal sumia do Início sem resultado nenhum.
+- [x] (26/12: no Início fica o card "O Desafio de Natal acabou!" da rodada de 26/12, agora com o botão "Ver meu resultado e o ranking" que abre a tela abaixo; o card próprio deste ramo não aparece mais.) De 25 a 31/12, quem participou vê no Início "🎄 Desafio de Natal encerrado!" (campeã: "ganhou a camiseta"; as outras: "fechou N de 15 dias e fez X pontos"). Quem não entrou não vê nada, e ninguém consegue entrar depois do dia 24. Em 1º/01 some de vez.
+- [x] Tela de resultado (rota natal depois do dia 24): dias com as 3 metas, pontos, posição (empate = mesma posição/medalha), calendário, ranking final, bloco da camiseta (campeã escolhe/confirma tamanho; as outras leem que os pontos já estão no saldo da Loja) e botão "Ir pro meu treino". Usa a mesma fn_natal_status (não precisa de banco novo).
+- [x] O guardado do dia 24 não segura a tela velha no dia 25 (vale a data do celular ou a do servidor).
+- [x] Painel do Igor: botão 🎄 Natal fica até 31/12 e mostra "Resultado final: 👕 camiseta pra … (tamanho) · 🥇 mais pontos: …".
+- [x] Textos novos nos 6 idiomas. SW v143 (rebase no main de 26/12, v142; Pagamentos/mfit-leva1 vai precisar de v144 e de outro número de migração).
+- [ ] Opcional, com o ok do Igor: rodar `supabase/migracao-050-natal-painel-final.sql` (painel confere o treino/cardio de todas antes de listar; em 23/12 havia 3 treinos feitos ainda sem meta porque a aluna não abriu o app).
+- [ ] Opcional, com o ok do Igor: rodar a 044 hoje; sem ela, o que ficou guardado sem sinal no dia 24 e só sobe no dia 25 é recusado (fora do período).
+- [ ] Prêmio de quem fez mais pontos: o Igor ainda não definiu (09/12: "vou pensar no que eu vou dar"); a tela diz "O Igor fala com quem ficou no topo sobre o prêmio especial".
+- [ ] Testes de navegador não rodaram aqui (sem Playwright no container); conferido com render em Node nas datas 23/12, 25/12, 31/12 e 01/01. tests/natal.mjs depende da data real: depois do dia 24 o card "Quero participar" não aparece mais (esperado).
+- Camiseta pra quem entrou atrasada (pendência de 12/12): na prática não muda nada, as 5 que entraram depois do dia 10 têm 0 dias com as 3 metas; a regra segue "todos os dias desde 10/12".

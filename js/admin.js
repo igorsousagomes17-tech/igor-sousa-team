@@ -108,7 +108,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
       <button class="atalho" id="a-duv"><span class="ico">${svg('duv')}</span>Dúvidas</button>
       <button class="atalho" id="recado"><span class="ico">${svg('rec')}</span>Recado</button>
       <button class="atalho" data-go="corridaAlunas"><span class="ico" style="font-size:1.25rem">🏃</span>Corrida</button>
-      ${new Date() <= new Date('2026-12-25T03:00:00Z') ? `<button class="atalho" id="natalAdm"><span class="ico" style="font-size:1.25rem">🎄</span>Natal</button>` : ''}
+      ${new Date() <= new Date('2027-01-01T03:00:00Z') /* 23/12: até 31/12 pra ver o resultado final */ ? `<button class="atalho" id="natalAdm"><span class="ico" style="font-size:1.25rem">🎄</span>Natal</button>` : ''}
       <button class="atalho" data-go="mural"><span class="ico" style="font-size:1.25rem">📣</span>Mural</button>
       <button class="atalho" data-go="leiturasAdmin"><span class="ico" style="font-size:1.25rem">📚</span>Leituras</button>
       <button class="atalho" data-go="home"><span class="ico">${svg('ver')}</span>Ver como aluna</button>
@@ -434,6 +434,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     const l = (db.natalPainel ? await db.natalPainel() : null) || [];
     const tam = {}; l.forEach(x => { if (x.tamanho) tam[x.tamanho] = (tam[x.tamanho] || 0) + 1; });
     $('#m .box').innerHTML = `<h2>🎄 Desafio de Natal</h2><p class="muted small">${l.length} inscritas · completa quem bate as 3 metas (treino, água, cardio) nos 15 dias</p>
+      ${(() => { const fim = new Date() >= new Date('2026-12-25T03:00:00Z'), g = l.filter(x => x.dias_completos >= 15); return `<p class="small"><b>${fim ? 'Resultado final' : 'Até agora'}:</b> ${g.length ? `👕 camiseta pra ${g.map(x => `${esc(x.nome || '')} (${x.tamanho || 'sem tamanho'})`).join(', ')}` : 'ninguém fechou os 15 dias'}${l[0] ? ` · 🥇 mais pontos: ${esc(l.filter(x => x.pontos === l[0].pontos).map(x => x.nome || '').join(', '))} (${l[0].pontos})` : ''}</p>`; })() /* 23/12: fechamento do desafio */}
       <p class="small"><b>Camisetas:</b> ${Object.entries(tam).map(([k, n]) => `${k}: ${n}`).join(' · ') || 'ninguém escolheu ainda'}${l.some(x => !x.tamanho) ? ` · sem tamanho: ${l.filter(x => !x.tamanho).length}` : ''}</p>
       <div>${l.map((x, i) => `<div class="row" style="padding:6px 0;border-top:1px solid var(--line);gap:8px"><b style="width:1.6rem">${i + 1}º</b><span style="flex:1">${esc(x.nome || '')}</span><span class="small muted">${x.tamanho || '–'} · ${x.dias_completos}/15 dias</span><b>${x.pontos}</b></div>`).join('') || '<p class="muted">Ninguém entrou ainda.</p>'}</div>
       <button class="btn ghost sm" id="c">Fechar</button>`;
