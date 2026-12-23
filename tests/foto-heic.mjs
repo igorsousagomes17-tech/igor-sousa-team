@@ -8,7 +8,7 @@ await p.goto('http://app.local/?demo'); await p.waitForTimeout(500); await p.cli
 await p.click('#muralHome'); await p.waitForTimeout(900); await p.click('#muPost');
 const heic = fs.existsSync('/tmp/teste.heic') ? fs.readFileSync('/tmp/teste.heic') : null;
 if (!heic) { console.log('sem /tmp/teste.heic, pulando'); process.exit(0); }
-await p.setInputFiles('.muF >> nth=1', { name:'20261223_101500.heic', mimeType:'image/heic', buffer: heic }); await p.waitForTimeout(6000);
+await p.setInputFiles('.muF >> nth=1', { name:'20261223_101500.heic', mimeType:'image/heic', buffer: heic }); await p.waitForTimeout(300); const st1 = await p.innerText('#muFSt').catch(()=>''); console.log('status:', st1); await p.waitForTimeout(6000);
 ok(await p.$eval('#muFPrev', i=>i.style.display==='block' && i.naturalWidth > 0), 'foto HEIC da galeria aparece na prévia');
 ok(!/não abriu/.test(await p.innerText('body')), 'sem o erro "foto não abriu"');
 await p.fill('#muT','teste heic'); await p.click('#muOk'); await p.waitForTimeout(1200);

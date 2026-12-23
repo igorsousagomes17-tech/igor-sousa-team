@@ -2452,4 +2452,6 @@ export default {
   "Obrigado. O post saiu do mural até o Igor olhar.": ["Thanks. The post is off the wall until Igor checks it.", "Gracias. El post salió del mural hasta que Igor lo revise.", "谢谢。帖子先下墙，等 Igor 看过。", "शुक्रिया। Igor के देखने तक पोस्ट दीवार से हट गई।", "Merci. Le post est retiré du mur jusqu'à ce qu'Igor le regarde."],
   "{n} dia de leitura": ["{n} day of reading", "{n} día de lectura", "读了 {n} 天", "{n} दिन की पढ़ाई", "{n} jour de lecture"],
   "{n} dias de leitura": ["{n} days of reading", "{n} días de lectura", "读了 {n} 天", "{n} दिन की पढ़ाई", "{n} jours de lecture"],
+  "Preparando a foto…": ["Preparing the photo…", "Preparando la foto…", "正在处理照片…", "फ़ोटो तैयार हो रही है…", "Préparation de la photo…"],
+  "Espera a foto terminar de carregar.": ["Wait for the photo to finish loading.", "Espera a que la foto termine de cargar.", "请等照片加载完成。", "फ़ोटो लोड होने तक रुको।", "Attends que la photo finisse de charger."],
 }

@@ -361,7 +361,7 @@ export const corridaPedidos = {
   async porId(id) { const { data, error } = await sb.from('planos_corrida').select('id,aluna_id,cfg,resumo,decidido_em,status,profiles!planos_corrida_aluna_id_fkey(*)').eq('id', id).maybeSingle(); if (error) throw error; return data; },
   async corridasDe(ids, desde) { if (!ids?.length) return []; const { data, error } = await sb.from('sessoes').select('aluna_id,titulo,finalizada_em,duracao_s').in('aluna_id', ids).ilike('titulo', 'Corrida%').not('finalizada_em', 'is', null).gte('finalizada_em', desde).order('finalizada_em', { ascending: false }).limit(1000); if (error) throw error; return data || []; },
   // Igor
-  async pendentes() { const { data, error } = await sb.from('planos_corrida').select('id,aluna_id,cfg,resumo,criado_em,profiles!planos_corrida_aluna_id_fkey(*)').eq('status', 'aguardando').order('criado_em'); if (error) throw error; return data || []; },
+  async pendentes() { const { data, error } = await sb.from('planos_corrida').select('id,aluna_id,cfg,resumo,criado_em,status,profiles!planos_corrida_aluna_id_fkey(*)').eq('status', 'aguardando').order('criado_em'); if (error) throw error; return data || []; },
   async decidir(id, status, nota = null, cfg = null) { const patch = { status, nota_igor: nota || null, decidido_em: new Date().toISOString(), ...(cfg ? { cfg } : {}) }; const { error } = await sb.from('planos_corrida').update(patch).eq('id', id); if (error) throw error; avisoCorrida(id); }
 };
 export const garmin = {

@@ -2956,7 +2956,16 @@ async function comprimir(file) {
 const fotoPicker = (id, rot) => `<div class="row" style="gap:8px;flex-wrap:wrap"><label class="btn ghost sm" style="flex:1 1 8rem;display:flex;align-items:center;justify-content:center;gap:6px">📸 <span>${rot || t('Tirar foto')}</span><input type="file" accept="image/*" capture="environment" class="${id}" style="display:none"></label>
   <label class="btn ghost sm" style="flex:1 1 8rem;display:flex;align-items:center;justify-content:center;gap:6px">🖼️ <span>${t('Da galeria')}</span><input type="file" accept="image/*" class="${id}" style="display:none"></label></div>
   <img id="${id}Prev" alt="" style="display:none;width:100%;max-height:220px;object-fit:cover;border-radius:12px">`;
-const ligaFoto = (id, cb) => $$('.' + id).forEach(i => i.onchange = async ev => { const f = ev.target.files?.[0]; if (!f) return; try { const b = await comprimir(f); const pv = $('#' + id + 'Prev'); if (pv) { pv.src = URL.createObjectURL(b); pv.style.display = 'block'; } cb(b); } catch { toast(t('Essa foto não abriu aqui. Tenta outra.'), true); } });
+// 23/12: foto em HEIC leva alguns segundos pra converter; mostra "Preparando a foto…" na hora, trava o botão de enviar até terminar e desiste em 60 s
+let fotoOcupada = false;
+const ligaFoto = (id, cb) => $$('.' + id).forEach(i => i.onchange = async ev => {
+  const f = ev.target.files?.[0]; ev.target.value = ''; if (!f) return;
+  const pv = $('#' + id + 'Prev'), st = $('#' + id + 'St') || (() => { const d = document.createElement('p'); d.id = id + 'St'; d.className = 'small'; pv?.insertAdjacentElement('beforebegin', d); return d; })();
+  fotoOcupada = true; st.textContent = '⏳ ' + t('Preparando a foto…'); st.style.display = 'block'; if (pv) pv.style.display = 'none';
+  try { const b = await Promise.race([comprimir(f), new Promise((_, rej) => setTimeout(() => rej(new Error('demorou mais de 60 s')), 60000))]);
+    if (pv) { pv.src = URL.createObjectURL(b); pv.style.display = 'block'; } st.style.display = 'none'; cb(b); }
+  catch (e) { st.style.display = 'none'; db.registrarErro?.({ msg: 'foto: ' + (e?.message || e), onde: 'ligaFoto', tela: rotaAtual, aparelho: `${f.type || '?'} ${Math.round(f.size / 1024)}KB` }); toast(t('Essa foto não abriu aqui. Tenta outra.'), true); }
+  finally { fotoOcupada = false; } });
 const haTempo = d => { const m = Math.max(1, Math.round((Date.now() - new Date(d)) / 60000)); return m < 60 ? t('há {n} min', { n: m }) : m < 1440 ? tp(Math.round(m / 60), 'há {n} hora', 'há {n} horas') : tp(Math.round(m / 1440), 'há {n} dia', 'há {n} dias'); };
 const diasDesde = d => Math.max(0, Math.round((new Date(diaLocal() + 'T12:00:00') - new Date(String(d).slice(0, 10) + 'T12:00:00')) / 86400000));
 
@@ -3028,6 +3037,7 @@ function postarNoMural(depois) {
     <button class="btn" id="muOk">${t('Postar')}</button><button class="btn ghost sm" id="muX">${t('Cancelar')}</button></div></div>`);
   ligaFoto('muF', b => { foto = b; }); $('#muX').onclick = closeOverlay;
   $('#muOk').onclick = async () => {
+    if (fotoOcupada) return toast(t('Espera a foto terminar de carregar.'), true);
     const txt = $('#muT').value.trim(); if (!txt && !foto) return toast(t('Escreve alguma coisa ou põe uma foto.'), true);
     $('#muOk').disabled = true; $('#muOk').textContent = t('Postando…');
     try { const path = foto ? await db.mural.foto(foto) : null; const r = await db.mural.postar(txt, path); closeOverlay(); if (r.pontos) S.perfil.pontos = (S.perfil.pontos || 0) + r.pontos;
