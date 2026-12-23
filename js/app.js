@@ -2930,10 +2930,18 @@ async function guardarEvolucaoOffline({ row, fotos, pontos, ref }) {
   novaFila({ tipo: 'evolucao', idb: uid, row, pontos, ref });
   db.LS.set('evolucao', [...db.LS.get('evolucao', []).filter(e => e.data !== row.data), row].sort((a, b) => a.data.localeCompare(b.data)));
 }
+// 23/12 (Igor, foto do mural "não abriu"): foto grande de câmera (50 MP) estoura a memória do celular no
+// createImageBitmap. Agora tenta 3 jeitos: decodificar já reduzida, depois pela <img>, e por fim manda o arquivo como está.
 async function comprimir(file) {
-  const img = await createImageBitmap(file); const max = 1080; const r = Math.min(1, max / Math.max(img.width, img.height));
-  const c = document.createElement('canvas'); c.width = img.width * r; c.height = img.height * r; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-  return new Promise(res => c.toBlob(b => res(new File([b], 'foto.jpg', { type: 'image/jpeg' })), 'image/jpeg', .8));
+  const max = 1080;
+  const desenha = (src, w, h) => { const r = Math.min(1, max / Math.max(w, h)); const c = document.createElement('canvas'); c.width = Math.round(w * r); c.height = Math.round(h * r); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+    return new Promise((res, rej) => c.toBlob(b => b ? res(new File([b], 'foto.jpg', { type: 'image/jpeg' })) : rej(new Error('toBlob vazio')), 'image/jpeg', .8)); };
+  const erros = [];
+  try { const img = await createImageBitmap(file); try { return await desenha(img, img.width, img.height); } finally { img.close?.(); } } catch (e) { erros.push('bitmap: ' + (e?.message || e)); }
+  try { const u = URL.createObjectURL(file); try { const im = new Image(); im.src = u; await im.decode(); return await desenha(im, im.naturalWidth, im.naturalHeight); } finally { URL.revokeObjectURL(u); } } catch (e) { erros.push('img: ' + (e?.message || e)); }
+  db.registrarErro?.({ msg: 'foto não abriu: ' + erros.join(' | ').slice(0, 300), onde: 'comprimir', tela: rotaAtual, aparelho: `${file.type || '?'} ${Math.round(file.size / 1024)}KB ${navigator.userAgent.slice(0, 120)}` });
+  if (/^image\/(jpe?g|png|webp)$/i.test(file.type) && file.size < 8e6) return file; // manda como está (o servidor aceita)
+  throw new Error(erros.join(' | ') || 'foto');
 }
 
 // FOTO: tirar ou escolher da galeria (leituras e mural)

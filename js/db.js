@@ -304,7 +304,7 @@ export async function fotoUrl(path) {
 
 // LEITURAS (migração 047): livro começado/terminado com foto, +200 por livro terminado
 const rpcJ = async (fn, args) => { const { data, error } = await sb.rpc(fn, args); if (error) throw error; if (data?.erro) throw new Error(data.erro); return data; };
-async function subirFoto(bucket, pasta, blob) { const { data: { user } } = await sb.auth.getUser(); const path = `${user.id}/${pasta}/${Date.now().toString(36)}.jpg`; const up = await sb.storage.from(bucket).upload(path, blob, { contentType: 'image/jpeg', upsert: false }); if (up.error) throw up.error; return path; }
+async function subirFoto(bucket, pasta, blob) { const { data: { user } } = await sb.auth.getUser(); const path = `${user.id}/${pasta}/${Date.now().toString(36)}.jpg`; const up = await sb.storage.from(bucket).upload(path, blob, { contentType: blob.type || 'image/jpeg', upsert: false }); if (up.error) throw up.error; return path; }
 export const livros = {
   async meus() { const { data, error } = await sb.from('livros').select('*').eq('anulado', false).order('iniciado_em', { ascending: false }).limit(100); if (error) throw error; return data || []; },
   async foto(blob) { return subirFoto('evolucao', 'livros', blob); },
