@@ -95,31 +95,66 @@ export function videoModal(nome, url, dica, temCache = false) {
 
 // Apito: um só AudioContext (celular fraco não fica sem som depois de 40 apitos).
 // 'fim' = dois tons (descanso/série acabou) · 'forte' = três agudos curtos · 'leve' = um grave longo
-let ac = null;
+// 23/12 (iPhone): depois de ligação, Siri, Spotify ou bloqueio de tela o iPhone "desliga" o AudioContext e o resume()
+// falha ("Failed to start the audio device" / "The operation was aborted."). Antes o erro ficava solto e o mesmo
+// contexto quebrado era usado até o fim do treino: o alarme do descanso saía mudo. Agora: o erro é tratado, o
+// contexto quebrado é trocado por um novo no próximo toque e, enquanto isso, o apito sai por um áudio comum.
+let ac = null, acRuim = false;
 // Fim do descanso: 2 rajadas de 3 bipes bem audíveis + vibração longa. "tic" = contagem 3-2-1.
 const SONS = { fim: [[880, 0, .14], [880, .2, .14], [1320, .4, .32], [880, .95, .14], [880, 1.15, .14], [1320, 1.35, .4]], forte: [[1200, 0, .1], [1200, .15, .1], [1200, .3, .1]], leve: [[440, 0, .6]], tic: [[990, 0, .09]] };
 const VIBRA = { fim: [350, 120, 350, 120, 600], forte: [80, 60, 80, 60, 80], leve: [400], tic: [60] };
 const VOLUME = { fim: .5, forte: .35, leve: .3, tic: .28 };
+const TOQUES = ['pointerdown', 'touchend', 'keydown'];
+const armarSom = () => TOQUES.forEach(ev => document.addEventListener(ev, destravarSom, true)); // repetir não duplica (mesma função)
+const desarmarSom = () => TOQUES.forEach(ev => document.removeEventListener(ev, destravarSom, true));
+// Contexto de áudio: se o anterior quebrou (ou foi fechado), joga fora e cria outro
+function contexto() {
+  if (ac && (acRuim || ac.state === 'closed')) { const velho = ac; ac = null; acRuim = false; try { velho.close?.()?.catch?.(() => {}); } catch {} }
+  if (!ac) { const c = ac = new (window.AudioContext || window.webkitAudioContext)(); c.onstatechange = () => { if (ac !== c) return; if (c.state === 'running') desarmarSom(); else armarSom(); }; } // iPhone pausou o som (ligação, tela apagada): o próximo toque religa
+  return ac;
+}
+// resume() sem deixar promessa solta: se falhar, marca o contexto como quebrado pra trocar no próximo toque
+function acordarSom() {
+  const c = ac; if (!c || c.state === 'running') return;
+  try { const p = c.resume(); if (p?.catch) p.catch(() => { if (ac === c) acRuim = true; armarSom(); }); } catch { if (ac === c) acRuim = true; armarSom(); }
+}
 // O navegador só libera som depois de um toque na tela: o som é "destravado" no primeiro toque,
 // senão o alarme do descanso (que toca sem ninguém tocar) saía mudo no celular.
 function destravarSom() {
   try {
     try { if (navigator.audioSession) navigator.audioSession.type = 'transient'; } catch {} // iPhone: abaixa a música um instante e toca o alarme
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-    if (ac.state === 'suspended') ac.resume();
-    const b = ac.createBuffer(1, 1, 22050), s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start(0);
-    if (ac.state === 'running') ['pointerdown', 'touchend', 'keydown'].forEach(ev => document.removeEventListener(ev, destravarSom, true));
-  } catch {}
+    const c = contexto(); acordarSom();
+    const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(0);
+    if (c.state === 'running') desarmarSom();
+  } catch { acRuim = true; }
 }
-['pointerdown', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, destravarSom, true));
+armarSom();
+// Voltou pro app (depois de ligação, outro app, tela apagada): se o som ficou parado, o próximo toque religa
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ac?.state !== 'running') armarSom(); });
+// Plano B: o mesmo apito num arquivo de som comum (WAV feito aqui mesmo), pra quando o AudioContext não está rodando
+const wavs = {};
+function wavDe(tipo) {
+  if (wavs[tipo]) return wavs[tipo];
+  const SR = 16000, notas = SONS[tipo] || SONS.fim, dur = Math.max(...notas.map(([, t, d]) => t + d)) + .05, n = Math.ceil(SR * dur);
+  const buf = new ArrayBuffer(44 + n), v = new DataView(buf), w = (o, x) => [...x].forEach((ch, i) => v.setUint8(o + i, ch.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, SR, true); v.setUint32(28, SR, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true);
+  const u8 = new Uint8Array(buf, 44); u8.fill(128);
+  notas.forEach(([f, t, d]) => { const i0 = Math.floor(t * SR), i1 = Math.min(n, Math.floor((t + d) * SR)); for (let i = i0; i < i1; i++) { const x = (i - i0) / SR, env = Math.min(1, x * 100, (d - x) * 100); u8[i] = 128 + Math.round((Math.sin(2 * Math.PI * f * x) >= 0 ? 1 : -1) * 70 * env); } });
+  return (wavs[tipo] = URL.createObjectURL(new Blob([buf], { type: 'audio/wav' })));
+}
+function apitoReserva(tipo) {
+  try { const a = new Audio(wavDe(tipo)); a.volume = Math.min(1, (VOLUME[tipo] ?? .4) * 2); const p = a.play(); if (p?.catch) p.catch(() => {}); } catch {}
+}
 export function beep(tipo = 'fim') {
   try { if (navigator.audioSession?.type === 'playback') navigator.audioSession.type = 'transient'; } catch {} // depois do recado em vídeo: apito volta a só abaixar a música
   try { if (navigator.vibrate) navigator.vibrate(VIBRA[tipo] || VIBRA.fim); } catch {}
+  let c = null;
+  try { c = contexto(); acordarSom(); } catch { acRuim = true; armarSom(); }
+  if (!c || c.state !== 'running') { apitoReserva(tipo); return; } // contexto parado/quebrado: apita pelo plano B (antes saía mudo)
   try {
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
-    const g = ac.createGain(); g.gain.value = VOLUME[tipo] ?? .4; g.connect(ac.destination);
-    (SONS[tipo] || SONS.fim).forEach(([f, t, d]) => { const o = ac.createOscillator(); o.type = 'square'; const e = ac.createGain(); e.gain.setValueAtTime(0, ac.currentTime + t); e.gain.linearRampToValueAtTime(.6, ac.currentTime + t + .01); e.gain.setValueAtTime(.6, ac.currentTime + t + d - .02); e.gain.linearRampToValueAtTime(0, ac.currentTime + t + d); o.frequency.value = f; o.connect(e); e.connect(g); o.start(ac.currentTime + t); o.stop(ac.currentTime + t + d + .02); });
-  } catch {}
+    const g = c.createGain(); g.gain.value = VOLUME[tipo] ?? .4; g.connect(c.destination);
+    (SONS[tipo] || SONS.fim).forEach(([f, t, d]) => { const o = c.createOscillator(); o.type = 'square'; const e = c.createGain(); e.gain.setValueAtTime(0, c.currentTime + t); e.gain.linearRampToValueAtTime(.6, c.currentTime + t + .01); e.gain.setValueAtTime(.6, c.currentTime + t + d - .02); e.gain.linearRampToValueAtTime(0, c.currentTime + t + d); o.frequency.value = f; o.connect(e); e.connect(g); o.start(c.currentTime + t); o.stop(c.currentTime + t + d + .02); });
+  } catch { acRuim = true; armarSom(); apitoReserva(tipo); }
 }
 
 // Pede permissão de notificação uma vez, no 1º descanso (o toque dela no ⏱ conta como gesto).
@@ -192,7 +227,7 @@ export const chipDescanso = (() => {
         if (!ativo) {
           au.onended = null; au.loop = false; au.volume = 1; if (au.src !== montar()) au.src = faixa;
           try { au.currentTime = posicao(fimEm); } catch {} au.play().catch(() => {}); ativo = true; alvo = fimEm;
-          navigator.mediaSession.playbackState = 'playing'; ['play', 'pause', 'stop'].forEach(a => { try { navigator.mediaSession.setActionHandler(a, () => { try { au.play(); } catch {} }); } catch {} });
+          navigator.mediaSession.playbackState = 'playing'; ['play', 'pause', 'stop'].forEach(a => { try { navigator.mediaSession.setActionHandler(a, () => { try { au.play()?.catch?.(() => {}); } catch {} }); /* 23/12: sem erro solto no iPhone */ } catch {} });
         } else if (Math.abs(au.currentTime - posicao(fimEm)) > 1.2) { try { au.currentTime = posicao(fimEm); } catch {} if (au.paused) au.play().catch(() => {}); } // +15s/−15s ou atrasou: realinha
         alvo = fimEm;
         const m = Math.floor(resta / 60), sg = String(resta % 60).padStart(2, '0'), titulo = `${rotulo} · ${m}:${sg}`;
