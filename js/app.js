@@ -2937,6 +2937,14 @@ async function comprimir(file) {
   const desenha = (src, w, h) => { const r = Math.min(1, max / Math.max(w, h)); const c = document.createElement('canvas'); c.width = Math.round(w * r); c.height = Math.round(h * r); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
     return new Promise((res, rej) => c.toBlob(b => b ? res(new File([b], 'foto.jpg', { type: 'image/jpeg' })) : rej(new Error('toBlob vazio')), 'image/jpeg', .8)); };
   const erros = [];
+  // 23/12: Samsung salva foto em HEIC e o navegador do app não abre esse formato. Converte pra JPG antes (biblioteca só carrega quando precisa).
+  if (/hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name || '')) {
+    try {
+      if (!window.heic2any) await new Promise((ok, erro) => { const sc = document.createElement('script'); sc.src = 'js/vendor/heic2any.min.js'; sc.onload = ok; sc.onerror = () => erro(new Error('não carregou o conversor')); document.head.appendChild(sc); });
+      const jpg = await window.heic2any({ blob: file, toType: 'image/jpeg', quality: 0.85 });
+      file = new File([Array.isArray(jpg) ? jpg[0] : jpg], 'foto.jpg', { type: 'image/jpeg' });
+    } catch (e) { erros.push('heic: ' + (e?.message || e)); }
+  }
   try { const img = await createImageBitmap(file); try { return await desenha(img, img.width, img.height); } finally { img.close?.(); } } catch (e) { erros.push('bitmap: ' + (e?.message || e)); }
   try { const u = URL.createObjectURL(file); try { const im = new Image(); im.src = u; await im.decode(); return await desenha(im, im.naturalWidth, im.naturalHeight); } finally { URL.revokeObjectURL(u); } } catch (e) { erros.push('img: ' + (e?.message || e)); }
   db.registrarErro?.({ msg: 'foto não abriu: ' + erros.join(' | ').slice(0, 300), onde: 'comprimir', tela: rotaAtual, aparelho: `${file.type || '?'} ${Math.round(file.size / 1024)}KB ${navigator.userAgent.slice(0, 120)}` });
