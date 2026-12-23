@@ -564,7 +564,12 @@ async function rotinasAluna(alunaId, nome, go, { verAnt = false, alvo = null } =
   let dados; try { dados = await db.admin.rotinasDe(alunaId); } catch (e) { return toast(traduzErro(e), true); }
   const vistos = new Set(), ativas = [], antigas = [], programadas = [], hoje0 = hojeIso();
   // 15/12: rotina com início no futuro = programada (a aluna só vê no dia); a ativa é a mais recente que já começou
-  dados.planos.forEach(p => { if (p.inicio && p.inicio > hoje0) return programadas.push(p); const k = p.slot || 1; (vistos.has(k) ? antigas : (vistos.add(k), ativas)).push(p); });
+  // 23/12 (Igor, "igual o Mfit"): a ativa é a mais recente de cada planilha que ainda está no prazo; a que venceu e as substituídas vão pra Arquivadas
+  const ultimaDoSlot = new Set();
+  dados.planos.forEach(p => { if (p.inicio && p.inicio > hoje0) return programadas.push(p); const k = p.slot || 1;
+    if (vistos.has(k)) return antigas.push(p); vistos.add(k); ultimaDoSlot.add(p.id);
+    (p.fim && p.fim < hoje0 ? antigas : ativas).push(p); });
+  antigas.sort((a, b) => ((b.fim || b.inicio || '') > (a.fim || a.inicio || '') ? 1 : -1));
   programadas.sort((a, b) => (a.inicio > b.inicio ? 1 : -1));
   ativas.sort((a, b) => (a.slot || 1) - (b.slot || 1));
   const pf = dados.perfil || {}, sub = [OBJ_TXT[pf.objetivo] || pf.objetivo, NIVEL_TXT[pf.experiencia]].filter(Boolean).join(' | ');
@@ -572,23 +577,23 @@ async function rotinasAluna(alunaId, nome, go, { verAnt = false, alvo = null } =
   const status = p => { if (p.inicio && p.inicio > hoje) return `<span class="pill">programada · aparece pra ela em ${dataCheia(p.inicio)}</span>`; if (!p.fim) return ''; const n = dias(p.fim); return n < 0 ? `<span class="pill warn">venceu há ${pl(-n, 'dia', 'dias')}</span>` : n <= 5 ? `<span class="pill warn">vence ${n === 0 ? 'hoje' : n === 1 ? 'amanhã' : 'em ' + n + ' dias'}</span>` : `<span class="pill on">em dia</span>`; };
   const tit = p => esc(p.titulo && p.titulo !== NOME_PADRAO ? p.titulo : 'Treino mensal');
   const card = (p, velha) => `<div class="rot-card${velha ? ' velha' : ''}">
-      <button class="rot-abre" ${velha ? `data-rpdf="${p.id}"` : `data-rslot="${p.slot || 1}"`}>
+      <button class="rot-abre" ${velha ? `data-rver="${p.id}"` : `data-rslot="${p.slot || 1}"`}>
         <span class="rot-ico">${svg('treino')}</span>
         <span class="rot-tx"><b>${tit(p)}</b>
           ${p.inicio ? `<span class="rot-dt">${svg('cal')}${dataCheia(p.inicio)} – ${dataCheia(p.fim)}</span>` : '<span class="rot-dt">sem datas</span>'}
           ${sub ? `<span class="muted small">${esc(sub)}</span>` : ''}
           <span class="muted small">${(p.treinos || []).length ? (p.treinos || []).sort((a, b) => (a.letra || '').localeCompare(b.letra || '')).map(t => esc(t.letra + (t.nome ? ' ' + t.nome : ''))).join(' · ') : 'sem treinos'}</span>
-          ${velha ? '' : status(p)}</span>
+          ${velha ? (p.fim ? `<span class="pill">${p.fim < hoje ? 'terminou em ' + dataCheia(p.fim) : 'substituída'}</span>` : '') : status(p)}</span>
       </button>
       <details class="rot-menu"><summary aria-label="Mais opções">⋮</summary><div>
-        ${velha ? '' : `<button data-rslot="${p.slot || 1}">Editar</button><button data-rrenova="${p.slot || 1}">Renovar (nova rotina a partir desta)</button>`}
+        ${velha ? `<button data-rver="${p.id}">Ver treinos</button>${ultimaDoSlot.has(p.id) ? `<button data-rrenova="${p.slot || 1}">Renovar (nova rotina a partir desta)</button>` : ''}` : `<button data-rslot="${p.slot || 1}">Editar</button><button data-rrenova="${p.slot || 1}">Renovar (nova rotina a partir desta)</button>`}
         <button data-rpdf="${p.id}">Baixar PDF</button></div></details>
     </div>`;
   const livre = [1, 2, 3].find(n => !ativas.some(x => (x.slot || 1) === n));
   const corpo = `<button class="rot-criar" id="rotN">＋ Criar rotina</button>
-    ${ativas.length ? ativas.map(p => card(p, false)).join('') : '<p class="muted">Ela ainda não tem rotina. Cria a primeira aqui em cima.</p>'}
+    ${ativas.length ? ativas.map(p => card(p, false)).join('') : `<p class="muted">${antigas.length ? 'Nenhuma rotina no prazo agora. As que terminaram estão em Arquivadas, aqui embaixo: dá pra ver ou renovar.' : 'Ela ainda não tem rotina. Cria a primeira aqui em cima.'}</p>`}
     ${programadas.length ? `<p class="muted small" style="margin-top:10px">Programadas (${programadas.length}): já prontas, aparecem pra ela na data de início.</p>${programadas.map(p => card(p, true).replace('rot-card velha', 'rot-card').replace('</b>', '</b>' + status(p))).join('')}` : ''}
-    ${antigas.length ? `<button class="btn ghost sm" id="rotAnt">${verAnt ? 'Esconder anteriores' : `Anteriores (${antigas.length})`}</button>${verAnt ? `<p class="muted small">Rotinas que já foram substituídas. Toca pra baixar o PDF.</p>${antigas.map(p => card(p, true)).join('')}` : ''}` : ''}
+    ${antigas.length ? `<button class="btn ghost sm" id="rotAnt">${verAnt ? 'Esconder arquivadas' : `🗂 Arquivadas (${antigas.length})`}</button>${verAnt ? `<p class="muted small">Rotinas que já terminaram ou foram substituídas. Toca pra ver os treinos.</p>${antigas.map(p => card(p, true)).join('')}` : ''}` : ''}
 `;
   if (alvo) alvo.innerHTML = corpo;
   else overlay(`<div class="modal" id="rot" style="align-items:flex-start;overflow:auto"><div class="box rot-box">
@@ -603,11 +608,29 @@ async function rotinasAluna(alunaId, nome, go, { verAnt = false, alvo = null } =
   $('#rotAnt', box) && ($('#rotAnt', box).onclick = () => rotinasAluna(alunaId, nome, go, { verAnt: !verAnt, alvo }));
   $$('[data-rslot]', box).forEach(b => b.onclick = () => { closeOverlay(); editorTreino(alunaId, nome, go, { slot: +b.dataset.rslot }); });
   $$('[data-rrenova]', box).forEach(b => b.onclick = () => { closeOverlay(); editorTreino(alunaId, nome, go, { renovar: true, slot: +b.dataset.rrenova }); });
+  $$('[data-rver]', box).forEach(b => b.onclick = () => verRotina(b.dataset.rver, nome, { renovar: ultimaDoSlot.has(b.dataset.rver) ? () => { closeOverlay(); const p = dados.planos.find(x => x.id === b.dataset.rver); editorTreino(alunaId, nome, go, { renovar: true, slot: p?.slot || 1 }); } : null }));
   $$('[data-rpdf]', box).forEach(b => b.onclick = async () => {
     if (b.disabled) return; b.disabled = true; const rot = b.innerHTML; if (b.tagName === 'BUTTON' && !b.classList.contains('rot-abre')) b.textContent = 'Gerando PDF…';
     try { const pl0 = await db.admin.planoPorId(b.dataset.rpdf); await pdfDaAluna(pl0?.treinos || [], nome, pl0?.inicio || pl0?.mes || hoje); } catch (e) { toast('Não deu pra gerar o PDF agora. Tenta de novo.', true); }
     if (b.isConnected) { b.disabled = false; b.innerHTML = rot; }
   });
+}
+// Ver uma rotina arquivada (só leitura): os treinos e exercícios como estavam, com PDF e "Renovar" se for a última daquela planilha
+async function verRotina(id, nome, { renovar = null } = {}) {
+  let p; try { p = await db.admin.planoPorId(id); } catch (e) { return toast(traduzErro(e), true); }
+  if (!p) return toast('Não achei essa rotina.', true);
+  const tr = (p.treinos || []).slice().sort((a, b) => (a.letra || '').localeCompare(b.letra || ''));
+  const ex = (e, j, a) => { const bi = e.biset_com || a[j - 1]?.biset_com === j + 1; return `<div class="row" style="gap:10px;padding:8px 0;border-top:1px solid #26262a${bi ? ';border-left:3px solid var(--accent);padding-left:8px' : ''}"><b style="min-width:1.4rem;color:var(--muted)">${j + 1}</b><div style="flex:1;min-width:0"><b>${esc(e.nome)}</b><span class="muted small" style="display:block">${esc(String(e.series || ''))}x ${esc(String(e.reps || ''))}${e.descanso_s ? ' · descanso ' + e.descanso_s + 's' : ''}${bi ? ' · bi-set' : ''}</span>${e.dica ? `<span class="small" style="display:block">${esc(e.dica)}</span>` : ''}${e.alternativa ? `<span class="muted small" style="display:block">Ou: ${esc(e.alternativa)}</span>` : ''}</div></div>`; };
+  const c = document.createElement('div'); c.className = 'modal camada'; c.style.cssText = 'align-items:flex-start;overflow:auto;z-index:55';
+  c.innerHTML = `<div class="box rot-box" style="margin:20px 0">
+    <div class="row between"><div><h2>${esc(p.titulo && p.titulo !== NOME_PADRAO ? p.titulo : 'Treino mensal')}</h2><p class="muted small">${esc(nome)}${p.inicio ? ' · ' + dataCheia(p.inicio) + ' – ' + dataCheia(p.fim) : ''} · arquivada</p></div><button class="btn ghost sm" id="vrF" style="width:auto">Fechar</button></div>
+    <div class="row" style="gap:8px">${renovar ? '<button class="btn sm" id="vrR" style="flex:1">Renovar a partir desta</button>' : ''}<button class="btn ghost sm" id="vrP" style="flex:1">Baixar PDF</button></div>
+    ${tr.length ? tr.map(t => `<div class="card" style="margin:0"><b style="color:var(--accent-t)">Treino ${esc(t.letra || '')}${t.nome ? ' · ' + esc(t.nome) : ''}</b>${t.duracao_min ? `<span class="muted small"> · ~${t.duracao_min} min</span>` : ''}${(t.exercicios || []).length ? t.exercicios.map(ex).join('') : '<p class="muted small">sem exercícios</p>'}</div>`).join('') : '<p class="muted">Essa rotina não tem treinos.</p>'}
+  </div>`;
+  $('#overlay').appendChild(c);
+  $('#vrF', c).onclick = () => c.remove();
+  $('#vrP', c).onclick = async () => { $('#vrP', c).disabled = true; await pdfDaAluna(tr, nome, p.inicio || p.mes || hojeIso()); if (c.isConnected) $('#vrP', c).disabled = false; };
+  if ($('#vrR', c)) $('#vrR', c).onclick = () => { c.remove(); renovar(); };
 }
 async function pdfDaAluna(treinos, nome, ini) {
   const b = $('#pdfAl'), rot = b?.textContent; if (b) { if (b.disabled) return; b.disabled = true; b.textContent = 'Gerando PDF…'; }

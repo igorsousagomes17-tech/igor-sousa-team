@@ -14,7 +14,13 @@ for (const [nome, vp] of [['cel', { width: 375, height: 812 }], ['pc', { width: 
   ok(!!(await p.$('#pa .rot-criar')), nome + ': tela de rotinas abriu com "Criar rotina"');
   const txt = await p.textContent('#pa'); ok(/\d{2}\/\d{2}\/\d{4} – \d{2}\/\d{2}\/\d{4}/.test(txt), nome + ': mostra o período'); ok(/Redução de gordura\/hipertrofia \| Intermediário/.test(txt), nome + ': mostra objetivo | nível');
   await p.screenshot({ path: `${D}/rotinas-${nome}.png`, fullPage: true });
-  await p.click('#rotAnt'); await w(500); ok((await p.$$('#pa .rot-card.velha')).length === 2, nome + ': anteriores aparecem');
+  ok((await p.$$('#pa .rot-card:not(.velha)')).length === 1 && /Arquivadas \(3\)/.test(await p.textContent('#rotAnt')), nome + ': a que venceu sai das ativas e vai pra Arquivadas (23/12)');
+  await p.click('#rotAnt'); await w(500); ok((await p.$$('#pa .rot-card.velha')).length === 3, nome + ': arquivadas aparecem');
+  ok(/terminou em/.test(await p.textContent('#pa')), nome + ': arquivada mostra quando terminou');
+  await p.click('#pa .rot-card.velha .rot-abre >> nth=0'); await w(700);
+  const vr = await p.textContent('.rot-box >> nth=-1'); ok(/arquivada/.test(vr) && /Treino A/.test(vr) && /Renovar a partir desta/.test(vr), nome + ': toca na arquivada e vê os treinos, com Renovar');
+  await p.screenshot({ path: `${D}/rotinas-${nome}-arquivada.png`, fullPage: true });
+  await p.click('#vrF'); await w(300);
   await p.click('#pa .rot-card:not(.velha) .rot-menu summary'); await w(300); await p.screenshot({ path: `${D}/rotinas-${nome}-menu.png` });
   await p.click('#pa .rot-menu[open] [data-rslot]'); await w(1200); ok(!!(await p.$('#pdfAl')), nome + ': Editar abre o editor');
   await ctx.close();
