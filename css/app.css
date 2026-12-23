@@ -828,3 +828,6 @@ html.letra-g .home-rank .rk b,html.letra-gg .home-rank .rk b{white-space:normal!
 .gs-graf svg{width:100%;max-width:460px;display:block;margin:auto}.gs-graf text{fill:var(--fg);font:700 13px Barlow,sans-serif}.gs-graf text.d{fill:var(--muted);font-weight:500;font-size:12px}
 .gs-tab{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 16px;margin-top:6px}.gs-tab div{display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line);font-size:.875rem}
 @media (min-width:1024px){.gs-cls{grid-template-columns:repeat(6,1fr)}}
+#gs .chips,.gs-box .chips{flex-wrap:wrap;overflow:visible}#paGs .pill{flex:0 0 auto}#paGs .linhacard>span:first-child{min-width:0;flex:1}
+@media (max-width:480px){.pa-abas{gap:0}.pa-abas button{padding:12px 2px;font-size:.8125rem}}
+#anivers .linhacard>span b{display:block}#anivers .btn{white-space:nowrap}
