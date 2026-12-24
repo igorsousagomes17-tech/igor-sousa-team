@@ -25,7 +25,7 @@ const S = { user: null, perfil: null, plano: null, programas: null, sessao: null
 
 // Versão nova do app: o celular baixa em segundo plano e, quando ela assume, recarrega sozinho (no máximo 1 vez).
 // Sem isso o app instalado continuava mostrando a versão antiga até fechar e abrir 2 vezes.
-const TELA_CALMA = /^(#(home|entrada|login|treino|videos|pontos|evolucao|perfil|comunidade|lib)?)$/; let recarregarDepois = false;
+const TELA_CALMA = /^(#(home|entrada|login|treino|videos|pontos|evolucao|perfil|comunidade|lib|admin|corridaAlunas|leiturasAdmin)?)$/; let recarregarDepois = false; // 24/12: o painel do Igor também recarrega sozinho na versão nova (ele ficava preso na antiga)
 if ('serviceWorker' in navigator) {
   const tinha = !!navigator.serviceWorker.controller; let recarregou = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (!tinha || recarregou) return; recarregou = true; if (!TELA_CALMA.test(location.hash) || document.querySelector('.modal')) { recarregarDepois = true; return; } location.reload(); }); // no meio do treino, da aula, do card ou da anamnese: espera ela voltar pra uma aba
@@ -2283,7 +2283,8 @@ routes.corridaRevisar = async (id, pedEditado = null) => {
   const R = await importaCorrida(); if (!R) return;
   let ped = pedEditado; if (!ped) { const l = await db.corridaPedidos.pendentes().catch(() => []); ped = l.find(x => x.id === id); }
   if (!ped && db.corridaPedidos.porId) ped = await db.corridaPedidos.porId(id).catch(() => null); // planilha já liberada (aba Planilhas de corrida)
-  if (!ped || !['aguardando', 'aprovado'].includes(ped.status)) { toast('Essa planilha já foi conferida.'); return go('admin', null, { hist: false }); }
+  if (ped && !ped.status && !pedEditado) ped.status = 'aguardando'; // veio da lista de pendentes
+  if (!ped || !['aguardando', 'aprovado'].includes(ped.status)) { db.registrarErro?.({ msg: 'conferir corrida: ' + (ped ? 'status ' + ped.status : 'não achou ' + id), onde: 'corridaRevisar', tela: 'corridaRevisar' }); toast('Essa planilha já foi conferida.'); return go('admin', null, { hist: false }); }
   const rev = { ped, nome: String(ped.profiles?.nome || 'aluna').split(' ')[0], perfil: ped.profiles || {}, ver: ped.status === 'aprovado' };
   if (rev.ver) ped.inicioOrig = ped.inicioOrig || ped.cfg?.inicio; // ajuste de planilha em andamento não recomeça do zero
   const c = rev.ver ? { ...ped.cfg } : ajustaInicio(R, ped.cfg); // liberada: a data de início é a dela, não muda
