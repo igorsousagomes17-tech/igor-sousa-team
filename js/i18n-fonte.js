@@ -2454,4 +2454,6 @@ export default {
   "{n} dias de leitura": ["{n} days of reading", "{n} días de lectura", "读了 {n} 天", "{n} दिन की पढ़ाई", "{n} jours de lecture"],
   "Preparando a foto…": ["Preparing the photo…", "Preparando la foto…", "正在处理照片…", "फ़ोटो तैयार हो रही है…", "Préparation de la photo…"],
   "Espera a foto terminar de carregar.": ["Wait for the photo to finish loading.", "Espera a que la foto termine de cargar.", "请等照片加载完成。", "फ़ोटो लोड होने तक रुको।", "Attends que la photo finisse de charger."],
+  "Posta seu treino: +10 pts": ["Post your workout: +10 pts", "Publica tu entreno: +10 pts", "发布你的训练：+10 分", "अपनी ट्रेनिंग पोस्ट करो: +10 पॉइंट", "Publie ta séance : +10 pts"],
+  "Livro lido: +200 pts": ["Book finished: +200 pts", "Libro leído: +200 pts", "读完一本书：+200 分", "किताब पूरी: +200 पॉइंट", "Livre lu : +200 pts"],
 }
