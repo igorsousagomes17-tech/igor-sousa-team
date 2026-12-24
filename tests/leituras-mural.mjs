@@ -27,7 +27,7 @@ async function abrir(email, init) { const ctx=await b.newContext({locale:'pt-BR'
 { const { ctx, p } = await abrir('ana@demo.com', () => localStorage.setItem('demo:muralAvisosDemo', JSON.stringify([{ nome:'Marcela D.', emoji:'👏', em:new Date().toISOString() }])));
   await p.waitForTimeout(600);
   ok(/Marcela D\. deixou 👏 no seu post/.test(await p.innerText('#muralAviso').catch(()=>'')), 'Início avisa quem reagiu no post dela');
-  await p.click('#muralHome'); await p.waitForTimeout(1000);
+  await p.click('#muralHome [data-go="mural"]'); await p.waitForTimeout(1000);
   let tx = await p.innerText('body'); ok(/Mural do time/i.test(tx) && /Fixado/i.test(tx) && /Coach/i.test(tx), 'mural abre com o post fixado do Igor');
   await p.click('#muPost'); await p.fill('#muT','Perna feita hoje 🦵🔥'); await p.click('#muOk'); await p.waitForTimeout(1200);
   tx = await p.innerText('body'); ok(/Perna feita hoje/.test(tx) && /\+10 pontos/.test(tx), 'postou e ganhou +10');
