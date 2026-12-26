@@ -235,8 +235,9 @@ export function htmlTime(d) {
 // compara com ela mesma: mês passado até o mesmo dia e o recorde dela.
 export function voceContraVoce(meu) {
   if (!meu) return '';
-  const { mes, antes, recorde } = meu, dif = mes - antes;
-  const frase = mes > 0 && recorde > mes && recorde - mes <= 3 ? t('Faltam {n} pra bater seu recorde ({r} num mês).', { n: recorde - mes, r: recorde })
+  const { mes, antes, recorde, passado = 0 } = meu, dif = mes - antes;
+  const frase = new Date().getDate() <= 3 && dif <= 0 ? (passado ? t('Mês passado você fez {n}. Mês novo, contagem nova: bora!', { n: tp(passado, '{n} treino', '{n} treinos') }) : t('Mês novo, contagem nova: bora começar!')) /* 26/12 (Bia, Carla): no dia 1º comparava 1 dia com 1 dia e soava cobrança */
+    : mes > 0 && recorde > mes && recorde - mes <= 3 ? t('Faltam {n} pra bater seu recorde ({r} num mês).', { n: recorde - mes, r: recorde })
     : dif > 0 ? t('{n} a mais que o mês passado até hoje 💪', { n: tp(dif, '{n} treino', '{n} treinos') })
     : dif === 0 && mes > 0 ? t('Igual ao mês passado até hoje. Mais um e você passa!')
     : dif < 0 ? t('Mês passado até hoje foram {n}. Bora chegar lá!', { n: antes })
@@ -247,6 +248,6 @@ export function htmlRankHome(d, meu) {
   const medalha = i => ['🥇', '🥈', '🥉'][i] || `${i + 1}º`, lista = rankComEmpate(d), top3 = lista.filter(x => x.i < 3).slice(0, 3), eu = lista.find(x => x.r.eu);
   if (!lista.length) return `<b style="font-size:0.9375rem">🏆 ${t('Ranking do mês')}</b><p class="muted">${t('O ranking começa com o primeiro treino do mês.')}</p>`;
   return `<div class="row between" style="align-items:baseline"><b style="font-size:0.9375rem">🏆 ${t('Ranking do mês')}</b><span class="small" style="color:var(--accent-t);font-weight:700">${t('ver tudo')} ›</span></div>
-    <div class="rank" style="margin-top:6px">${top3.map(({ r, i }) => `<div class="rk ${r.eu ? 'eu' : ''}" style="padding:3px 6px"><span class="md">${medalha(i)}</span><b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.nome)}</b>${r.eu ? `<span class="pill on" style="font-size:0.6875rem;flex-shrink:0">${t('você')}</span>` : '' /* 19/12 (Márcia): o selo ficava dentro do corte ("Ana P. V…") */}<span class="n">${tp(r.n, '{n} treino', '{n} treinos')}</span></div>`).join('')}</div>
+    <div class="rank" style="margin-top:6px">${top3.map(({ r, i }) => `<div class="rk ${r.eu ? 'eu' : ''}" style="padding:3px 6px"><span class="md">${medalha(i)}</span><b style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(r.nome)}</b>${r.eu ? `<span class="pill on" style="font-size:0.6875rem;flex-shrink:0">${t('você')}</span>` : '' /* 19/12 (Márcia): o selo ficava dentro do corte ("Ana P. V…") */}<span class="n">${tp(r.n, '{n} treino', '{n} treinos')}</span></div>`).join('')}</div>
     ${top3.includes(eu) ? `<p class="muted small" style="margin-top:4px">${t('Top 3 ganha +{a}, +{b} e +{c} pontos no dia 1º.', { a: num(BONUS_RANKING[0]), b: num(BONUS_RANKING[1]), c: num(BONUS_RANKING[2]) })}</p>` : voceContraVoce(meu)}`;
 }

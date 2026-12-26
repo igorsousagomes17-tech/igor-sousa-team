@@ -813,3 +813,10 @@ html.letra-g .home-rank .rk b,html.letra-gg .home-rank .rk b{white-space:normal!
 .pr-l{display:flex;gap:18px;flex-wrap:wrap}.pr-l button{background:none;border:0;padding:0;min-height:44px;color:var(--muted);font-size:.875rem;text-decoration:underline}
 .btn.sm.pr-w{width:100%}.pr-lista{max-height:52vh;overflow-y:auto}.pr-c{display:flex;gap:6px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.pr-c>div{flex:1;min-width:0}.pr-c .btn{padding:9px 10px}
 .pr-f{display:grid;grid-template-columns:minmax(0,1fr) auto 84px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:.9375rem}.pr-f .btn{width:100%;padding:8px 4px}.pr-v{font-family:var(--display);font-size:1.5rem;font-weight:800}.pr-dias{display:flex;gap:4px}.pr-dias .pill{flex:1;min-height:44px;padding:4px 0;letter-spacing:0}
+/* 26/12 (rodada das críticas) */
+.mpill{min-height:44px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:6px 12px} /* Mural: reações, ⋯, 💬 e 🗑 com 44 px (Márcia, Júlia) */
+.sugpill{text-transform:none;letter-spacing:0;font-weight:500;min-height:44px;color:var(--fg)} /* sugestões do recado sem CAIXA ALTA (Bia) */
+body:has(.toast.sess.fixo.on) .view.sessao{padding-bottom:140px} /* aviso da volta da pausa não cobre "Parar o treino antes do fim" (Renata) */
+.tabs .tab{flex:1 1 0;min-width:0;padding-left:2px;padding-right:2px;overflow-wrap:anywhere} /* zoom do celular + letra Maior: as 5 abas sempre cabem (Márcia) */
+html.letra-gg .home-atalhos{grid-template-columns:1fr}
+@media (max-width:340px){html.letra-g .home-atalhos{grid-template-columns:1fr}}

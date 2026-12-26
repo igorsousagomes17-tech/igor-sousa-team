@@ -56,9 +56,9 @@ let puxadosMock = [];
 export async function cardioImportar(itens) { await wait(); let novos = 0; for (const i of itens || []) if (!puxadosMock.includes(i.id)) { puxadosMock.push(i.id); novos++; natalMock.cardio_min = (natalMock.cardio_min || 0) + Math.round(i.seg / 60); } window.__cardioImportado = puxadosMock.slice(); return { novos, ja: puxadosMock.slice(), natal: natalMock.inscrita ? natalCheio() : null }; }
 export async function cardioPuxados() { return puxadosMock.slice(); }
 export async function natalPainel() { await wait(); return []; }
-export async function timeAmigas() { await wait(); return [{ id: 'm1', nome: 'Marcela D.', dupla: true }, { id: 'm2', nome: 'Júlia S.', dupla: false }]; }
-export async function recadoEnviar(para, texto) { await wait(); window.__recados = [...(window.__recados || []), { para, texto }]; return { ok: true, missao: true }; }
-export async function recadosMeus() { return LS.get('recadosDemo', []); }
+export async function timeAmigas() { await wait(); semRede(); return [{ id: 'm1', nome: 'Marcela D.', dupla: true }, { id: 'm2', nome: 'Júlia S.', dupla: false }]; }
+export async function recadoEnviar(para, texto) { await wait(); semRede(); window.__recados = [...(window.__recados || []), { para, texto }]; return { ok: true, missao: true }; }
+export async function recadosMeus() { return LS.get('recadosDemo', []); } // cada recado do demo pode ter de_id (como o banco depois da 049)
 export async function recadoLido(id) { LS.set('recadosDemo', LS.get('recadosDemo', []).filter(r => r.id !== id)); }
 export async function minhaDupla() { await wait(); return { parceira: 'Marcela D.', eu: 5, ela: 7, meta: 12, bonus: 40 }; }
 export async function programaDesafio() { await wait(); const { DESAFIO, DESAFIO_TREINOS } = await import('./desafio.js'); return { slug: DESAFIO.slug, titulo: 'Desafio 21 dias', capa_url: 'icons/casa_s.jpg', programa_treinos: DESAFIO_TREINOS.map((t, i) => ({ id: 'dz' + i, ordem: i, ...t })) }; }
@@ -275,24 +275,24 @@ export const presencial = {
 // Leituras e mural (demo)
 const LIV = () => LS.get('livros', []), setLiv = v => LS.set('livros', v);
 export const livros = {
-  async meus() { return LIV().filter(l => !l.anulado); },
+  async meus() { semRede(); return LIV().filter(l => !l.anulado); },
   async foto(blob) { return 'blob:livro-' + Date.now(); },
-  async comecar(titulo, autor, foto) { const ini = LS.get('livroIniDemo', null) || new Date().toISOString().slice(0, 10); const l = { id: 'l' + Date.now(), titulo, autor, foto_ini: foto, iniciado_em: ini, terminado_em: null, pontos: 0 }; setLiv([l, ...LIV()]); return { ok: true, id: l.id }; },
-  async terminar(id, foto) { const l = LIV().find(x => x.id === id); const dias = Math.round((Date.now() - new Date(l.iniciado_em + 'T12:00:00')) / 86400000); const pts = dias >= 5 ? 200 : 0; setLiv(LIV().map(x => x.id === id ? { ...x, terminado_em: new Date().toISOString().slice(0, 10), foto_fim: foto, pontos: pts } : x)); if (pts) { const p = state.perfil; if (p) p.pontos = (p.pontos || 0) + pts; } return { ok: true, dias: Math.max(1, dias), pontos: pts, sem_ponto: pts ? null : 'rapido' }; },
-  async desistir(id) { setLiv(LIV().filter(x => x.id !== id)); return {}; },
+  async comecar(titulo, autor, foto) { semRede(); const ini = LS.get('livroIniDemo', null) || new Date().toISOString().slice(0, 10); const l = { id: 'l' + Date.now(), titulo, autor, foto_ini: foto, iniciado_em: ini, terminado_em: null, pontos: 0 }; setLiv([l, ...LIV()]); return { ok: true, id: l.id }; },
+  async terminar(id, foto) { semRede(); const l = LIV().find(x => x.id === id); const dias = Math.round((Date.now() - new Date(l.iniciado_em + 'T12:00:00')) / 86400000); const pts = dias >= 5 ? 200 : 0; setLiv(LIV().map(x => x.id === id ? { ...x, terminado_em: new Date().toISOString().slice(0, 10), foto_fim: foto, pontos: pts } : x)); if (pts) { const p = state.perfil; if (p) p.pontos = (p.pontos || 0) + pts; } return { ok: true, dias: Math.max(1, dias), pontos: pts, sem_ponto: pts ? null : 'rapido' }; },
+  async desistir(id) { semRede(); setLiv(LIV().filter(x => x.id !== id)); return {}; },
   async todos() { return LIV().map(l => ({ ...l, profiles: { nome: 'Ana Demo' } })); },
-  async anular(id) { setLiv(LIV().map(x => x.id === id ? { ...x, anulado: true } : x)); return { ok: true, tirou: 200 }; }
+  async anular(id) { semRede(); setLiv(LIV().map(x => x.id === id ? { ...x, anulado: true } : x)); return { ok: true, tirou: 200 }; }
 };
 const POS = () => LS.get('mural', [{ id: 'p0', texto: 'Bora time! Semana de Natal sem desculpa 🎄💪', foto: null, fixado: true, criado_em: new Date(Date.now() - 7200e3).toISOString(), meu: false, do_igor: true, autor: 'Igor Sousa', reacoes: { '🔥': 4 }, minhas: [], n_coment: 1, comentarios: [{ id: 'c0', texto: 'Bora!!', autor: 'Marcela D.', meu: false }] }, { id: 'p1', texto: 'Treino de perna feito ✅ cansada mas feliz', foto: null, fixado: false, criado_em: new Date(Date.now() - 3600e3).toISOString(), meu: false, do_igor: false, autor: 'Marcela D.', reacoes: { '👏': 2 }, minhas: [], n_coment: 0, comentarios: [] }]), setPos = v => LS.set('mural', v);
 export const mural = {
-  async lista() { return { posts: POS().filter(p => !p.removido).sort((a, b) => (b.fixado - a.fixado) || (a.criado_em < b.criado_em ? 1 : -1)), admin: state.perfil?.role === 'admin' }; },
+  async lista() { semRede(); return { posts: POS().filter(p => !p.removido).sort((a, b) => (b.fixado - a.fixado) || (a.criado_em < b.criado_em ? 1 : -1)), admin: state.perfil?.role === 'admin' }; },
   async foto() { return 'demo/posts/x.jpg'; },
   async urls() { return {}; },
-  async postar(texto, foto) { const novo = { id: 'p' + Date.now(), texto, foto, fixado: false, criado_em: new Date().toISOString(), meu: true, do_igor: state.perfil?.role === 'admin', autor: 'Ana D.', reacoes: {}, minhas: [], n_coment: 0, comentarios: [] }; setPos([novo, ...POS()]); const ja = LS.get('muralPtsDia', '') === new Date().toISOString().slice(0, 10); LS.set('muralPtsDia', new Date().toISOString().slice(0, 10)); return { ok: true, id: novo.id, pontos: ja ? 0 : 10 }; },
-  async reagir(post, emoji) { let marcou = false; setPos(POS().map(p => { if (p.id !== post) return p; const tem = p.minhas.includes(emoji); marcou = !tem; const r = { ...p.reacoes, [emoji]: Math.max(0, (p.reacoes[emoji] || 0) + (tem ? -1 : 1)) }; return { ...p, reacoes: r, minhas: tem ? p.minhas.filter(e => e !== emoji) : [...p.minhas, emoji] }; })); return { ok: true, marcou }; },
-  async comentar(post, texto) { setPos(POS().map(p => p.id === post ? { ...p, n_coment: p.n_coment + 1, comentarios: [...p.comentarios, { id: 'c' + Date.now(), texto, autor: 'Ana D.', meu: true }] } : p)); return { ok: true }; },
-  async apagar(post, com) { setPos(POS().map(p => p.id !== post ? p : com ? { ...p, n_coment: p.n_coment - 1, comentarios: p.comentarios.filter(c => c.id !== com) } : { ...p, removido: true })); return { ok: true }; },
-  async denunciar(post) { setPos(POS().map(p => p.id === post ? { ...p, removido: true } : p)); return { ok: true }; },
+  async postar(texto, foto) { semRede(); const novo = { id: 'p' + Date.now(), texto, foto, fixado: false, criado_em: new Date().toISOString(), meu: true, do_igor: state.perfil?.role === 'admin', autor: 'Ana D.', reacoes: {}, minhas: [], n_coment: 0, comentarios: [] }; setPos([novo, ...POS()]); const ja = LS.get('muralPtsDia', '') === new Date().toISOString().slice(0, 10); LS.set('muralPtsDia', new Date().toISOString().slice(0, 10)); return { ok: true, id: novo.id, pontos: ja ? 0 : 10 }; },
+  async reagir(post, emoji) { semRede(); let marcou = false; setPos(POS().map(p => { if (p.id !== post) return p; const tem = p.minhas.includes(emoji); marcou = !tem; const r = { ...p.reacoes, [emoji]: Math.max(0, (p.reacoes[emoji] || 0) + (tem ? -1 : 1)) }; return { ...p, reacoes: r, minhas: tem ? p.minhas.filter(e => e !== emoji) : [...p.minhas, emoji] }; })); return { ok: true, marcou }; },
+  async comentar(post, texto) { semRede(); setPos(POS().map(p => p.id === post ? { ...p, n_coment: p.n_coment + 1, comentarios: [...p.comentarios, { id: 'c' + Date.now(), texto, autor: 'Ana D.', meu: true }] } : p)); return { ok: true }; },
+  async apagar(post, com) { semRede(); setPos(POS().map(p => p.id !== post ? p : com ? { ...p, n_coment: p.n_coment - 1, comentarios: p.comentarios.filter(c => c.id !== com) } : { ...p, removido: true })); return { ok: true }; },
+  async denunciar(post) { semRede(); setPos(POS().map(p => p.id === post ? { ...p, removido: true } : p)); return { ok: true }; },
   async moderar(post, acao) { setPos(POS().map(p => ({ ...p, fixado: acao === 'fixar' ? p.id === post : acao === 'desafixar' && p.id === post ? false : p.fixado }))); return { ok: true }; },
   async avisos() { return LS.get('muralAvisosDemo', []); }
 };

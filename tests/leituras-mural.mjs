@@ -14,7 +14,7 @@ async function abrir(email, init) { const ctx=await b.newContext({locale:'pt-BR'
   ok(!!(await p.$('[data-go="leituras"]')), 'Evolução tem o card Leituras');
   await p.click('[data-go="leituras"]'); await p.waitForTimeout(700);
   await p.click('#livNovo'); await p.fill('#livT','Hábitos Atômicos'); await p.fill('#livA','James Clear');
-  ok(await p.$eval('#livOk', x=>x.disabled), 'sem foto o Registrar fica apagado');
+  await p.click('#livOk'); await p.waitForTimeout(300); ok(/falta a foto/i.test(await p.innerText('#m')), 'sem foto o Registrar diz que falta a foto (26/12: antes ficava apagado sem explicar)');
   await p.setInputFiles('.livF >> nth=1', { name:'c.png', mimeType:'image/png', buffer: png }); await p.waitForTimeout(500);
   await p.click('#livOk'); await p.waitForTimeout(900);
   let tx = await p.innerText('body'); ok(/Lendo agora/i.test(tx) && /Hábitos Atômicos/.test(tx) && /1[12] dias de leitura/.test(tx), 'livro aparece em "Lendo agora" com os dias');

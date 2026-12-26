@@ -9,6 +9,15 @@ import * as W from './agua.js';
 export const INICIO = '2026-12-10', FIM = '2026-12-24';
 const hojeStr = () => W.diaDe();
 export const noAr = () => hojeStr() <= FIM; // depois do Natal o card some do Início
+export const encerrado = () => hojeStr() > FIM && hojeStr() <= '2026-12-31'; // 26/12 (Júlia, Márcia): até o fim do ano, card com o resultado dela
+export function cardFim(st) {
+  if (!st?.inscrita) return '';
+  const completos = (st.dias || []).filter(d => d.treino && d.agua && d.cardio).length, todos = completos >= 15;
+  return `<div class="card natal" id="natalFim"><div class="natal-neve" aria-hidden="true">🎄</div><b style="font-size:1.0625rem">${t('O Desafio de Natal acabou!')}</b>
+    <p style="margin-top:4px">${t('Você fechou {n} de 15 dias com as 3 metas e fez {p} pontos no desafio.', { n: completos, p: st.pontos || 0 })}</p>
+    <p class="muted small" style="margin-top:4px">${todos ? t('👕 Você ganhou a camiseta do time! O Igor fala com você pra combinar a entrega.') : t('Cada meta que você fez já entrou no seu saldo da Loja. Valeu por treinar com o time no Natal!')}</p>
+    <button class="btn ghost sm mt" id="natalFimOk" style="width:100%">${t('Valeu! 💪')}</button></div>`;
+}
 const TAMANHOS = ['PP', 'P', 'M', 'G', 'GG'];
 const CARDIOS = [['esteira', '🚶 Esteira/caminhada'], ['corrida', '🏃 Corrida'], ['bike', '🚴 Bike'], ['escada', '🪜 Escada'], ['eliptico', '⚙️ Elíptico'], ['outro', '✨ Outro']];
 const diaN = d => +String(d).slice(8, 10);

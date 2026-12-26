@@ -88,3 +88,8 @@ voltar não reabre o card, "Ver mais treinos", 288 px com letra Maior no desafio
 `tests/rodada-1912.mjs` testa a rodada 19/12 (treino que vira o dia pergunta em que dia conta e grava lá, água do Início conta no Natal, camiseta só pra quem ainda pode ganhar,
 Pontos pelo Início sem acender Evolução, Nutri com opções na troca e PDF com uma mensagem só, busca "tríceps" pelo nome, Biblioteca do Igor, vídeo com capa e sem baixar antes do ▶,
 quedas do drop arredondadas, PDF "+ 1 opcional", registro do mês em 300 px com letra Maior): `W=360 OUT=/tmp/shots node tests/rodada-1912.mjs`.
+
+`tests/rodada-2612.mjs` testa a rodada 26/12 (Leituras pelo Início volta pro Início, "Registrar" sem foto diz o que falta, "Terminei" antes de 5 dias pergunta, "Desistir" funciona;
+recado "Responder" vai pra quem mandou e só some depois de enviar, sem sugestão de Natal e sem caixa alta; Mural com botões de 44 px, sem Denunciar no post do Igor, apagar/denunciar perguntam,
+2º post diz que o +10 já entrou, rascunho do post volta depois de recarregar, sem sinal mostra o último mural; Histórico de pontos com "Livro anulado pelo Igor −200"; treino vencido "venceu" na aba Treino;
+voltar do celular com pop-up aberto no app recém-aberto fecha o pop-up e o recado digitado volta): `W=360 OUT=/tmp/shots node tests/rodada-2612.mjs`.
