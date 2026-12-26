@@ -978,7 +978,7 @@ Crítico de 20/12: no dia 25 o card do Natal sumia do Início sem resultado nenh
 - [x] Painel do Igor: botão 🎄 Natal fica até 31/12 e mostra "Resultado final: 👕 camiseta pra … (tamanho) · 🥇 mais pontos: …".
 - [x] Textos novos nos 6 idiomas. SW v143 (rebase no main de 26/12, v142; Pagamentos/mfit-leva1 vai precisar de v144 e de outro número de migração).
 - [ ] Opcional, com o ok do Igor: rodar `supabase/migracao-050-natal-painel-final.sql` (painel confere o treino/cardio de todas antes de listar; em 23/12 havia 3 treinos feitos ainda sem meta porque a aluna não abriu o app).
-- [ ] Opcional, com o ok do Igor: rodar a 044 hoje; sem ela, o que ficou guardado sem sinal no dia 24 e só sobe no dia 25 é recusado (fora do período).
+- [x] 044 fica de fora (26/12): depois do dia 25 ela não aceita mais nada (só hoje ou ontem, dentro de 10–24/12), então não muda o resultado.
 - [ ] Prêmio de quem fez mais pontos: o Igor ainda não definiu (09/12: "vou pensar no que eu vou dar"); a tela diz "O Igor fala com quem ficou no topo sobre o prêmio especial".
 - [ ] Testes de navegador não rodaram aqui (sem Playwright no container); conferido com render em Node nas datas 23/12, 25/12, 31/12 e 01/01. tests/natal.mjs depende da data real: depois do dia 24 o card "Quero participar" não aparece mais (esperado).
 - Camiseta pra quem entrou atrasada (pendência de 12/12): na prática não muda nada, as 5 que entraram depois do dia 10 têm 0 dias com as 3 metas; a regra segue "todos os dias desde 10/12".
