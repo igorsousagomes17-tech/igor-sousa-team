@@ -426,7 +426,7 @@ export const admin = {
     const base = 'id,aluna_id,titulo,finalizada_em,esforco,nota,comentario,resposta_igor,exercicios_feitos,exercicios_total,duracao_s,profiles!sessoes_aluna_id_fkey(nome,plano)', comResp = base + ',resposta_aluna,resposta_aluna_em,resposta_aluna_lida_em,fc_media,kcal_relogio';
     const sinal = 'comentario.not.is.null,nota.lte.4,esforco.gte.9';
     const busca = sel => Promise.all([
-      sb.from('sessoes').select(sel).not('finalizada_em', 'is', null).or(sinal).is('resposta_igor', null).order('finalizada_em', { ascending: true }).limit(200),
+      sb.from('sessoes').select(sel).not('finalizada_em', 'is', null).or(sinal).is('resposta_igor', null).is('respondida_em', null).order('finalizada_em', { ascending: true }).limit(200), // 27/12: resolvido sem resposta (respondida_em sem resposta_igor) sai da lista
       sb.from('sessoes').select(sel).not('finalizada_em', 'is', null).or(sinal).not('resposta_igor', 'is', null).order('finalizada_em', { ascending: false }).limit(10),
       // resposta dela que o Igor ainda não viu, mesmo num treino antigo (fora dos 10 últimos)
       sel === base ? Promise.resolve({ data: [] }) : sb.from('sessoes').select(sel).not('resposta_aluna', 'is', null).is('resposta_aluna_lida_em', null).order('resposta_aluna_em', { ascending: false }).limit(50)]);
@@ -441,6 +441,8 @@ export const admin = {
   // Confere que gravou (o banco pode recusar em silêncio e devolver 0 linhas): sem isso o painel dizia "Respondido ✓" e o feedback voltava
   async responder(sessaoId, texto) { const { data, error } = await sb.from('sessoes').update({ resposta_igor: texto, respondida_em: new Date().toISOString() }).eq('id', sessaoId).select('id'); if (error) throw error; if (!data?.length) throw new Error('Não consegui salvar a resposta. Sai e entra de novo no painel e tenta outra vez.'); },
   // 👏 em vários de uma vez (só nos que ainda não têm resposta, pra não apagar uma resposta escrita)
+  // 27/12 (igual ao Resolver do Mfit): tira da lista sem mandar nada pra aluna (marca a hora, resposta fica vazia)
+  async resolver(ids) { if (!ids?.length) return; const { data, error } = await sb.from('sessoes').update({ respondida_em: new Date().toISOString() }).in('id', ids).is('resposta_igor', null).select('id'); if (error) throw error; if (!data?.length) throw new Error('Não consegui resolver. Sai e entra de novo no painel e tenta outra vez.'); },
   async aplaudir(ids) { if (!ids?.length) return; const { data, error } = await sb.from('sessoes').update({ resposta_igor: '👏', respondida_em: new Date().toISOString() }).in('id', ids).is('resposta_igor', null).select('id'); if (error) throw error; if (!data?.length) throw new Error('Não consegui salvar as palmas. Sai e entra de novo no painel e tenta outra vez.'); },
   async anamneses() { const { data } = await sb.from('profiles').select('id,nome,whatsapp,objetivo,sexo,horario,academia_tipo,equipamento,cardio,evita,ciclo,dias_semana,tempo_treino_min,local_treino,experiencia,foco,incomoda,limitacoes,saude,gestacao,sono_estresse,atividade,nascimento,nutri,desistiu,peso_kg,altura_m,anamnese_em,created_at,nutri_kcal').eq('role', 'aluna').order('created_at', { ascending: false }).limit(500); return data || []; },
   async planoDe(alunaId, slot = 1) {
