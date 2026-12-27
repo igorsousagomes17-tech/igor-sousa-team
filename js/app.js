@@ -40,7 +40,7 @@ let pararSpin = null; // aula de spinning rodando (para quando ela sai da tela)
 // Cada tela entra no histórico do navegador: o "voltar" do celular volta pra tela anterior em vez de fechar o app.
 // Erros no celular da aluna vão pro painel do Igor (30/11: parar de descobrir bug pela aluna). No máx. 8 por abertura, sem repetir.
 { const vistos = new Set(); let n = 0;
-  const manda = (msg, onde) => { msg = String(msg || '').slice(0, 500); if (!msg || /ResizeObserver loop|Script error\.?$|AbortError|Load failed|Failed to fetch|NetworkError|cancel/i.test(msg)) return; const k = msg + onde; if (vistos.has(k) || ++n > 8) return; vistos.add(k);
+  const manda = (msg, onde) => { msg = String(msg || '').slice(0, 500); if (!msg || /ResizeObserver loop|Script error\.?$|AbortError|operation was aborted|Load failed|Failed to fetch|NetworkError|cancel/i.test(msg)) return; const k = msg + onde; if (vistos.has(k) || ++n > 8) return; vistos.add(k);
     (self.caches ? caches.keys().catch(() => []) : Promise.resolve([])).then(ks => db.registrarErro?.({ msg, onde: String(onde || '').slice(0, 300), tela: String(rotaAtual || location.hash.slice(1) || '').slice(0, 40), versao: (ks.find(x => /^isteam-v/.test(x)) || '').replace('isteam-', '').slice(0, 20), aparelho: navigator.userAgent.slice(0, 200) })); };
   addEventListener('error', e => { if (e.message) manda(e.message, `${(e.filename || '').split('/').pop()}:${e.lineno || ''}`); });
   addEventListener('unhandledrejection', e => { const r = e.reason; manda(r?.message || String(r), (r?.stack || '').split('\n')[1]?.trim()); }); }

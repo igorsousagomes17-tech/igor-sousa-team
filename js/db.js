@@ -5,7 +5,10 @@ import { aqDe, semAq, padraoEx, filtraEx, cargaPorNome } from './conteudo.js';
 import { comAnimacoes } from './animacoes.js';
 
 const C = window.ISTEAM_CONFIG;
-export const sb = createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+// 27/12 (Davylla, Thais no iPhone): quando o sinal cai ou o iPhone corta a conexão, a leitura falha com "The operation was aborted."
+// Leitura (GET) tenta de novo 1x depois de 1,2 s. Gravação não repete sozinha, pra nunca salvar em dobro.
+const fetchTeimoso = async (url, op = {}) => { try { return await fetch(url, op); } catch (e) { const m = String((op.method || 'GET')).toUpperCase(); if (m !== 'GET' || op.signal?.aborted || !/abort|load failed|failed to fetch|network/i.test(e?.message || '')) throw e; await new Promise(r => setTimeout(r, 1200)); return fetch(url, op); } };
+export const sb = createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true }, global: { fetch: fetchTeimoso } });
 
 const LS = {
   get(k, d = null) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
