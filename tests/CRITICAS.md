@@ -982,3 +982,17 @@ Crítico de 20/12: no dia 25 o card do Natal sumia do Início sem resultado nenh
 - [ ] Prêmio de quem fez mais pontos: o Igor ainda não definiu (09/12: "vou pensar no que eu vou dar"); a tela diz "O Igor fala com quem ficou no topo sobre o prêmio especial".
 - [ ] Testes de navegador não rodaram aqui (sem Playwright no container); conferido com render em Node nas datas 23/12, 25/12, 31/12 e 01/01. tests/natal.mjs depende da data real: depois do dia 24 o card "Quero participar" não aparece mais (esperado).
 - Camiseta pra quem entrou atrasada (pendência de 12/12): na prática não muda nada, as 5 que entraram depois do dia 10 têm 0 dias com as 3 metas; a regra segue "todos os dias desde 10/12".
+
+## 2026-12-27 — Crítico semanal (Top 5 aprovado pelo Igor) · lançado em 27/12 à noite · SW v147
+Relatório: https://claude.ai/artifact/NhffPs52fkKdsi4BRJumKj
+- [x] 1. Mês fechado: de 1 a 5, card logo abaixo do treino com os treinos do mês que acabou, sequência, 🥇🥈🥉 do ranking, desafio e dupla (lidos do pontos_log, ref do mês anterior) e "esses +N já estão na Loja". Quem não treinou no mês vê "Mês novo, contagem nova" (sem culpa). "Bora!" tira e não volta no mês.
+- [x] 1b. Meta do mês em degraus: com a migração 052, na metade (8 de 16) ela já ganha +100 ("meio caminho"); o cheio segue +200. Card do desafio com a marca do meio. Sem rodar a 052 o app não mostra o degrau (desafios.meio_bonus = 0).
+- [x] 2. Semana de festas (28/12–03/01, semana ISO 2026-53) protegida pra todas no app, sem ela tocar: não treinou, a sequência não zera; quem treinou vê o 🔥. Card "Que bom te ver de volta" com o Express a partir de 7 dias parada (era 8).
+- [x] 2b. Painel de 05 a 17/01: "alunas sumidas" vira "alunas em risco de largar janeiro" com botão Chamar e mensagem de janeiro sem cobrança ("faz o Express de 25 min hoje que já conta").
+- [x] 3. Desafio grátis: senha 1 vez só (o "mostrar" confere), código de indicação escondido atrás de "Uma amiga te indicou?" (aberto quando veio pelo link). 3 perguntas de saúde sim/não antes do 1º treino (dor no peito/desmaio, grávida ou pós-parto, lesão/cirurgia/pressão alta), gravadas em saude/gestacao/limitacoes; marcou sim, aviso "fala com o Igor" com WhatsApp. A partir do dia 19, card "Quero continuar com o Igor".
+- [x] 3b. Painel: "🔥 N lead(s) quente(s) no desafio grátis (6+ treinos ou dia 14+)" no Hoje você precisa; na lista, lead quente em cima e selo ⚠️ saúde.
+- [x] 4. Início: a fala do Igor vem dentro do card do treino ("O Igor te respondeu ›" + a frase, 2 linhas) e o card repetido saiu. Mural, Leituras, Loja do time e Tira-dúvidas numa linha de atalhos (antes 2 linhas de cards). Início de 2.243 para ~2.070 px em 375.
+- [x] 5. Card de semana fechada no app Android: "⭐ Curtindo o app? Avalia na Play Store" (1 vez por mês, some depois do toque).
+- [x] Teste novo tests/critico-2712.mjs; ajustados ux-2511, rodada-3110 e foto-heic (card do Mural novo). 45 textos novos nos 6 idiomas.
+- [ ] **Igor rodar `supabase/migracao-052-desafio-meio-caminho.sql`** junto com o lançamento (liga o +100 de janeiro). E segue a 049.
+- Falhas que já existiam na main (não são deste ramo): anamnese-envio, animacoes, corrida-planilha-igor, critico-0612-noite, perfil-aluna, planilha-automatica, puxar-relogio, rodada-0711, rodada-1212, rodada-1912; natal e recado-dupla dependem do Natal aberto.

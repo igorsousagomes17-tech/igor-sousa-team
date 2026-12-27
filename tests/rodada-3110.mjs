@@ -79,7 +79,7 @@ const fechar = async p => { if (await p.locator('#rest-skip').count()) { await p
   const st2 = await c2.p.evaluate(() => localStorage.getItem('demo:state')); await c2.ctx.close();
   await p.evaluate(s => { const o = JSON.parse(s); localStorage.setItem('demo:state', JSON.stringify({ ...o, logado: true, perfil: JSON.parse(localStorage.getItem('demo:state')).perfil })); }, st2); await p.goto('http://app.local/?demo'); await w(p, 1500);
   ok(/O Igor te respondeu/.test(await p.innerText('.view')), 'nova resposta do Igor aparece de novo no Início');
-  await p.click('#resp'); await w(p, 1200); const pr = await p.innerText('#perfil-respostas');
+  await p.click((await p.$('#resp')) ? '#resp' : '#respTopo'); await w(p, 1200); const pr = await p.innerText('#perfil-respostas');
   ok(/afundo com halter/.test(pr) && await p.locator('[data-rin]').count() >= 1, 'Perfil: conversa inteira e dá pra responder de novo');
   await ctx.close(); }
 

@@ -5,7 +5,9 @@ import * as G from './gestao.js'; // avisos, pagamentos, retenção, cargas, ano
 import { construtor, montarExercicios, montarModelos, hojeStr as hojeIso, somaFim, somaDias, brDia, camposDatas, ligarDatas } from './biblioteca.js';
 
 const C = window.ISTEAM_CONFIG;
-const msgInativa = (nome, dias) => `Oi ${nome.split(' ')[0]}! Vi aqui que faz ${dias} dias que você não treina. Tá acontecendo alguma coisa? Bora voltar hoje? Me fala o que tá precisando 💪`;
+const msgInativa = (nome, dias) => (d => d >= new Date('2027-01-05T03:00:00Z') && d < new Date('2027-01-18T03:00:00Z'))(new Date()) /* crítico 27/12: 2ª semana de janeiro, sem cobrança */
+  ? `Oi ${nome.split(' ')[0]}! Passando pra te dar um empurrãozinho: essa é a semana que mais gente larga o treino de janeiro, e você não vai ser uma delas 💪 Faz o Express de 25 min hoje que já conta. Me fala se precisar ajustar alguma coisa!`
+  : `Oi ${nome.split(' ')[0]}! Vi aqui que faz ${dias} dias que você não treina. Tá acontecendo alguma coisa? Bora voltar hoje? Me fala o que tá precisando 💪`;
 // Links das lojas (os mesmos da página igorsousa.com.br/app)
 const LOJA_IOS = 'https://apps.apple.com/br/app/id6833244242';
 const LOJA_ANDROID = 'https://play.google.com/store/apps/details?id=br.com.igorsousa.team';
@@ -82,6 +84,12 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
   const protegeram = new Set(await db.admin.protegidas?.(semanaAgora).catch(() => []) || []);
   const atencao = ativas.filter(a => a.dias_sem_treinar >= 4 && !protegeram.has(a.id)).sort((a, b) => b.dias_sem_treinar - a.dias_sem_treinar);
   const comEscudo = ativas.filter(a => protegeram.has(a.id));
+  // Crítico 27/12: quem está no desafio grátis com 6+ treinos ou do dia 14 em diante é "lead quente" (hora de conversar)
+  const diaDesafio = n => Math.max(1, Math.min(21, Math.floor((Date.now() - new Date(n.desafio_ini + 'T03:00:00Z')) / 864e5) + 1));
+  const quente = n => (n.treinos || 0) >= 6 || diaDesafio(n) >= 14, leadsQuentes = desafio.filter(quente);
+  const saudeDesafio = n => (n.saude || []).some(x => x && x !== 'Nenhuma') || (n.gestacao && n.gestacao !== 'nao');
+  // Crítico 27/12: 2ª semana de janeiro é quando mais gente larga (2ª terça = "Dia da Desistência")
+  const janRisco = (d => d >= new Date('2027-01-05T03:00:00Z') && d < new Date('2027-01-18T03:00:00Z'))(new Date());
   let semResposta = fb.filter(precisa), delasNovas = fb.filter(f => f.resposta_aluna && !f.resposta_aluna_lida_em); // ela respondeu a resposta dele (migração 020)
   // Atualizações (igual ao Mfit): treino vencido ou vencendo em até 3 dias. Pendentes = ainda não marcou como lida.
   const hojeD = new Date(); hojeD.setHours(12, 0, 0, 0);
@@ -122,7 +130,8 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
         semTreino.length && [`${pl(semTreino.length, 'aluna sem plano', 'alunas sem plano')} de treino`, 'Montar', 'hp-semplano'],
         pendentes.length && [`${pl(pendentes.length, 'treino vencendo', 'treinos vencendo')} (até 3 dias)`, 'Renovar', 'hp-venc'],
         semResposta.filter(escrever).length + delasNovas.length && [`${pl(semResposta.filter(escrever).length + delasNovas.length, 'feedback pra responder', 'feedbacks pra responder')}`, 'Responder', 'hp-fb'],
-        atencao.length && [`${pl(atencao.length, 'aluna sumida', 'alunas sumidas')} (4+ dias sem treinar)`, 'Ver', 'hp-sumidas']
+        atencao.length && [janRisco ? `${pl(atencao.length, 'aluna em risco de largar janeiro', 'alunas em risco de largar janeiro')} (4+ dias sem treinar)` : `${pl(atencao.length, 'aluna sumida', 'alunas sumidas')} (4+ dias sem treinar)`, janRisco ? 'Chamar' : 'Ver', 'hp-sumidas'],
+        leadsQuentes.length && [`🔥 ${pl(leadsQuentes.length, 'lead quente', 'leads quentes')} no desafio grátis (6+ treinos ou dia 14+)`, 'Chamar', 'hp-leads']
       ].filter(Boolean);
       return `<section class="bloco hoje-precisa" id="hojePrecisa"><h3>Hoje você precisa</h3>${itens.length ? itens.map(([txt, bt, id]) => `<div class="linhacard"><span><b>${txt}</b></span><button class="btn sm" style="width:auto" id="${id}">${bt}</button></div>`).join('') : '<p class="muted">Nada pendente agora ✓</p>'}
         ${comEscudo.length ? `<p class="muted small" style="margin-top:4px">🛡️ Protegeram a semana: ${esc(comEscudo.map(a => a.nome.split(' ')[0]).join(', '))}</p>` : ''}</section>`; })()}
@@ -134,7 +143,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     </section>` : ''}
     ${desafio.length ? `<section class="bloco" id="desafioG"><h3>🔥 No desafio grátis <span class="pill">${desafio.length}</span></h3>
       <p class="muted small">Ainda não são alunas: fazem o desafio de 21 dias pelo app. Chama no WhatsApp e, se fechar, toca em Liberar.</p>
-      ${desafio.map(n => { const d = Math.min(21, Math.floor((Date.now() - new Date(n.desafio_ini + 'T03:00:00Z')) / 864e5) + 1); return `<div class="linhacard" style="flex-wrap:wrap;gap:8px"><span style="flex:1;min-width:150px"><b>${esc(n.nome)}</b><span class="muted small" style="display:block">dia ${Math.max(1, d)} de 21 · ${pl(n.treinos || 0, 'treino', 'treinos')}${d >= 21 || (n.treinos || 0) >= 12 ? ' · <b>terminou</b>' : ''}</span></span>
+      ${[...desafio].sort((a, b) => quente(b) - quente(a)).map(n => { const d = Math.min(21, Math.floor((Date.now() - new Date(n.desafio_ini + 'T03:00:00Z')) / 864e5) + 1); return `<div class="linhacard" style="flex-wrap:wrap;gap:8px"><span style="flex:1;min-width:150px"><b>${esc(n.nome)}</b>${quente(n) ? ' <span class="pill warn">🔥 lead quente</span>' : ''}${saudeDesafio(n) ? ` <span class="pill warn" title="${esc([...(n.saude || []).filter(x => x !== 'Nenhuma'), n.gestacao === 'gravida' ? 'grávida ou pós-parto' : ''].filter(Boolean).join(' · '))}">⚠️ saúde</span>` : ''}<span class="muted small" style="display:block">dia ${Math.max(1, d)} de 21 · ${pl(n.treinos || 0, 'treino', 'treinos')}${d >= 21 || (n.treinos || 0) >= 12 ? ' · <b>terminou</b>' : ''}</span></span>
         <span class="row" style="gap:6px;width:auto">${n.whatsapp ? `<a class="btn wa sm" style="width:auto" href="${wa(n.whatsapp, `Oi ${n.nome.split(' ')[0]}! Aqui é o Igor. Vi que você tá fazendo o desafio de 21 dias no app 🔥 `)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}<button class="btn sm" style="width:auto" data-libera="${n.id}">Liberar</button></span></div>`; }).join('')}
     </section>` : ''}
     ${corridas.length ? `<section class="bloco" id="corridasPed"><h3>🏃 Planilhas de corrida pra conferir <span class="pill warn">${corridas.length}</span></h3>
@@ -259,7 +268,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     on('#volta', () => { if (recarregar) { recarregar = false; secao = 'inicio'; modo = null; go('admin'); } else abrir('inicio'); }); // mandou treino pra várias: recarrega os vencimentos
     $$('[data-fa]').forEach(b => b.onclick = () => { filtroA = b.dataset.fa; const q = $('#busca')?.value || ''; desenhar(); const bu = $('#busca'); if (bu && q) { bu.value = q; bu.oninput(); } });
     on('#ir-semplano', () => { filtroA = 'semplano'; abrir('alunas', 'treino'); });
-    on('#hp-semplano', () => { filtroA = 'semplano'; abrir('alunas', 'treino'); }); on('#hp-venc', () => abrir('atualizacoes')); on('#hp-fb', () => abrir('feedbacks')); on('#hp-sumidas', () => abrir('atencao'));
+    on('#hp-semplano', () => { filtroA = 'semplano'; abrir('alunas', 'treino'); }); on('#hp-venc', () => abrir('atualizacoes')); on('#hp-fb', () => abrir('feedbacks')); on('#hp-sumidas', () => abrir('atencao')); on('#hp-leads', () => $('#desafioG')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     on('#out', async () => { await db.logout(); S.perfil = null; secao = 'inicio'; go('entrada'); });
     on('#minhaSenha', trocarMinhaSenha);
     on('#a-fb', () => abrir('feedbacks')); on('#t-fb', () => abrir('feedbacks'));

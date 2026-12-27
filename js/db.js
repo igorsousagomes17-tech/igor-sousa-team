@@ -428,7 +428,7 @@ export const admin = {
   async protegidas(semana) { const { data, error } = await sb.from('profiles').select('id').contains('semanas_protegidas', [semana]); if (error) return []; return (data || []).map(x => x.id); },
   // Desafio grátis (migração 037): quem está fazendo os 21 dias, com quantos treinos fez. Sem a coluna ainda: lista vazia.
   async noDesafio() {
-    const { data, error } = await sb.from('profiles').select('id,nome,whatsapp,desafio_ini,created_at').not('desafio_ini', 'is', null).eq('ativa', false).order('desafio_ini', { ascending: false }).limit(200);
+    const { data, error } = await sb.from('profiles').select('id,nome,whatsapp,desafio_ini,created_at,saude,gestacao').not('desafio_ini', 'is', null).eq('ativa', false).order('desafio_ini', { ascending: false }).limit(200);
     if (error) { if (/desafio_ini/.test(error.message || '')) return []; throw error; }
     const l = data || []; if (!l.length) return l;
     const { data: ss } = await sb.from('sessoes').select('aluna_id,finalizada_em,exercicios_feitos').in('aluna_id', l.map(x => x.id)).not('finalizada_em', 'is', null);
