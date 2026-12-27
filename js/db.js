@@ -391,7 +391,7 @@ export const admin = {
   // Treinos presenciais registrados com foto (últimos 30 dias), pro Igor conferir a prova
   async presenciais() {
     const desde = new Date(Date.now() - 30 * 86400e3).toISOString(), busca = sel => sb.from('sessoes').select(sel).eq('titulo', 'Treino com o Igor').not('finalizada_em', 'is', null).gte('finalizada_em', desde).order('finalizada_em', { ascending: false }).limit(100);
-    let { data, error } = await busca('id,finalizada_em,comentario,foto_path,profiles!sessoes_aluna_id_fkey(nome)');
+    let { data, error } = await busca('id,finalizada_em,comentario,foto_path,respondida_em,profiles!sessoes_aluna_id_fkey(nome)');
     if (error && semColuna(error, 'foto_path')) ({ data, error } = await busca('id,finalizada_em,comentario,profiles!sessoes_aluna_id_fkey(nome)'));
     if (error) throw error; return (data || []).map(x => ({ ...x, foto_path: x.foto_path || (/^📸 (\S+)/.exec(x.comentario || '') || [])[1] || null }));
   },
