@@ -12,12 +12,12 @@ for (const vw of [375,360]) {
   if (!await p.$('#agua')) { errs.push(vw+' card de água não apareceu'); await ctx.close(); continue; }
   let a=await txt(); console.log(vw,'início:',a.slice(0,140));
   if (!/de 2,3 L|de 2,25 L/.test(a) && !/2,8 L|2,7 L/.test(a)) errs.push(vw+' meta inesperada: '+a); // 64,2 kg × 35 = 2,25 L (+ treino se tiver hoje)
-  await p.click('[data-agua="500"]'); await p.click('[data-agua="250"]'); await p.waitForTimeout(300);
+  await p.click('#aguaAbre'); await p.click('[data-agua="500"]'); await p.click('[data-agua="250"]'); await p.waitForTimeout(300);
   a=await txt(); if (!a.includes('0,8 L')) errs.push(vw+' soma errada: '+a);
   await p.click('#aguaDesfaz'); await p.waitForTimeout(200); a=await txt(); if (!a.includes('0,5 L')) errs.push(vw+' desfazer não tirou o último: '+a);
   await p.screenshot({path:`${D}/agua-${vw}.png`}); await (await p.$('#agua')).screenshot({path:`${D}/agua-card-${vw}.png`});
   await p.reload(); await p.waitForTimeout(1200); await p.evaluate(()=>document.querySelector('.tour')?.remove()); a=await txt(); if (!a.includes('0,5 L')) errs.push(vw+' perdeu ao recarregar: '+a);
-  await p.click('#aguaAjusta'); await p.fill('#aguaL','1,5'); await p.click('#aguaSalva'); await p.waitForTimeout(300); a=await txt();
+  await p.click('#aguaAbre'); await p.click('#aguaAjusta'); await p.fill('#aguaL','1,5'); await p.click('#aguaSalva'); await p.waitForTimeout(300); a=await txt();
   if (!a.includes('de 1,5 L') || !a.includes('Meta que você definiu')) errs.push(vw+' ajuste manual não pegou: '+a);
   await p.click('[data-agua="500"]'); await p.click('[data-agua="500"]'); await p.waitForTimeout(400); a=await txt(); if (!a.includes('Meta batida')) errs.push(vw+' não comemorou a meta: '+a);
   await (await p.$('#agua')).screenshot({path:`${D}/agua-batida-${vw}.png`});

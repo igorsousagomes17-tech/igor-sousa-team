@@ -3,6 +3,19 @@
 // Depois de mexer aqui, gere os arquivos por idioma: node tools/i18n-gerar.mjs  (cria js/i18n/en.js, es.js, zh.js, hi.js, fr.js)
 // Assim a aluna baixa só o idioma dela (quem usa português não baixa nenhum) e cada versão nova do app fica bem mais leve.
 export default {
+  // Início simples (30/12)
+  "Começar treino": ["Start workout", "Empezar entreno", "开始训练", "वर्कआउट शुरू करो", "Commencer la séance"],
+  "Ver os exercícios": ["See the exercises", "Ver los ejercicios", "查看动作", "एक्सरसाइज़ देखो", "Voir les exercices"],
+  "Ver os exercícios ou fazer o Express": ["See the exercises or do Express", "Ver los ejercicios o hacer el Express", "查看动作或做 Express", "एक्सरसाइज़ देखो या Express करो", "Voir les exercices ou faire l'Express"],
+  "Ver programas extras": ["See extra programs", "Ver programas extra", "查看额外计划", "एक्स्ट्रा प्रोग्राम देखो", "Voir les programmes extra"],
+  "Programas extras: corrida, spinning, Hyrox…": ["Extra programs: running, spinning, Hyrox…", "Programas extra: correr, spinning, Hyrox…", "额外计划：跑步、动感单车、Hyrox…", "एक्स्ट्रा प्रोग्राम: रनिंग, स्पिनिंग, Hyrox…", "Programmes extra : course, spinning, Hyrox…"],
+  "ver mais {n} aviso": ["see {n} more notice", "ver {n} aviso más", "再看 {n} 条提醒", "{n} और सूचना देखो", "voir {n} autre info"],
+  "ver mais {n} avisos": ["see {n} more notices", "ver {n} avisos más", "再看 {n} 条提醒", "{n} और सूचनाएँ देखो", "voir {n} autres infos"],
+  "Seu mês": ["Your month", "Tu mes", "你的本月", "तुम्हारा महीना", "Ton mois"],
+  "Semana": ["Week", "Semana", "本周", "हफ़्ता", "Semaine"],
+  "Mês": ["Month", "Mes", "本月", "महीना", "Mois"],
+  "Ranking": ["Ranking", "Ranking", "排名", "रैंकिंग", "Classement"],
+  "Sua semana, o desafio do mês, o ranking do time e a sua dupla ficam aqui. Toca pra abrir tudo.": ["Your week, the monthly challenge, the team ranking and your duo are all here. Tap to open everything.", "Tu semana, el reto del mes, el ranking del equipo y tu dupla están aquí. Toca para abrir todo.", "你的本周、本月挑战、团队排名和搭档都在这里。点一下全部展开。", "तुम्हारा हफ़्ता, महीने का चैलेंज, टीम की रैंकिंग और तुम्हारी जोड़ी यहाँ हैं। सब खोलने के लिए टैप करो।", "Ta semaine, le défi du mois, le classement de l'équipe et ton duo sont ici. Touche pour tout ouvrir."],
   "Início": ["Home", "Inicio", "首页", "होम", "Accueil"],
   "Treino": ["Workout", "Entreno", "训练", "वर्कआउट", "Séance"],
   "Vídeos": ["Videos", "Vídeos", "视频", "वीडियो", "Vidéos"],
@@ -288,6 +301,7 @@ export default {
   "menina do time já treinou hoje": ["girl from the team has trained today", "chica del equipo ya entrenó hoy", "位队友今天已经练过了", "टीम की लड़की आज वर्कआउट कर चुकी है", "fille de la team s'est déjà entraînée aujourd'hui"],
   "meninas do time já treinaram hoje": ["girls from the team have trained today", "chicas del equipo ya entrenaron hoy", "位队友今天已经练过了", "टीम की लड़कियाँ आज वर्कआउट कर चुकी हैं", "filles de la team se sont déjà entraînées aujourd'hui"],
   "Aqui aparece o treino do dia. Toca em abrir e é só seguir: o app mostra o exercício, a sua última carga e o cronômetro do descanso.": ["Today's workout shows up here. Tap open and just follow along: the app shows the exercise, your last weight and the rest timer.", "Aquí aparece el entreno del día. Toca abrir y solo sigue: la app muestra el ejercicio, tu última carga y el cronómetro del descanso.", "这里显示今天的训练。点开后跟着做就行：应用会显示动作、你上次的重量和休息计时。", "यहाँ आज का वर्कआउट दिखता है। खोलो और बस फॉलो करो: ऐप एक्सरसाइज़, तुम्हारा पिछला वज़न और आराम का टाइमर दिखाता है।", "La séance du jour apparaît ici. Touche ouvrir et suis le guide : l'app montre l'exercice, ta dernière charge et le chrono de repos."],
+  "Aqui aparece o treino do dia. Toca em começar e é só seguir: o app mostra o exercício, a sua última carga e o cronômetro do descanso.": ["Today's workout shows up here. Tap start and just follow along: the app shows the exercise, your last weight and the rest timer.", "Aquí aparece el entreno del día. Toca empezar y solo sigue: la app muestra el ejercicio, tu última carga y el cronómetro del descanso.", "这里显示今天的训练。点开后跟着做就行：应用会显示动作、你上次的重量和休息计时。", "यहाँ आज का वर्कआउट दिखता है। खोलो और बस फॉलो करो: ऐप एक्सरसाइज़, तुम्हारा पिछला वज़न और आराम का टाइमर दिखाता है।", "La séance du jour apparaît ici. Touche ouvrir et suis le guide : l'app montre l'exercice, ta dernière charge et le chrono de repos."],
   "Treino do mês": ["Monthly workout", "Entreno del mes", "本月训练", "महीने का वर्कआउट", "Programme du mois"],
   "O treino completo do mês, com o vídeo de cada exercício e o PDF pra baixar.": ["The full monthly workout, with a video for each exercise and a PDF to download.", "El entreno completo del mes, con el video de cada ejercicio y el PDF para descargar.", "完整的月度训练，每个动作都有视频，还能下载PDF。", "महीने का पूरा वर्कआउट, हर एक्सरसाइज़ के वीडियो और डाउनलोड करने के लिए PDF के साथ।", "Le programme complet du mois, avec la vidéo de chaque exercice et le PDF à télécharger."],
   "Ficou com dúvida no meio do treino? Pergunta aqui. A IA do time responde na hora, com base no seu treino.": ["Got a question mid-workout? Ask here. The team's AI answers right away, based on your workout.", "¿Te surgió una duda en medio del entreno? Pregunta aquí. La IA del equipo responde al momento, según tu entreno.", "训练中有疑问？在这里问。团队的AI会根据你的训练马上回答。", "वर्कआउट के बीच कोई सवाल? यहाँ पूछो। टीम का AI तुम्हारे वर्कआउट के हिसाब से तुरंत जवाब देता है।", "Une question en pleine séance ? Pose-la ici. L'IA de la team répond tout de suite, selon ton programme."],

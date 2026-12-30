@@ -116,7 +116,7 @@ const casa = async p => { await p.click('.tabs [data-go="home"]'); await p.waitF
   p2.on('pageerror', e => errs.push('JS ' + e.message)); await p.close();
   await p2.goto('http://app.local/?demo#home'); await p2.waitForTimeout(1500);
   console.log('history.length no app recém-aberto:', await p2.evaluate(() => history.length));
-  await p2.waitForSelector('#duplaRecado', { timeout: 6000 }).catch(() => {});
+  await p2.evaluate(() => { document.querySelector('#placar').open = true; }); await p2.waitForSelector('#duplaRecado', { timeout: 6000 }).catch(() => {});
   await p2.click('#duplaRecado'); await p2.waitForTimeout(500); await p2.fill('#rcTxt', 'Bora Marcela, hoje é perna!'); await p2.waitForTimeout(300);
   await p2.goBack(); await p2.waitForTimeout(700);
   ok(p2.url().startsWith('http://app.local') && !(await p2.$('#m')), 'voltar com o recado aberto no Início fecha o pop-up e continua no app');

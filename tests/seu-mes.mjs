@@ -8,7 +8,7 @@ for (const vw of [375, 360]) {
   await p.route('**/*', r => { const u = new URL(r.request().url()); if (u.hostname === 'app.local') { const f = u.pathname === '/' ? '/index.html' : u.pathname; return r.fulfill({ path: APP + f }); } return r.abort(); });
   p.on('pageerror', e => errs.push(vw + ': ' + e.message));
   await p.goto('http://app.local/?demo'); await p.waitForTimeout(400); if (!(await p.$('#em'))) await p.click('.btn >> nth=0'); await p.waitForTimeout(300); await p.fill('#em', 'ana@demo.com'); await p.press('#pw', 'Enter'); await p.waitForTimeout(2500);
-  const rk = await p.innerText('#rankHome');
+  await p.evaluate(() => { document.querySelector('#placar').open = true; }); const rk = await p.innerText('#rankHome');
   ok(!/Você está em/.test(rk), `${vw} ranking sem "Você está em Xº"`); ok(/Você contra você/i.test(rk) || /você/i.test(rk), `${vw} ranking mostra você contra você (ou ela no top 3)`);
   // Seu mês
   await p.evaluate(() => { history.pushState({ name: 'seumes' }, '', '#seumes'); dispatchEvent(new PopStateEvent('popstate', { state: { name: 'seumes' } })); }); await p.waitForTimeout(1800);

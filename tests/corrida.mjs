@@ -63,7 +63,7 @@ const larg = async (p, vw, n) => ok(!(await p.evaluate(() => document.documentEl
 // 2) TELAS ---------------------------------------------------------------------------------
 for (const vw of [375, 360]) {
   const { ctx, p } = await abrir(vw);
-  ok(!!(await p.$('.hscroll [data-go="corrida"]')), `${vw} card Corrida no Início`);
+  ok(!!(await p.$('.extras-l[data-go="lib"]')), `${vw} card Corrida no Início`);
   await p.click('[data-go="lib"]'); await p.waitForTimeout(500);
   ok(!!(await p.$('.grid2 [data-go="corrida"]')), `${vw} card Corrida em Programas`);
   await p.click('.grid2 [data-go="corrida"]'); await p.waitForTimeout(700);

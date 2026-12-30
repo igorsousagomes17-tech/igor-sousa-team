@@ -36,7 +36,7 @@ const txt = async (p, s = 'body') => (await p.innerText(s)).replace(/\s+/g, ' ')
   ok(/Dezembro fechado/i.test(M) && /treinos em dezembro/.test(M), 'card "Dezembro fechado!" com os treinos de dezembro');
   ok(/3º no ranking \+200/i.test(M) && /Desafio do mês \+200/i.test(M) && /\+400 pontos já estão na sua Loja/.test(M), 'mostra o bônus do ranking e do desafio que caíram no dia 1º');
   ok(/com 8 treinos você já ganha \+100; com 16, mais \+200/.test(M), 'janeiro em degraus: 8 = +100, 16 = +200');
-  ok(/Faltam 8 pra \+100 \(meio caminho\)/.test(await txt(p, '#desaf')), 'card do desafio do mês mostra o degrau do meio');
+  ok(/Faltam 8 pra \+100 \(meio caminho\)/.test(await txt(p, '#plMeta')), 'card do desafio do mês mostra o degrau do meio');
   ok(!!(await p.$('.bar.degrau .meio')), 'barra com a marca do meio');
   await p.click('#mfOk'); await p.waitForTimeout(300); ok(!(await p.$('#mesFechado')), '"Bora!" tira o card');
   await p.click('.tabs [data-go="treino"]'); await p.waitForTimeout(500); await p.click('.tabs [data-go="home"]'); await p.waitForTimeout(1500);

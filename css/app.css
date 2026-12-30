@@ -848,3 +848,15 @@ html.letra-g .home-chips,html.letra-gg .home-chips{grid-template-columns:repeat(
 .degrau{position:relative}.degrau .meio{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--fg);opacity:.6}
 .chip-at.largo{grid-column:span 2}
 .resp-topo{display:flex;flex-direction:column;gap:2px;align-items:flex-start}.resp-topo .rt{font-weight:500;font-size:.875rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* Início simples (30/12): treino + 1 card do momento, "hoje" (plano e água) e "seu mês" recolhido */
+.hoje{padding:4px 14px}.hoje:empty{display:none}.hoje>*+*{border-top:1px solid var(--line)}
+.hoje>.nutri-card,.hoje>.agua{padding:10px 0;margin:0}
+.hj-l{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;background:none;border:0;color:var(--fg);font:inherit;text-align:left}
+button.hj-l,.hj-t{cursor:pointer}.hj-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;background:none;border:0;padding:0;color:var(--fg);font:inherit;text-align:left;min-height:44px;justify-content:center}
+.hj-t b{font-size:.9375rem}.hj-t .dupla-barra{display:block;margin-top:3px}.hj-s{color:var(--muted);font-weight:400}.hj-l .btn{width:auto;flex:0 0 auto}
+.placar>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:10px;border:1px solid var(--line)}.placar>summary::-webkit-details-marker,.mais-av>summary::-webkit-details-marker{display:none}
+.pl-ver{color:var(--accent-t);font-size:.875rem}.pl-l{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center;font-size:.875rem}.pl-l .dupla-barra{display:block}.pl-p{display:flex;flex-wrap:wrap;gap:6px}.pl-p [hidden]{display:none}
+.rec-b{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.mais-av>summary{list-style:none;cursor:pointer;color:var(--accent-t);font-size:.875rem;min-height:44px;display:flex;align-items:center;justify-content:center;margin:-8px 0}.mais-av[open]>summary{color:var(--muted)}
+.ver-ex{display:block;width:100%;text-align:center;color:#1a0d00;min-height:44px;margin-top:4px;font-weight:600}.extras-l{color:var(--accent-t);min-height:44px;text-align:center;width:100%}
+.pl-ver i{display:inline-block;font-style:normal;transition:transform .2s}.placar[open] .pl-ver i{transform:rotate(180deg)}

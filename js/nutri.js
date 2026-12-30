@@ -90,12 +90,10 @@ const temPlano = p => !!PLANOS[faixaDe(p)];
 // ---------- card do Início ----------
 export function cardHtml(p, LS, esc) {
   const fx = faixaDe(p);
-  if (fx === 0) return `<div class="card nutri-card"><b style="font-size:0.9375rem">🥗 ${t('Nutri do Time')}</b><p class="muted">${t('Pro seu caso, o melhor é um plano feito só pra você com a nutri do time, a {x}.', { x: esc(LAURA.nome.split(' ')[0]) })}</p><a class="btn ghost sm" style="margin-top:8px" href="${waLaura(p)}" target="_blank" rel="noopener">${t('Falar com a Laura')}</a></div>`;
+  if (fx === 0) return `<div class="nutri-card"><b style="font-size:0.9375rem">🥗 ${t('Nutri do Time')}</b><p class="muted">${t('Pro seu caso, o melhor é um plano feito só pra você com a nutri do time, a {x}.', { x: esc(LAURA.nome.split(' ')[0]) })}</p><a class="btn ghost sm" style="margin-top:8px" href="${waLaura(p)}" target="_blank" rel="noopener">${t('Falar com a Laura')}</a></div>`;
   if (!temPlano(p)) return '';
   const feitas = lerDia(LS).filter(Boolean).length, tot = PLANOS[fx].length;
-  return `<button class="card nutri-card" data-go="nutri" style="text-align:left;border:1px solid var(--line);color:var(--fg);width:100%"><div class="row between"><b style="font-size:0.9375rem">🥗 ${t('Seu plano alimentar')}</b><span class="pill">${t('{n} calorias', { n: fx })}</span></div>
-  <p class="muted">${feitas ? t('{a} de {b} refeições hoje', { a: feitas, b: tot }) + (feitas === tot ? ' · ' + t('dia completo 🧡') : '') : t('Toca pra ver as refeições de hoje e as trocas')}</p>
-  <div class="row" style="gap:4px;margin-top:6px">${Array.from({ length: tot }, (_, i) => `<i class="dot ${i < feitas ? 'on' : ''}"></i>`).join('')}</div></button>`;
+  return `<button class="nutri-card hj-l" data-go="nutri"><span class="hj-t"><b>🥗 ${t('Seu plano alimentar')}</b><span class="muted small">${feitas ? t('{a} de {b} refeições hoje', { a: feitas, b: tot }) + (feitas === tot ? ' · ' + t('dia completo 🧡') : '') : t('{n} calorias', { n: fx })}</span></span><span style="color:var(--accent-t)">›</span></button>`;
 }
 
 // ---------- tela da aluna ----------

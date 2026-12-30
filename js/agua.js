@@ -48,19 +48,20 @@ function frase(tot, meta, treino) {
   return t('Boa! Cada copo conta.');
 }
 
+let aberta = false; // detalhes da água abertos (só nesta visita)
 export function cardHtml(p, sessoes, LS) {
   const min = minutosTreinoHoje(sessoes), m = metaDia(p, min, LS.get('aguaMetaManual', null)), hoje = ler(LS)[diaDe()], tot = totalDe(hoje);
-  const pct = Math.min(1, tot / m.ml), C = 2 * Math.PI * 34, sem = semana(LS, m.ml);
+  const pct = Math.min(1, tot / m.ml), sem = semana(LS, m.ml);
   const det = m.manual ? t('Meta que você definiu') : m.semPeso ? t('Meta padrão: completa seu peso pra ela ficar do seu tamanho') : m.treino ? t('Pelo seu peso + {x} do treino de hoje', { x: L(m.treino) }) : t('Meta estimada pelo seu peso');
-  return `<div class="card agua" id="agua">
-  <div class="row between"><b style="font-size:1rem">💧 ${t('Água de hoje')}</b><button class="back small" id="aguaAjusta" style="color:var(--accent-t)">${t('ajustar')}</button></div>
-  <div class="row agua-c" style="gap:14px;margin-top:8px">
-    <svg width="84" height="84" viewBox="0 0 84 84" style="width:5rem;height:5rem;flex-shrink:0" role="img" aria-label="${t('{a} de {b}', { a: L(tot), b: L(m.ml) })}"><circle cx="42" cy="42" r="34" fill="none" style="stroke:var(--n2)" stroke-width="8"/><circle cx="42" cy="42" r="34" fill="none" stroke="var(--accent)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(C * (1 - pct)).toFixed(1)}" transform="rotate(-90 42 42)" style="transition:stroke-dashoffset .4s"/><text x="42" y="42" text-anchor="middle" fill="var(--fg)" style="font-size:17px;font-weight:700">${L(tot)}</text><text x="42" y="58" text-anchor="middle" fill="var(--muted)" style="font-size:13px">${t('de {x}', { x: L(m.ml) })}</text></svg>
-    <div style="flex:1;min-width:0"><p style="font-weight:600;line-height:1.35">${frase(tot, m.ml, m.treino)}</p>${m.manual || m.semPeso ? `<p class="muted small" style="margin-top:4px">${det}</p>` : ''}</div>
-  </div>
-  <div class="row" style="gap:8px;margin-top:10px"><button class="btn sm" data-agua="250" style="flex:1">+ ${t('Copo')} <small>250 ml</small></button><button class="btn sm" data-agua="500" style="flex:1">+ ${t('Garrafa')} <small>500 ml</small></button></div>
+  // 30/12: uma linha só no Início (total, barra e "+ Copo"). Tocar no texto abre garrafa, últimos 7 dias, ajustar a meta e desfazer.
+  return `<div class="agua" id="agua">
+  <div class="hj-l"><button class="hj-t" id="aguaAbre" aria-expanded="${aberta}"><b>💧 ${t('Água de hoje')} <span class="hj-s">▾</span></b><span class="muted small">${pct >= 1 ? t('Meta batida! 💧 Seu corpo agradece.') : t('{a} de {b}', { a: L(tot), b: L(m.ml) })}</span><span class="dupla-barra"><i style="width:${Math.round(pct * 100)}%"></i></span></button><button class="btn sm" data-agua="250">+ ${t('Copo')} <small>250 ml</small></button></div>
+  <div id="aguaMais"${aberta ? '' : ' hidden'}>
+  <p style="font-weight:600;line-height:1.35;margin-top:10px">${frase(tot, m.ml, m.treino)}</p>${m.manual || m.semPeso ? `<p class="muted small" style="margin-top:4px">${det}</p>` : ''}
+  <div class="row" style="gap:8px;margin-top:10px"><button class="btn sm" data-agua="500" style="flex:1">+ ${t('Garrafa')} <small>500 ml</small></button><button class="btn ghost sm" id="aguaAjusta" style="flex:1">${t('ajustar')}</button></div>
   <div class="row between" style="margin-top:10px"><div class="row" style="gap:6px" aria-label="${t('Últimos 7 dias')}">${sem.map(d => `<span class="agua-d${d.hoje ? ' hj' : ''}"><i class="dot ${d.bateu ? 'on' : ''}"></i><small>${d.hoje ? t('hoje') : d.letra}</small></span>`).join('')}</div>${tot ? `<button class="back small" id="aguaDesfaz">↺ ${t('desfazer')}</button>` : ''}</div>
   <div id="aguaForm" hidden style="margin-top:10px"><p class="muted small" style="margin-bottom:4px">${det}</p><p class="muted small">${t('O médico ou a nutri passou outro valor? Coloca aqui (em litros).')}</p><div class="row" style="gap:8px;margin-top:6px"><input id="aguaL" inputmode="decimal" placeholder="${dec(m.auto / 1000)}" value="${m.manual ? dec(m.ml / 1000) : ''}" aria-label="${t('Meta em litros')}" style="flex:1"><button class="btn sm" id="aguaSalva" style="width:auto">${t('Salvar')}</button></div>${m.manual ? `<button class="back small" id="aguaAuto" style="margin-top:6px;text-decoration:underline">${t('Voltar pra meta automática ({x})', { x: L(m.auto) })}</button>` : ''}</div>
+  </div>
 </div>`;
 }
 
@@ -69,6 +70,7 @@ export function ligar(p, sessoes, LS, { $, toast }) {
   const card = $('#agua'); if (!card) return;
   const meta = () => metaDia(p, minutosTreinoHoje(sessoes), LS.get('aguaMetaManual', null)).ml;
   const redesenha = () => { const el = $('#agua'); if (!el) return; el.outerHTML = cardHtml(p, sessoes, LS); ligar(p, sessoes, LS, { $, toast }); };
+  $('#aguaAbre').onclick = () => { aberta = !aberta; $('#aguaMais').hidden = !aberta; $('#aguaAbre').setAttribute('aria-expanded', aberta); };
   card.querySelectorAll('[data-agua]').forEach(b => b.onclick = () => {
     const antes = totalDe(ler(LS)[diaDe()]), m = meta(), tot = adicionar(LS, +b.dataset.agua, m);
     if (navigator.vibrate) try { navigator.vibrate(15); } catch {}
