@@ -34,7 +34,7 @@ async function encerrar(p) { if (await p.$('#rest:not(.mini) #rest-x')) await p.
 // 2. Começar outro treino com um pausado: dá pra registrar o pausado (não some)
 { const { ctx, p } = await nova(); await login(p); await abrirTreino(p, 'A'); await p.click('#pular'); await espera(p);
   await p.click('.set[data-k="0"] .rest'); await espera(p, 500); await p.click('#sair'); await espera(p, 500);
-  await p.click('[data-go="programa"][data-arg="abdomen"]'); await espera(p, 500); await p.click('[data-pt]'); await espera(p, 500);
+  await p.click('.extras-l'); await espera(p, 700); await p.click('[data-go="programa"][data-arg="abdomen"]'); await espera(p, 500); await p.click('[data-pt]'); await espera(p, 500);
   const ov = await p.innerText('#overlay'); ok(/Registrar .*e começar este|Voltar pra ele/i.test(ov) && /Treino A pela metade/i.test(ov) && /Descartar/.test(ov), 'pop-up oferece registrar / voltar / descartar'); await shot(p, 'pausado-3-opcoes');
   await p.click('#m [data-o]:has-text("Registrar")'); await espera(p, 900);
   const st = await estado(p); ok(st.sessoes.some(x => x.titulo === 'Treino A' && x.finalizada_em && x.exercicios_total >= 1 && new Date(x.finalizada_em).toDateString() === new Date().toDateString()), 'Treino A pausado foi registrado');
@@ -81,7 +81,7 @@ async function encerrar(p) { if (await p.$('#rest:not(.mini) #rest-x')) await p.
   await p.click('.tabs [data-go="home"]'); await espera(p, 700); ok(/Treino de hoje feito|ficou pela metade|só no começo/i.test(await txt(p, '.view')), 'Início mostra "Treino de hoje feito ✓" (ou, se parou bem no começo, oferece repetir)'); await shot(p, 'home-feito'); await ctx.close(); }
 
 // 8. Prancha (tempo): depois da série abre o descanso
-{ const { ctx, p } = await nova(); await login(p); await p.click('[data-go="programa"][data-arg="abdomen"]'); await espera(p, 500); await p.click('[data-pt]'); await espera(p, 700);
+{ const { ctx, p } = await nova(); await login(p); await p.click('.extras-l'); await espera(p, 700); await p.click('[data-go="programa"][data-arg="abdomen"]'); await espera(p, 500); await p.click('[data-pt]'); await espera(p, 700);
   await p.click('#pular'); await espera(p); await p.click('.set[data-k="0"] .rest.tm'); await espera(p, 400); await p.click('#rest-skip'); await espera(p, 600); if (await p.$('#q-s')) { await p.click('#q-s'); await espera(p, 600); }
   ok(/Descanso/i.test(await p.innerText('#rest-t').catch(() => '')), 'prancha 30s → descanso 20s abre'); await ctx.close(); }
 

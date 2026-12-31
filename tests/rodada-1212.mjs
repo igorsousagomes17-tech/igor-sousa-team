@@ -14,7 +14,7 @@ const erros = []; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FALHOU ') +
 // demo com recado em vídeo sobre o Natal e uma tarefa surpresa hoje
 const mock = fs.readFileSync(APP + '/js/db-mock.js', 'utf8')
   .replace("recadoAtual() { return { texto: '\"Essa semana é de carga. Anota tudo!\"', midia_url: null }; }", "recadoAtual() { return { texto: 'Vídeo do Desafio de Natal', midia_url: 'videos/recado-natal.mp4' }; }")
-  .replace('missao_hoje: null,', "missao_hoje: { texto: 'Manda uma foto do seu tênis no story', pontos: 1 },").replace('agua: i < 3,', 'agua: i < 2,');
+  .replace("missao_hoje: LS.get('natalMissaoDemo', null),", "missao_hoje: { texto: 'Manda uma foto do seu tênis no story', pontos: 1 },").replace('agua: i < 3,', 'agua: i < 2,');
 async function nova({ width = W, height = 740, letra = '', semVideo = false } = {}) {
   const ctx = await b.newContext({ locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', viewport: { width, height }, serviceWorkers: 'block', hasTouch: true, isMobile: true });
   if (letra) await ctx.addInitScript(l => { try { localStorage.setItem('isteam:letra', l); } catch {} }, letra);

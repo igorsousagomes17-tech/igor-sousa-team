@@ -1,7 +1,7 @@
 // Acolhimento e aderência: boas-vindas animada, passeio guiado, resumo da semana, lembretes e o cantinho do time.
 // Princípio do Igor: o app tem que acolher e vender pra quem tá chegando e continuar encantando quem já tá dentro.
 import { $, $$, esc, toast, primeiroNome, compartilharNativo } from './ui.js';
-import { t, tp, num, dataLocal, loc } from './i18n.js';
+import { t, tp, num, dec, dataLocal, loc } from './i18n.js';
 
 // Vídeo de boas-vindas do Igor (quando ele gravar): coloca o link do arquivo .mp4 aqui e ele substitui a foto.
 export const VIDEO_BOAS_VINDAS = '';
@@ -125,6 +125,28 @@ export function periodoSemana(atual) {
   try { return new Intl.DateTimeFormat(loc(), { day: 'numeric', month: 'short' }).formatRange(seg, dom); } catch { return `${dataLocal(seg, { day: 'numeric', month: 'short' })} – ${dataLocal(dom, { day: 'numeric', month: 'short' })}`; }
 }
 // Imagem do resumo pro story (1080x1920), no mesmo estilo do card de treino feito.
+async function mandaImagem(c, arq, titulo) {
+  const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.9));
+  const nat = await compartilharNativo(blob, arq + '.jpg', titulo); if (nat === 'shared' || nat === 'cancel') return nat;
+  const file = new File([blob], arq + '.jpg', { type: 'image/jpeg' });
+  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: titulo }); return 'shared'; } catch (e) { if (e?.name === 'AbortError') return 'cancel'; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = arq + '.jpg'; a.click(); return 'download';
+}
+// "Seu 2026 com o Igor" pro story
+export async function imagemAno(r, { nome, insta }) {
+  const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const DISP = '"Barlow Condensed", Impact, "Noto Sans", "PingFang SC", "Microsoft YaHei", "Noto Sans Devanagari", system-ui, sans-serif', BODY = 'Barlow, Arial, "Noto Sans", "PingFang SC", "Microsoft YaHei", "Noto Sans Devanagari", system-ui, sans-serif';
+  const cabe = (txt, fam, peso, max, larg) => { let f = max; x.font = `${peso} ${f}px ${fam}`; while (f > 24 && x.measureText(txt).width > larg) { f -= 2; x.font = `${peso} ${f}px ${fam}`; } return f; };
+  x.fillStyle = '#0b0b0c'; x.fillRect(0, 0, W, H); x.fillStyle = '#ff6a00'; x.fillRect(0, 0, W, 900);
+  x.fillStyle = '#0b0b0c'; x.font = `800 54px ${DISP}`; x.fillText('IGOR SOUSA TEAM', 70, 190); const l1 = t('MEU|2026').split('|'); x.font = `800 90px ${DISP}`; x.textAlign = 'right'; x.fillText(l1.join(' '), W - 70, 200); x.textAlign = 'left';
+  cabe(String(r.treinos), DISP, 800, 560, W - 140); x.fillText(String(r.treinos), 58, 690);
+  cabe(tp(r.treinos, 'treino completo', 'treinos completos').toUpperCase(), DISP, 800, 110, W - 140); x.fillText(tp(r.treinos, 'treino completo', 'treinos completos').toUpperCase(), 70, 820);
+  [[num(r.minutos), t('minutos treinando')], [String(r.semanas), tp(r.semanas, 'semana com treino', 'semanas com treino')]].forEach(([v, l], j) => { const px = 70 + j * 490; x.fillStyle = '#f4f2ee'; x.font = `800 130px ${DISP}`; x.fillText(v, px, 1060); x.fillStyle = '#9a968f'; cabe(l, BODY, 500, 38, 440); x.fillText(l, px, 1115); });
+  if (r.subiu.length) { x.fillStyle = '#ff6a00'; x.font = `800 58px ${DISP}`; x.fillText(t('O que mais subiu').toUpperCase(), 70, 1260);
+    r.subiu.slice(0, 3).forEach((s, j) => { const y = 1350 + j * 96, v = `${dec(s.de)} → ${dec(s.para)} kg`; x.font = `800 58px ${DISP}`; const wv = x.measureText(v).width; x.fillStyle = '#f4f2ee'; x.fillText(v, W - 70 - wv, y); cabe(s.nome, BODY, 500, 42, W - 180 - wv); x.fillText(s.nome, 70, y); x.fillStyle = '#26262a'; x.fillRect(70, y + 28, W - 140, 2); }); }
+  x.fillStyle = '#9a968f'; x.font = `500 36px ${BODY}`; x.fillText(nome + ' · ' + t('treino com'), 70, 1690); x.fillStyle = '#ff6a00'; x.font = `700 46px ${BODY}`; x.fillText(insta, 70, 1750);
+  return mandaImagem(c, 'meu-2026', t('Meu 2026'));
+}
 export async function imagemResumo(r, { nome, titulo, insta, cabeca }) {
   const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
   x.fillStyle = '#0b0b0c'; x.fillRect(0, 0, W, H);
@@ -144,11 +166,7 @@ export async function imagemResumo(r, { nome, titulo, insta, cabeca }) {
   if (r.subiu.length) stats.push([`💪${r.subiu.length}`, tp(r.subiu.length, 'carga subiu', 'cargas subiram')]);
   stats.forEach(([v, l], j) => { const yy = 1440 + j * 110; x.fillStyle = j === 1 ? '#ff6a00' : '#f4f2ee'; x.font = `800 86px ${DISP}`; x.fillText(v, 70, yy); const wv = x.measureText(v).width; x.fillStyle = '#9a968f'; let fz = 40; x.font = `500 ${fz}px ${BODY}`; while (fz > 26 && x.measureText(l).width > W - 160 - wv) { fz -= 2; x.font = `500 ${fz}px ${BODY}`; } x.fillText(l, 70 + wv + 20, yy); });
   x.fillStyle = '#9a968f'; x.font = `500 36px ${BODY}`; x.fillText(nome + ' · ' + t('treino com'), 70, 1790); x.fillStyle = '#ff6a00'; x.font = `700 46px ${BODY}`; x.fillText(insta, 70, 1850);
-  const blob = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.9));
-  const nat = await compartilharNativo(blob, 'minha-semana.jpg', t('Minha semana')); if (nat === 'shared' || nat === 'cancel') return nat;
-  const file = new File([blob], 'minha-semana.jpg', { type: 'image/jpeg' });
-  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: t('Minha semana') }); return 'shared'; } catch (e) { if (e?.name === 'AbortError') return 'cancel'; } }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'minha-semana.jpg'; a.click(); return 'download';
+  return mandaImagem(c, 'minha-semana', t('Minha semana'));
 }
 
 // 4) LEMBRETES ----------------------------------------------------------------------------

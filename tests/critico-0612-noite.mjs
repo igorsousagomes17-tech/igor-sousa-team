@@ -22,12 +22,13 @@ const entrar = async (p, email = 'ana@demo.com') => { await p.goto('http://app.l
   await p.screenshot({ path: D + '/c06-entrada.png' });
   await p.click('[data-go="convite"][data-arg="desafio"]'); await w(p);
   ok(/Desafio grátis de 21 dias/.test(await p.textContent('h1')), 'cadastro do desafio com título próprio');
-  await p.fill('#cn', 'Carla Menezes'); await p.fill('#cw', '62981112222'); await p.fill('#ce', 'carla@teste.com'); await p.fill('#cs', 'senha123'); await p.fill('#cs2', 'senha123'); await p.click('#cbt'); await w(p, 1800);
+  await p.fill('#cn', 'Carla Menezes'); await p.fill('#cw', '62981112222'); await p.fill('#ce', 'carla@teste.com'); await p.click('#cbt'); await w(p, 1800);
   const txt = await p.textContent('body');
   ok(/Dia 1 de 21/.test(txt) && /0\/12/.test(txt), 'tela do desafio: dia 1 de 21, 0/12 treinos');
   await p.screenshot({ path: D + '/c06-desafio.png', fullPage: true });
   await p.evaluate(() => { location.hash = '#comunidade'; }); await w(p, 800);
   ok(!(await p.locator('#rankHome').count()) && /Desafio 21 dias/.test(await p.textContent('body')), 'conta do desafio não vê o time');
+  if (await p.$('#dSaude')) { for (const q of ['dor', 'gest', 'les']) await p.click(`[data-sq="${q}"][data-v="0"]`); await p.click('#dSaudeOk'); await w(p, 800); }
   await p.click('[data-dl="casa"]'); await w(p); ok(await p.locator('[data-dt]').count() === 3, '3 treinos em casa');
   await p.click('[data-dt] >> nth=0'); await w(p, 900); if (await p.locator('#m [data-o]').count()) { await p.locator('#m [data-o]').last().click(); await w(p, 500); }
   ok(await p.locator('[data-passo]').count() > 0, 'treino do desafio abre na tela de execução');
@@ -38,7 +39,7 @@ const entrar = async (p, email = 'ana@demo.com') => { await p.goto('http://app.l
   ok(await p.locator('#duplaHome .dupla-linhas').count() === 1, 'card "Sua dupla do mês" no Início');
   if (await p.locator('#semPula').count()) { await p.click('#semPula'); await w(p, 600); } // segunda-feira: o Início pergunta por qual treino começar a semana
   const hero = await p.locator('.card.hero').first().boundingBox(); ok(!!hero && hero.y < 400, 'treino de hoje no topo');
-  const antesGrid = await p.evaluate(() => { const g = document.querySelector('.grid2'); let n = 0, el = document.querySelector('.card.hero'); if (!el || !g) return -1; for (let x = el.nextElementSibling; x && x !== g; x = x.nextElementSibling) if (x.id !== 'natalHome' && (x.classList.contains('card') || x.querySelector?.('.card'))) n++; return n; }); // Desafio de Natal (09/12, pedido do Igor) fica fora da conta até 24/12
+  const antesGrid = await p.evaluate(() => { const g = document.querySelector('.card.hoje'); let n = 0, el = document.querySelector('.card.hero'); if (!el || !g) return -1; for (let x = el.nextElementSibling; x && x !== g; x = x.nextElementSibling) if (x.id !== 'natalHome' && !x.classList.contains('mais-av') && (x.classList.contains('card') || x.querySelector?.('.card'))) n++; return n; }); // Desafio de Natal (09/12, pedido do Igor) fica fora da conta até 24/12
   ok(antesGrid >= 0 && antesGrid <= 1, 'no máximo 1 card entre o treino e o resumo (' + antesGrid + ')');
   await p.screenshot({ path: D + '/c06-home.png' });
   if (await p.locator('#fogo').count()) { await p.click('#fogo'); await w(p); ok(/sequência não zera|já está protegida|já treinou esta semana|já protegeu/.test(await p.textContent('#m')), '🔥 explica e deixa proteger a semana');

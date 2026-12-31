@@ -36,7 +36,7 @@ const lib=await p.$('[data-libera]'); if(lib){ await lib.click(); await p.waitFo
 else ok(false,'sem cadastro novo no demo pra testar o liberar');
 await p.evaluate(()=>{ location.hash=''; }); await p.reload(); await p.waitForTimeout(1500);
 await p.click('#ir-alunas'); await p.waitForTimeout(600); await p.click('[data-aluna="a2"]'); await p.waitForTimeout(400);
-await p.click('#m [data-ac]'); await p.waitForTimeout(800);
+await p.click('#paAc, [data-ac], #pa button:has-text("Acesso ao app")'); await p.waitForTimeout(800);
 ok(await p.$('#pauto')!==null, 'Acesso ao app tem o botão da planilha automática'); await p.screenshot({path:`${OUT}/planilha-7-acesso.png`});
 await p.click('#pauto'); await p.waitForTimeout(600); await p.screenshot({path:`${OUT}/planilha-8-ligou.png`}); ok(/Planilha automática ligada/i.test(await p.innerText('body')), 'ligar planilha automática confirma');
 

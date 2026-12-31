@@ -14,6 +14,7 @@ import * as K from './kcal.js'; // T = t, pra quando "t" já é nome de variáve
 import * as W from './agua.js'; // meta de água do dia
 import * as N from './natal.js'; // Desafio de Natal (09/12/2026, migração 039)
 { const st = document.createElement('style'); st.textContent = N.CSS; document.head.appendChild(st); }
+import * as J from './janeiro.js'; // Seu 2026 + Dia da Desistência (31/12)
 import * as NUT from './nutri.js'; // Nutri do Time: plano alimentar da Laura por faixa de kcal (09/12)
 
 const C = window.ISTEAM_CONFIG;
@@ -57,7 +58,7 @@ function go(name, arg, { hist = true } = {}) {
   if (!routes[name]) name = 'home';
   if (recarregarDepois && TELA_CALMA.test('#' + name) && !document.querySelector('.modal')) { recarregarDepois = false; history.replaceState({ name, arg: null }, '', '#' + name); return location.reload(); } // versão nova chegou no meio de algo: atualiza na próxima aba
   if (!S.perfil && !['entrada', 'login', 'convite'].includes(name)) name = 'entrada';
-  if (S.perfil?.senha_trocada === false && S.perfil.role !== 'admin' && !['entrada', 'login', 'convite'].includes(name)) { fecharToast(); return criarSenha(); }
+  if (S.perfil?.senha_trocada === false && S.perfil.role !== 'admin' && !emDesafio() && !['entrada', 'login', 'convite'].includes(name)) { fecharToast(); return criarSenha(); }
   if (emDesafio() && !['entrada', 'login', 'convite', 'desafio', 'sessao', 'fim', 'card'].includes(name)) name = 'desafio'; // desafio grátis: não vê time, ranking nem nada das alunas
   if (S.perfil?.aguardando && !S.perfil.ativa && S.perfil.role !== 'admin' && !['entrada', 'login', 'convite'].includes(name)) { fecharToast(); return telaAguardando(); } // cadastro do convite: só a espera e a anamnese até o Igor liberar // 1º acesso: voltar/URL não pula a troca da senha
   fecharToast(); A.fecharPasseio(); if (name !== 'spinAula' && name !== 'corridaTreino') { pararSpin?.(); pararSpin = null; }
@@ -256,26 +257,27 @@ routes.convite = (modo) => {
     <div class="field"><label class="l" for="cn">${t('Nome completo')}</label><input class="input" id="cn" autocomplete="name" autocapitalize="words" maxlength="120"></div>
     <div class="field"><label class="l" for="cw">${t('WhatsApp com DDD')}</label><input class="input" id="cw" type="tel" inputmode="tel" autocomplete="tel" placeholder="62 99999-0000" maxlength="20"></div>
     <div class="field"><label class="l" for="ce">${t('E-mail')}</label><input class="input" id="ce" type="email" inputmode="email" autocomplete="email" autocapitalize="off" maxlength="160"><p class="muted small" style="margin-top:6px">${t('É com ele que você entra no app.')}</p></div>
-    <div class="field"><label class="l" for="cs">${t('Crie uma senha')}</label>${campoSenha('cs', t('6 ou mais'))}</div>
-    ${DES ? '' /* crítico 27/12: no desafio grátis a senha vai 1 vez só (o "mostrar" confere) */ : `<div class="field"><label class="l" for="cs2">${t('Repete a senha')}</label>${campoSenha('cs2', t('repete'))}</div>`}
-    <p class="muted small" style="margin-top:-6px">🔑 ${t('Anota essa senha: é com ela (e não com o WhatsApp) que você entra no app.')}</p>
+    ${DES ? `<p class="muted small" style="margin-top:-6px">${t('Sem senha agora: você cria a sua depois do 1º treino.')}</p>` /* 31/12: 3 campos no desafio grátis */ : `<div class="field"><label class="l" for="cs">${t('Crie uma senha')}</label>${campoSenha('cs', t('6 ou mais'))}</div>
+    <div class="field"><label class="l" for="cs2">${t('Repete a senha')}</label>${campoSenha('cs2', t('repete'))}</div>
+    <p class="muted small" style="margin-top:-6px">🔑 ${t('Anota essa senha: é com ela (e não com o WhatsApp) que você entra no app.')}</p>`}
     ${(() => { const f = `<div class="field"><label class="l" for="ci">${t('Código de quem te indicou (opcional)')}</label><input class="input" id="ci" autocapitalize="off" autocomplete="off" maxlength="20" value="${esc(codIndicacao())}" placeholder="${t('ex. a1b2c3d4')}"></div>`; return DES && !codIndicacao() ? `<details class="cod-ind"><summary class="muted small" style="min-height:44px;display:flex;align-items:center;cursor:pointer">${t('Uma amiga te indicou? Coloca o código dela')} ▾</summary>${f}</details>` : f; })()}
     <input id="csite" name="site" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
     <p class="err" id="cerr" hidden></p>
     <button class="btn" id="cbt">${DES ? t('Começar o desafio') : t('Criar meu cadastro')}</button>
     <p class="muted center small">${t('Já tem conta?')} <a href="#" data-go="login" style="display:inline-block;padding:12px 4px">${t('Entrar')}</a></p></form></div>`);
   $('#lang').onclick = escolherIdioma;
+  let criada = null; // desafio grátis: conta já criada nesta tela (se o sinal cair no meio, o 2º toque só entra)
   const erro = (m, foco) => { $('#cerr').textContent = m; $('#cerr').hidden = false; if (foco) $(foco).focus(); };
   $('#fc').onsubmit = async e => {
     e.preventDefault(); $('#cerr').hidden = true;
-    const nome = $('#cn').value.trim().replace(/\s+/g, ' '), wpp = $('#cw').value.replace(/\D/g, ''), email = $('#ce').value.trim().toLowerCase(), senha = $('#cs').value;
+    const nome = $('#cn').value.trim().replace(/\s+/g, ' '), wpp = $('#cw').value.replace(/\D/g, ''), email = $('#ce').value.trim().toLowerCase(), senha = DES ? (criada?.email === email ? criada.senha : senhaSorteada()) : $('#cs').value;
     if (!/\S+\s+\S+/.test(nome)) return erro(t('Escreve seu nome completo (nome e sobrenome).'), '#cn');
     if (wpp.length < 10 || wpp.length > 13) return erro(t('Confere o WhatsApp: DDD + número (ex. 62 99999-0000).'), '#cw');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return erro(t('Confere o e-mail: falta alguma parte (ex. nome@gmail.com).'), '#ce');
-    if (senha.length < 6) return erro(t('A senha precisa ter pelo menos 6 letras ou números.'), '#cs');
-    { const es = erroSenha(senha, DES ? senha : $('#cs2').value); if (es) return erro(es, senha.length < 6 || senha !== senha.trim() || DES ? '#cs' : '#cs2'); }
+    if (!DES && senha.length < 6) return erro(t('A senha precisa ter pelo menos 6 letras ou números.'), '#cs');
+    if (!DES) { const es = erroSenha(senha, $('#cs2').value); if (es) return erro(es, senha.length < 6 || senha !== senha.trim() ? '#cs' : '#cs2'); }
     $('#cbt').disabled = true; $('#cbt').textContent = t('Criando…');
-    try { await db.cadastroConvite({ nome, whatsapp: wpp, email, senha, site: $('#csite').value, ...(DES ? { desafio: true } : {}), ...($('#ci').value.trim() ? { indicacao: $('#ci').value.trim().toLowerCase() } : {}) }); await db.login(email, senha); await boot(); }
+    try { if (criada?.email !== email) await db.cadastroConvite({ nome, whatsapp: wpp, email, senha, site: $('#csite').value, ...(DES ? { desafio: true, sem_senha: true } : {}), ...($('#ci').value.trim() ? { indicacao: $('#ci').value.trim().toLowerCase() } : {}) }); if (DES) { criada = { email, senha }; db.LS.set('desafioSemSenha', email); } await db.login(email, senha); await boot(); }
     catch (x) {
       const c = x?.codigo;
       $('#cbt').disabled = false; $('#cbt').textContent = DES ? t('Começar o desafio') : t('Criar meu cadastro');
@@ -287,11 +289,16 @@ routes.convite = (modo) => {
       if (c === 'rede') return erro(t('Sem internet agora. Tenta de novo quando o sinal voltar.'));
       if (c === 'muitos') return erro(t('Muita gente se cadastrando agora. Tenta de novo daqui a pouco.'));
       // conta criada mas o login falhou (ex. sinal caiu no meio): manda pro Entrar com o e-mail dela
+      if (!c && DES && criada?.email === email) return erro(t('Seu cadastro foi criado, mas o sinal caiu. Toca em Começar o desafio de novo.'));
       if (!c && x?.message) { erro(t('Seu cadastro foi criado. Toca em Entrar e usa o e-mail e a senha que você acabou de criar.')); return; }
       erro(t('Não deu pra criar agora. Tenta de novo daqui a pouco; se continuar, chama o Igor.'));
     }
   };
 };
+// Desafio grátis sem senha no cadastro (31/12): o app sorteia uma forte e ela troca pela dela depois do 1º treino.
+// Saiu ou trocou de celular antes disso? "Esqueci minha senha" manda o link no e-mail.
+const senhaSorteada = () => [...crypto.getRandomValues(new Uint8Array(24))].map(b => 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 54]).join('');
+const semSenhaPropria = () => S.perfil?.senha_trocada === false || !!db.LS.get('desafioSemSenha', null);
 function telaAguardando() {
   const p = S.perfil;
   if (!p.anamnese_em) {
@@ -362,6 +369,7 @@ routes.desafio = async () => {
       <div class="logo" style="font-size:2.25rem;margin:8px 0 2px;color:#1a0d00">${feitos}<small style="font-size:1.125rem">/${DESAFIO.meta} ${t('treinos')}</small></div>
       <div class="desaf-barra"><i style="width:${Math.round(100 * Math.min(feitos, DESAFIO.meta) / DESAFIO.meta)}%"></i></div>
       <p style="color:#1a0d00;font-weight:600;margin-top:6px">${fezHoje ? t('Treino de hoje feito ✓ Amanhã tem mais.') : t('4 treinos por semana e você chega lá. Escolhe um aqui embaixo.')}</p></div>`}
+  ${feitos > 0 && semSenhaPropria() ? `<form class="card" id="dSenha" style="border:1px solid var(--accent)"><b style="font-size:1rem">🔑 ${t('1º treino feito! Agora cria a sua senha')}</b><p class="muted small">${t('É com ela e o seu e-mail que você entra em outro celular e não perde o que já fez.')}</p><div class="field mt">${campoSenha('ds1', t('6 ou mais'))}</div><p class="err" id="dse" hidden></p><button class="btn sm mt" id="dsOk" style="width:100%">${t('Salvar senha')}</button></form>` : ''}
   ${!acabou && dia >= 19 && zap ? `<div class="card" style="border:1px solid var(--accent)"><b style="font-size:1rem">${tp(DESAFIO.dias - dia, 'Falta {n} dia pro fim do desafio', 'Faltam {n} dias pro fim do desafio')}</b><p class="muted">${t('Gostou de treinar assim? Na consultoria o Igor monta o treino só pra você e você entra no time.')}</p><a class="btn sm mt" style="width:100%" href="${zap}" target="_blank" rel="noopener">${t('Quero continuar com o Igor')}</a></div>` : '' /* crítico 27/12: oferta a partir do dia 19 */}
   ${!acabou && semSaude ? `<div class="card" id="dSaude" style="border:1px solid var(--accent)"><b style="font-size:1rem">${t('Antes do 1º treino: 3 perguntas rápidas')}</b><p class="muted small">${t('É pra sua segurança. Só o Igor vê.')}</p>
     ${SQ.map(([k, q]) => `<div class="mt"><p>${q}</p><div class="row" style="gap:8px;margin-top:6px"><button class="pill big-pill" data-sq="${k}" data-v="0">${t('Não')}</button><button class="pill big-pill" data-sq="${k}" data-v="1">${t('Sim')}</button></div></div>`).join('')}
@@ -371,6 +379,10 @@ routes.desafio = async () => {
   ${treinos.length ? treinos.map(x => `<div class="card"><div class="row between"><div style="min-width:0"><b>${esc(tc(String(x.nome).replace(/^(Em casa|Academia) · /, '')))}</b><p class="muted">${tp((x.exercicios || []).length, '{n} exercício', '{n} exercícios')} · ~${t('{n} min', { n: x.duracao_min || 30 })}</p></div><button class="btn sm" style="width:auto" data-dt="${esc(x.id)}">${t('Começar')}</button></div></div>`).join('') : `<div class="card"><p class="muted">${t('Sem internet pra carregar os treinos agora. Abre de novo com sinal.')}</p></div>`}
   ${zap ? `<p class="muted small center">${t('Quer um treino feito só pra você?')} <a href="${zap}" target="_blank" rel="noopener" style="display:inline-block;padding:10px 4px">${t('Fala com o Igor')}</a></p>` : ''}`}
   </div>`);
+  if ($('#dSenha')) $('#dSenha').onsubmit = async e => { e.preventDefault(); const a = $('#ds1').value, er = erroSenha(a, a); if (er) { $('#dse').textContent = er; $('#dse').hidden = false; return; }
+    $('#dse').hidden = true; $('#dsOk').disabled = true;
+    try { await db.trocarSenha(a); db.LS.del('desafioSemSenha'); S.perfil = await db.salvarPerfil({ senha_trocada: true }); toast(t('Senha criada ✓ Guarda ela!'), false, { curto: true }); routes.desafio(); }
+    catch (x) { $('#dse').textContent = traduzErro(x); $('#dse').hidden = false; $('#dsOk').disabled = false; } };
   $$('[data-dl]').forEach(b => b.onclick = () => { db.LS.set('desafioLocal', b.dataset.dl); routes.desafio(); });
   if ($('#dSaude')) { const resp = {};
     $$('[data-sq]').forEach(b => b.onclick = () => { resp[b.dataset.sq] = b.dataset.v === '1'; $$(`[data-sq="${b.dataset.sq}"]`).forEach(x => x.classList.toggle('on', x === b)); $('#dSaudeOk').disabled = Object.keys(resp).length < SQ.length; });
@@ -380,7 +392,7 @@ routes.desafio = async () => {
       db.LS.set('desafioSaude', patch);
       try { S.perfil = await db.salvarPerfil(patch); } catch { S.perfil = { ...p, ...patch }; } routes.desafio(); }; }
   $$('[data-dt]').forEach(b => b.onclick = () => { const x = treinos.find(y => String(y.id) === b.dataset.dt); b.disabled = true; iniciarSessao({ titulo: `Desafio 21 dias · ${x.nome}`, programa_treino_id: x.id, exercicios: exsProg(pr, x), duracao_min: x.duracao_min }).finally(() => { b.disabled = false; }); });
-  $('#sairD').onclick = async () => { if ((await perguntar(t('Sair da conta?'), t('Pra voltar, você entra com o e-mail e a senha que criou.'), t('Ficar'), t('Sair'))) !== false) return; await db.logout(); S.perfil = null; go('entrada'); };
+  $('#sairD').onclick = async () => { if ((await perguntar(t('Sair da conta?'), semSenhaPropria() ? t('Você ainda não criou sua senha. Pra voltar, toca em Entrar e depois em "Esqueci minha senha": o link chega no seu e-mail.') : t('Pra voltar, você entra com o e-mail e a senha que criou.'), t('Ficar'), t('Sair'))) !== false) return; await db.logout(); S.perfil = null; go('entrada'); };
 };
 
 // HOME -----------------------------------------------------------------------
@@ -459,7 +471,10 @@ routes.home = async () => {
   const cRecado = (recado && (!resp || vidRecado(recado.midia_url)) ? `<${recado.midia_url ? (vidRecado(recado.midia_url) ? `button id="recVid" data-v="${esc(recado.midia_url)}" style="text-align:left;width:100%;border:0"` : `a href="${esc(recado.midia_url)}" target="_blank" rel="noopener"`) : 'div'} class="card row" style="gap:12px;color:var(--fg);text-decoration:none"><div style="width:44px;height:44px;border-radius:50%;background:${recado.midia_url ? 'var(--accent)' : '#2a2a2e'};display:grid;place-items:center;flex-shrink:0;color:${recado.midia_url ? 'var(--accent-ink)' : 'var(--accent-t)'};font-size:1.125rem">${recado.midia_url ? '▶' : '💬'}</div><div style="flex:1;min-width:0"><b style="font-size:0.9375rem">${t('Recado do Igor')}</b><p class="muted">${esc(tlivre(recado.texto || ''))}${recado.midia_url ? ' · ' + (vidRecado(recado.midia_url) ? t('toca pra assistir') : t('toca pra ouvir')) : ''}</p></div></${recado.midia_url ? (vidRecado(recado.midia_url) ? 'button' : 'a') : 'div'}>` : '');
   const faltaFim = plano?.fim ? Math.round((new Date(plano.fim + 'T12:00') - new Date(diaLocal() + 'T12:00')) / 86400000) : 99, vencPerto = faltaFim <= 2;
   const txtDesaf = mesCount >= dmeta ? t('Batido! 🎉') : meioD && mesCount < meioD ? tp(meioD - mesCount, 'Falta {n} pra +{b} (meio caminho)', 'Faltam {n} pra +{b} (meio caminho)', { b: desafio.meio_bonus }) : meioD ? tp(dmeta - mesCount, '+{m} garantido · falta {n} pra +{b}', '+{m} garantido · faltam {n} pra +{b}', { m: desafio.meio_bonus, b: desafio?.pontos_bonus || 200 }) : tp(dmeta - mesCount, 'Falta {n} pra +{b} pts', 'Faltam {n} pra +{b} pts', { b: desafio?.pontos_bonus || 200 });
-  const avisos = [cRecado.includes('id="recVid"') && cRecado, cResp, mesFechadoLugar, cVolta, cCasa, faltaFim >= 0 && vencPerto && cVenc, !cRecado.includes('id="recVid"') && cRecado, !vencPerto && cVenc, !prox && cProgCasa].filter(Boolean); // vídeo do Igor e resposta dele vêm antes de tudo
+  const hj = diaLocal(), selo8 = sessoes.some(x => J.contaSelo(diaLocal(x.finalizada_em), x.duracao_s, ptsTreino(x.exercicios_feitos, x.exercicios_total, x.duracao_s)));
+  if (selo8) db.LS.set('selo8', p.id);
+  const cAno = !sa && J.anoNoAr(hj) && db.LS.get('anoVisto', null) !== p.id && sessoes.filter(x => new Date(x.finalizada_em).getFullYear() === 2026 && treinoCompleto(x)).length >= 3 ? J.cardAno() : '', cFaixa = !sa ? J.cardFaixa(hj, selo8) : '';
+  const avisos = [cRecado.includes('id="recVid"') && cRecado, J.ehDia(hj) && cFaixa, cResp, cAno, mesFechadoLugar, !J.ehDia(hj) && cFaixa, cVolta, cCasa, faltaFim >= 0 && vencPerto && cVenc, !cRecado.includes('id="recVid"') && cRecado, !vencPerto && cVenc, !prox && cProgCasa].filter(Boolean); // vídeo do Igor e resposta dele vêm antes de tudo
   const maisAvisos = avisos.length > 1 ? `<details class="mais-av"><summary>${tp(avisos.length - 1, 'ver mais {n} aviso', 'ver mais {n} avisos')}</summary><div class="rec-b">${avisos.slice(1).join('')}</div></details>` : '';
   render(`<div class="view fx"><div class="topbar"><div class="logo sm">IGOR SOUSA <b>TEAM</b></div>${st.semanas ? `<button class="pill on" id="fogo" title="${t('semanas seguidas treinando')}" style="border:0;min-height:44px">${fogo(st)}</button>` : ''}</div>
   <div><p class="muted">${hoje()}${p.plano === 'personalizado' ? ` <span class="pill" style="vertical-align:middle">${t('Personalizado')}</span>` : ''}</p><h1>${t('Bora, {nome}?', { nome: esc(primeiroNome(p.nome)) })}</h1></div>
@@ -552,8 +567,10 @@ function comecarDireto(plano, prox) {
   iniciarSessao({ titulo: `Treino ${tr.letra}`, treino_id: tr.id, exercicios: express ? expressDe(tr.exercicios) : tr.exercicios, duracao_min: express ? durExpress(tr.duracao_min) : (tr.duracao_min || 40), express }).finally(() => { if (document.body.contains(b)) { b.disabled = false; b.textContent = rot; } });
 }
 // Programas extras: saíram do Início e moram no fim da aba Treino (30/12)
+// 31/12: capas com o próprio Igor (nome novo porque o celular guarda a imagem antiga entre versões). Spinning segue com o boneco: ainda não tem foto dele na bike.
+const capa = u => String(u || '').replace(/icons\/(mobilidade|abdomen|casa|corrida|hiit2)_s\.jpg/, (_, n) => `icons/${n === 'corrida' ? 'forte' : n}_igor.jpg`);
 const extrasHtml = programas => `<div class="row between" style="margin-top:8px"><h3>${t('Programas extras')}</h3><button class="back" style="color:var(--accent-t)" data-go="lib">${t('ver todos')}</button></div>
-  <div class="hscroll">${emCasa() ? '' : cardCorrida(true) + cardSpin(true) + cardHyrox(true)}${ordemProg(programas).map(pr => `<button class="lib mini" data-go="programa" data-arg="${pr.slug}" data-bg="${esc(pr.capa_url)}" style=""><b style="font-size:${tamTitulo(tc(pr.titulo), 126, 17)}">${esc(tc(pr.titulo))}</b><span>${esc(subProg(pr))}</span></button>`).join('')}${emCasa() ? cardCorrida(true) + cardSpin(true) + cardHyrox(true) : ''}</div>`;
+  <div class="hscroll">${emCasa() ? '' : cardCorrida(true) + cardSpin(true) + cardHyrox(true)}${ordemProg(programas).map(pr => `<button class="lib mini" data-go="programa" data-arg="${pr.slug}" data-bg="${esc(capa(pr.capa_url))}" style=""><b style="font-size:${tamTitulo(tc(pr.titulo), 126, 17)}">${esc(tc(pr.titulo))}</b><span>${esc(subProg(pr))}</span></button>`).join('')}${emCasa() ? cardCorrida(true) + cardSpin(true) + cardHyrox(true) : ''}</div>`;
 // "N treinos" sempre bate com o que tem de verdade no programa
 function subProg(pr) {
   const n = (pr.programa_treinos || []).length;
@@ -881,12 +898,12 @@ routes.videos = async () => {
 routes.lib = async () => {
   const programas = S.programas || await rapido(db.programas(), db.LS.get('programas', []));
   render(`<div class="view fx"><div class="topbar"><h2>${t('Programas extras')}</h2></div><p class="muted">${t('Liberado pra todas as alunas, além do seu treino.')}</p>
-  <div class="grid2">${emCasa() ? '' : cardCorrida() + cardSpin() + cardHyrox()}${ordemProg(programas).map(pr => `<button class="lib" data-go="programa" data-arg="${pr.slug}" data-bg="${esc(pr.capa_url)}" style=""><b style="font-size:${tamTitulo(tc(pr.titulo), (Math.min(innerWidth, 480) - 42) / 2 - 24, 17)}">${esc(tc(pr.titulo))}</b><span>${esc(subProg(pr))}</span></button>`).join('')}${emCasa() ? cardCorrida() + cardSpin() + cardHyrox() : ''}</div></div>`, 'home');
+  <div class="grid2">${emCasa() ? '' : cardCorrida() + cardSpin() + cardHyrox()}${ordemProg(programas).map(pr => `<button class="lib" data-go="programa" data-arg="${pr.slug}" data-bg="${esc(capa(pr.capa_url))}" style=""><b style="font-size:${tamTitulo(tc(pr.titulo), (Math.min(innerWidth, 480) - 42) / 2 - 24, 17)}">${esc(tc(pr.titulo))}</b><span>${esc(subProg(pr))}</span></button>`).join('')}${emCasa() ? cardCorrida() + cardSpin() + cardHyrox() : ''}</div></div>`, 'home');
 };
 routes.programa = async (slug) => {
   const programas = S.programas || await rapido(db.programas(), db.LS.get('programas', [])); const pr = programas.find(p => p.slug === slug); if (!pr) return go('lib');
   render(`<div class="view fx"><div class="topbar"><button class="back" data-go="lib">‹ ${t('Programas')}</button></div>
-  <div class="lib" style="aspect-ratio:16/9;background-image:url(${esc(pr.capa_url)}), linear-gradient(160deg,#5c2a08,#1a1a1d 70%)"><b style="font-size:${tamTitulo(tc(pr.titulo), Math.min(innerWidth, 480) - 56, 26)}">${esc(tc(pr.titulo))}</b><span>${esc(subProg(pr))}</span></div>
+  <div class="lib" style="aspect-ratio:16/9;background-position:50% 22%;background-image:url(${esc(capa(pr.capa_url))}), linear-gradient(160deg,#5c2a08,#1a1a1d 70%)"><b style="font-size:${tamTitulo(tc(pr.titulo), Math.min(innerWidth, 480) - 56, 26)}">${esc(tc(pr.titulo))}</b><span>${esc(subProg(pr))}</span></div>
   ${pr.programa_treinos?.length ? pr.programa_treinos.map((t, ti) => `<div class="card"><div class="row between"><div><b>${esc(tc(t.nome))}</b><p class="muted">${tp((t.exercicios || []).length, '{n} exercício', '{n} exercícios')} · ${T('{n} min', { n: t.duracao_min || 20 })}${(t.duracao_min || 20) < 10 && (t.exercicios || []).length > 1 ? ' · ' + T('sozinho não pontua (menos de 10 min)') : ''}${kcalTxt(K.kcalTreino(S.perfil, exsProg(pr, t), t.duracao_min || 20))}</p></div><button class="btn sm" data-pt="${t.id}">${T('Iniciar')}</button></div>
     <div class="mt">${exsProg(pr, t).map((e, j) => `<div class="ex"><div class="n">${j + 1}</div><button class="t" data-pf="${ti}-${j}"><b>${esc(tc(e.nome))}</b><span>${e.series > 1 ? T('{n} séries ×', { n: e.series }) + ' ' : ''}${esc(tc(e.reps))}${semCarga(e) || tempo(e.reps) ? ' · ' + T('sem peso') : ''}</span></button></div>`).join('')}</div></div>`).join('') : `<div class="card"><b>${T('Em breve')}</b><p class="muted">${T('O Igor ainda tá montando esse programa. Enquanto isso, os outros já estão liberados.')}</p></div>`}${pr.programa_treinos?.length ? `<button class="btn ghost" id="pdf">📄 ${T('Baixar em PDF')}</button>` : ''}</div>`, 'home');
   if ($('#pdf') && ['zh', 'hi'].includes(idioma())) $('#pdf').textContent += ' (English)';
@@ -1795,6 +1812,7 @@ routes.card = async (arg) => { try { ['800 54px "Barlow Condensed"', '500 30px B
   <div class="share"><div class="row between"><div class="logo sm">IGOR SOUSA <b>TEAM</b></div><span class="pill">${data}</span></div>
     <div><div class="logo" style="font-size:min(2.5rem,42px)">${!d.presencial && (d.ex === 0 || d.completo === false) ? t('Treino<br>registrado') : t('Treino<br>feito')} <b>✓</b></div><div class="row wrap" style="gap:6px 18px;margin-top:14px"><div class="big" style="font-size:1.875rem">${d.seg != null && d.seg < 60 ? '&lt;1' : (d.presencial ? '~' : '') + d.min}<small> ${t('min')}</small></div>${d.kcal ? `<div class="big" id="kcalBig" style="font-size:1.875rem">~${num(d.kcal)}<small> kcal</small></div>` : ''}${d.presencial ? `<div class="big" style="font-size:1.875rem">🤝<small> ${t('com o Igor')}</small></div>` : d.ex === 0 && d.series ? `<div class="big" style="font-size:1.875rem">${d.series}<small> ${tp(d.series, 'série', 'séries')}</small></div>` : `<div class="big" style="font-size:1.875rem">${d.completo === false && d.total && d.ex < d.total ? `${d.ex}/${d.total}` : d.ex}<small> ${tp(d.completo === false && d.total && d.ex < d.total ? d.total : d.ex, 'exercício', 'exercícios')}</small></div>`}${st.semanas > 0 ? `<div class="big" style="font-size:1.875rem;color:var(--accent-t)">🔥${st.semanas}<small> ${tp(st.semanas, 'semana seguida', 'semanas seguidas')}</small></div>` : ''}</div>
     <p class="muted mt small">${esc(primeiroNome(S.perfil.nome))} · ${esc(nomeCurto(d.titulo))}${d.express ? ' · ⚡ ' + t('Express') : ''} · ${esc(C.INSTAGRAM)}</p></div></div>
+  ${!d.presencial && J.contaSelo(diaLocal(d.quando || Date.now()), d.seg, ptsTreino(d.ex, d.total, d.seg)) ? `<div class="card" id="ganhou8" style="border:1px solid var(--accent)"><b>🏅 ${t('Passei do dia 8')}</b><p class="muted">${J.ehDia(diaLocal(d.quando || Date.now())) ? t('Hoje muita gente largou. Você treinou, e vale 2 dias na dupla.') : t('O selo é seu: está no Perfil e no story.')}</p></div>` : ''}
   ${d.recordes?.length && d.completo !== false ? `<div class="card" style="border:1px solid var(--accent)"><b>🏆 ${tp(d.recordes.length, 'Recorde!', 'Recordes!')}</b><p class="muted">${esc(d.recordes.join(' · '))} · ${t('mais do que da última vez')}</p></div>` : ''}
   ${d.vol > 0 && d.completo !== false ? `<div class="card"><b>🏋️ ${t('Peso total levantado: {n} kg', { n: num(d.vol) })}</b><p class="muted">${d.volAnt && d.vol > d.volAnt ? t('+{n}% que da última vez nesse treino', { n: Math.round((d.vol - d.volAnt) / d.volAnt * 100) || 1 }) : d.volAnt ? t('Soma de tudo que você levantou hoje (peso × repetições).') : t('Soma de tudo que você levantou hoje (peso × repetições). Da próxima vez a gente compara.')}</p></div>` : ''}
   ${semStory ? `<div class="card"><p style="font-weight:600">${d.total && d.ex >= d.total ? t('Feito inteiro ✓ e ficou no seu histórico. Treino com menos de 10 min não pontua (regra do time): da próxima, com 10 min ou mais, vale 50 pontos e dá um card pro story 💪') : t('Ficou no seu histórico 💪 Da próxima, com 10 min ou mais já pontua, mesmo sem terminar.')}</p></div><div class="row"><button class="btn sm" style="flex:1" data-go="home">${t('Voltar pro início')}</button><button class="btn ghost sm" style="flex:1" data-go="evolucao">${t('Minha evolução')}</button></div>` : `${natalConta() && !d.presencial && (d.seg == null || d.seg >= 600) && !/corrida|spin|hyrox/i.test(d.titulo || '') ? `<p class="small center" style="color:var(--accent-t);font-weight:600">🎄 ${t('Conta no Desafio de Natal ✓')}</p>` : ''}<div class="row"><button class="btn sm" style="flex:1" id="share">${t('Postar no story')}</button><button class="btn ghost sm" style="flex:1" data-go="evolucao">${t('Minha evolução')}</button></div>
@@ -1808,7 +1826,7 @@ routes.card = async (arg) => { try { ['800 54px "Barlow Condensed"', '500 30px B
   const dadosCard = () => {
     const tr = (S.plano?.treinos || []).find(x => d.titulo === `Treino ${x.letra}`), wk = isoWeek(new Date(d.quando || Date.now()));
     const nSem = sessoes.filter(x => isoWeek(new Date(x.finalizada_em)) === wk && treinoCompleto(x) && /^Treino [A-Z]$/.test(x.titulo || '')).length;
-    const destaque = d.recordes?.length ? '🏆 ' + d.recordes[0] : d.completo !== false && tr && nSem ? t('{n}º treino da semana', { n: nSem }) : '';
+    const destaque = !d.presencial && J.contaSelo(diaLocal(d.quando || Date.now()), d.seg, ptsTreino(d.ex, d.total, d.seg)) ? '🏅 ' + t('Passei do dia 8') : d.recordes?.length ? '🏆 ' + d.recordes[0] : d.completo !== false && tr && nSem ? t('{n}º treino da semana', { n: nSem }) : '';
     return { nome: primeiroNome(S.perfil.nome), titulo: tr?.nome ? `${nomeTreino(d.titulo)} · ${tr.nome}` : nomeCurto(d.titulo), minutos: d.seg != null && d.seg < 60 ? '<1' : d.min, exercicios: d.ex, series: d.series, streak: st.semanas, data, insta: C.INSTAGRAM, completo: d.completo !== false, total: d.total, destaque, ...(d.presencial ? { minutos: '~' + d.min, stat2: ['🤝', t('com o Igor')], rotulo: t('TREINO|FEITO') } : {}) };
   };
   // As duas imagens já saem prontas enquanto ela olha a tela: no toque, o compartilhar/salvar é imediato (senão o Android recusa)
@@ -1973,7 +1991,7 @@ else if (!DEMO) ligarAvisoRemoto({
   inscrever: () => { db.LS.del('pushEm'); ativarPush(); }
 });
 // HYROX NA ACADEMIA (opcional, 3 níveis, troca todo mês) ---------------------------------
-const cardHyrox = mini => `<button class="lib ${mini ? 'mini' : ''}" data-go="hyrox" data-bg="icons/hyrox_s.jpg"><b>${t('Hyrox')}</b><span>${emCasa() ? t('Precisa de academia') : t('Na academia · 3 níveis')}</span></button>`;
+const cardHyrox = mini => `<button class="lib ${mini ? 'mini' : ''}" data-go="hyrox" data-bg="icons/hyrox_igor.jpg"><b>${t('Hyrox')}</b><span>${emCasa() ? t('Precisa de academia') : t('Na academia · 3 níveis')}</span></button>`;
 // Treina só em casa: Spinning e Hyrox (precisam de aparelho) vão pro fim da lista, com o aviso no card
 const emCasa = () => /casa|ambos/.test(S.perfil?.local_treino || ''); // "os dois" também: Spinning/Hyrox vão pro fim (antes só "casa")
 // Quem treina em casa vê primeiro os programas sem aparelho que já têm treino
@@ -1986,7 +2004,7 @@ routes.hyrox = async (trocar) => {
   const H = await importaHyrox(); if (!H) { if (rotaAtual === 'hyrox') go('lib', null, { hist: false }); return; } if (rotaAtual !== 'hyrox') return;
   const nv = trocar === 'nivel' ? null : nivelHyrox(), topo = `<div class="topbar"><button class="back" data-go="lib">‹ ${t('Programas')}</button><h2>${t('Hyrox')}</h2></div>`;
   if (!nv) {
-    render(`<div class="view fx">${topo}<div class="lib" style="aspect-ratio:16/9;background-image:url(icons/hyrox_s.jpg), linear-gradient(160deg,#5c2a08,#1a1a1d 70%)"><b style="font-size:26px">${t('Hyrox na academia')}</b><span>${t('8 km de corrida + 8 estações, adaptado pra academia comum')}</span></div>
+    render(`<div class="view fx">${topo}<div class="lib" style="aspect-ratio:16/9;background-position:50% 22%;background-image:url(icons/hyrox_igor.jpg), linear-gradient(160deg,#5c2a08,#1a1a1d 70%)"><b style="font-size:26px">${t('Hyrox na academia')}</b><span>${t('8 km de corrida + 8 estações, adaptado pra academia comum')}</span></div>
     <p class="muted">${t('Hyrox é uma prova: 8 vezes 1 km de corrida, com uma "estação" (um exercício, tipo wall ball ou remo) depois de cada 1 km. Aqui ele vem adaptado pra academia: trenó vira leg press, SkiErg vira puxada em pé na polia.')}</p>
     <p class="muted">${t('Qual é o seu nível agora? Dá pra trocar quando quiser.')}</p>
     ${H.NIVEIS.map(x => `<button class="card hy-nivel" data-nv="${x.id}" style="width:100%;text-align:left;color:var(--fg);border:1px solid ${x.id === nivelHyrox() ? 'var(--accent)' : 'var(--line)'}"><b>${t(x.nome)}</b><p class="muted">${t(x.sub)}</p></button>`).join('')}</div>`, 'home');
@@ -2011,7 +2029,7 @@ routes.hyrox = async (trocar) => {
   $$('[data-hf]').forEach(b => b.onclick = () => { const [ti, j] = b.dataset.hf.split('-').map(Number); const e = treinos[ti].exercicios[j]; abrirHistorico(e.nome, e); });
 };
 // PLANO DE CORRIDA (estilo Runna; opcional, nos dois planos; serve pra rua ou esteira) ---------
-const cardCorrida = mini => `<button class="lib ${mini ? 'mini' : ''}" data-go="corrida" data-bg="icons/corrida_s.jpg"><b>${t('Corrida')}</b><span>${t('Plano 5, 10 ou 21 km')}</span></button>`;
+const cardCorrida = mini => `<button class="lib ${mini ? 'mini' : ''}" data-go="corrida" data-bg="icons/corrida_igor.jpg"><b>${t('Corrida')}</b><span>${t('Plano 5, 10 ou 21 km')}</span></button>`;
 const importaCorrida = () => import('./corrida.js').catch(() => import('./corrida.js?r=' + Date.now())).catch(() => { toast(t('Sem internet pra abrir agora. Depois da 1ª vez abre sem sinal.'), true); return null; });
 // Configuração dela fica no celular (igual ao nível do Hyrox): { dono, meta, dias, comeco, vdot, teste, prova, inicio, semanas, feitos }
 const cfgCorrida = () => { const c = db.LS.get('corridaPlano', null); return c && c.dono === S.perfil?.id ? c : null; };
@@ -2402,7 +2420,7 @@ function montarCorrida(R, rev = null) {
   const desenha = () => {
     const ds = [...st.diasSem].sort((a, b) => a - b); if (!ds.includes(st.longao)) st.longao = ds[ds.length - 1];
     render(`<div class="view fx">${rev ? `<div class="topbar"><button class="back" data-go="corridaRevisar" data-arg="${esc(rev.ped.id)}">‹ Voltar</button><h2>Ajustar planilha</h2></div><div class="card" style="border:1px solid var(--accent)"><b>Ajustando a planilha da ${esc(rev.nome)}</b><p class="muted small">Muda o que precisar e toca em "Montar minha planilha" pra ver de novo antes de liberar.</p></div>` : topoCorrida()}
-    <div class="lib" style="aspect-ratio:16/9;background-image:url(icons/corrida_s.jpg), linear-gradient(160deg,#5c2a08,#1a1a1d 70%)"><b style="font-size:26px">${t('Planilha de corrida')}</b><span>${t('Montada pra sua meta, dia a dia, com o ritmo certo de cada treino')}</span></div>
+    <div class="lib" style="aspect-ratio:16/9;background-position:50% 22%;background-image:url(icons/corrida_igor.jpg), linear-gradient(160deg,#5c2a08,#1a1a1d 70%)"><b style="font-size:26px">${t('Planilha de corrida')}</b><span>${t('Montada pra sua meta, dia a dia, com o ritmo certo de cada treino')}</span></div>
     <p class="muted">${t('Do mesmo jeito que o Igor monta: cada treino descrito em km, nos dias que você corre, com semanas mais leves, um teste no meio, um treino que imita a prova e semanas mais tranquilas antes dela.')}</p>
     <h3>${t('Qual a meta?')}</h3><div class="spin-filtro quebra" role="group">${['5k', '10k', '21k'].map(m => opt('meta', m, t(R.METAS[m].nome), st.meta === m)).join('')}</div>
     ${st.meta === '5k' ? `<div class="spin-filtro quebra" role="group">${opt('comeco', '0', t('Já corro 20 min seguidos'), !st.comeco)}${opt('comeco', '1', t('Ainda não'), st.comeco)}</div>` : ''}
@@ -2617,6 +2635,16 @@ routes.semana = async (arg) => {
 routes.nutri = () => NUT.tela(S.perfil, db.LS, { render, go, $, $$, esc });
 
 // SEU MÊS (30/11): na virada do treino, o mês dela em uma tela — treinos, cargas que subiram, medidas e fotos, e o que vem
+// Seu 2026 com o Igor (31/12 a 10/01): tudo que ela fez no app no ano, com arte pro story.
+routes.ano = async () => {
+  const p = S.perfil; render(`<div class="view fx"><div class="topbar"><button class="back" data-go="home">‹ ${t('Início')}</button></div><p class="muted center" style="padding:40px 0">${t('Juntando o seu ano…')}</p></div>`, 'home');
+  const [sessoes, series] = await Promise.all([sessoesComFila(p, 400), rapido(cache3('ano@' + p.id, () => db.seriesDoAno(p.id)), [], 9000)]);
+  if (rotaAtual !== 'ano') return;
+  const r = J.contaAno(sessoes, series || [], treinoCompleto, isoWeek); r.subiu.forEach(x => { x.nome = tc(x.nome); });
+  if (!r.treinos) return go('home');
+  db.LS.set('anoVisto', p.id); render(J.telaAno(r, primeiroNome(p.nome)), 'home');
+  $('#shAno').onclick = async () => { const b = $('#shAno'), rot = b.textContent; b.disabled = true; b.textContent = t('Gerando imagem…'); let x; try { x = await A.imagemAno(r, { nome: primeiroNome(p.nome), insta: C.INSTAGRAM }); } catch { x = 'erro'; } b.disabled = false; b.textContent = rot; if (x === 'erro') toast(t('Não consegui gerar a imagem agora. Tira um print dessa tela e posta 😉'), true); else if (x !== 'cancel') pontosStory(x); };
+};
 routes.seumes = async () => {
   const p = S.perfil;
   const [plano, sessoes, doBanco, ev] = await Promise.all([rapido(cache3('plano@' + p.id, () => db.planoAtual(p.id)), (db.planoGuardado ? db.planoGuardado() : db.LS.get('plano'))), sessoesComFila(p, 200), rapido(cache3('cr@' + p.id, () => db.cargasRecentes(p.id)), null, 4000), rapido(cache3('ev@' + p.id, () => db.evolucao(p.id)), db.LS.get('evolucao', []))]);
@@ -2886,11 +2914,13 @@ routes.evolucao = async () => {
   if (doBanco) db.LS.set('cargas', cargas);
   const reais = new Set((S.plano?.treinos || []).flatMap(tr => tr.exercicios.map(e => e.nome))); // exercício de verdade fica no treino dele, não no 1º que cita como alternativa (05/12)
   const grupos = (S.plano?.treinos || []).map(tr => ({ tit: T('Treino {l}', { l: tr.letra }), nomes: tr.exercicios.filter(e => !tempo(e.reps) && !semCarga(e)).flatMap(e => [e.nome, ...(e.alternativa && cargas[e.alternativa] && !reais.has(e.alternativa) ? [e.alternativa] : [])]).filter(n => !visto.has(n) && visto.add(n)) })).filter(g => g.nomes.length);
-  const outros = Object.keys(cargas).filter(n => !visto.has(n) && !/·\s*reconhecimento$/i.test(n)); // aquecimento não é exercício de Minhas cargas if (outros.length) grupos.push({ tit: t('Outros'), nomes: outros });
+  const outros = Object.keys(cargas).filter(n => !visto.has(n) && !/·\s*reconhecimento$/i.test(n)); // aquecimento não é exercício de Minhas cargas
+  if (outros.length) grupos.push({ tit: t('Outros'), nomes: outros });
   const nomes = grupos.flatMap(g => g.nomes);
   const linhaCarga = n => { const c = cargas[n], d = c && c.ant != null ? +c.kg - +c.ant : 0; return `<button class="linha" data-hist="${esc(n)}"><span style="color:var(--fg);flex:1;min-width:0">${esc(tc(n))}</span><span>${c ? `<b style="color:var(--fg)">${dec(c.kg)} kg</b>${/^\d+$/.test(String(c.reps ?? '')) ? ` × ${c.reps}` : ''}${d ? ` <i style="font-style:normal;color:${d > 0 ? 'var(--accent-t)' : 'var(--muted)'}">${d > 0 ? '+' : '−'}${dec(Math.abs(d))} kg</i>` : ''}` : t('sem registro')} ›</span></button>`; };
   render(`<div class="view fx"><div class="topbar"><h2>${t('Minha evolução')}</h2><button class="pill on" data-go="pontos">⭐ ${t('{n} pts', { n: num(S.perfil?.pontos || 0) })} ›</button></div>
   <button class="card row" data-go="semana" style="gap:12px;text-align:left;border:1px solid var(--accent);color:var(--fg);width:100%"><div style="font-size:1.5rem">📊</div><div style="flex:1"><b style="font-size:0.9375rem">${t('Resumo da semana')}</b><p class="muted">${t('Treinos, minutos e cargas que subiram. Dá pra postar no story.')}</p></div><span style="color:var(--accent-t)">›</span></button>
+  ${diaLocal() >= '2026-12-31' && diaLocal() <= '2027-01-31' && sessoes.some(x => new Date(x.finalizada_em).getFullYear() === 2026 && treinoCompleto(x)) ? `<button class="card row" data-go="ano" style="gap:12px;text-align:left;color:var(--fg);width:100%"><div style="font-size:1.5rem">✨</div><div style="flex:1"><b style="font-size:0.9375rem">${t('Seu 2026 com o Igor')}</b></div><span aria-hidden="true">›</span></button>` : ''}
   <button class="card row" data-go="leituras" style="gap:12px;text-align:left;color:var(--fg);width:100%"><div style="font-size:1.5rem">📚</div><div style="flex:1"><b style="font-size:0.9375rem">${t('Leituras')}</b><p class="muted small">${t('Terminou um livro? +200 pontos')}</p></div><span aria-hidden="true">›</span></button>
   <div class="row" id="ang" style="gap:6px">${ANG.map(([k, l], i) => `<button class="pill big-pill ${i ? '' : 'on'}" data-a="${k}">${t(l)}</button>`).join('')}</div>
   <div id="fotos"></div>
@@ -3252,7 +3282,7 @@ routes.perfil = async () => {
   const rascR = db.LS.get('rascResp', {}), editaR = S.editaResp; S.editaResp = null;
   if (resp.length) db.LS.set('respLidas', [...new Set([...db.LS.get('respLidas', []), ...resp.map(chaveResp)])].slice(-80)); // viu aqui = lida
   render(`<div class="view fx"><div class="topbar"><h2>${t('Perfil')}</h2>${p.role === 'admin' ? `<button class="pill on" data-go="admin">${t('Painel do Igor')}</button>` : ''}</div>
-  <div class="card row" style="gap:12px"><div style="width:52px;height:52px;border-radius:50%;background:var(--accent);display:grid;place-items:center;font-family:var(--display);font-size:1.375rem;font-weight:800;color:var(--accent-ink)">${esc((p.nome || '?')[0].toUpperCase())}</div><div><b style="font-size:1.0625rem">${esc(p.nome)}</b>${p.plano === 'personalizado' ? ` <span class="pill" style="vertical-align:middle">${t('Personalizado')}</span>` : ''}<p class="muted">${t('No time desde {data}', { data: dataLocal(p.created_at, { month: 'short', year: 'numeric' }) })} · ${t('{n} pts', { n: num(p.pontos) })}</p></div></div>
+  <div class="card row" style="gap:12px"><div style="width:52px;height:52px;border-radius:50%;background:var(--accent);display:grid;place-items:center;font-family:var(--display);font-size:1.375rem;font-weight:800;color:var(--accent-ink)">${esc((p.nome || '?')[0].toUpperCase())}</div><div><b style="font-size:1.0625rem">${esc(p.nome)}</b>${db.LS.get('selo8', null) === p.id || sessoes.some(x => J.contaSelo(diaLocal(x.finalizada_em), x.duracao_s, ptsTreino(x.exercicios_feitos, x.exercicios_total, x.duracao_s))) ? ' ' + J.pillSelo() : ''}${p.plano === 'personalizado' ? ` <span class="pill" style="vertical-align:middle">${t('Personalizado')}</span>` : ''}<p class="muted">${t('No time desde {data}', { data: dataLocal(p.created_at, { month: 'short', year: 'numeric' }) })} · ${t('{n} pts', { n: num(p.pontos) })}</p></div></div>
   <div class="card"><div class="row between"><b style="font-size:0.9375rem">${t('Minha ficha (saúde e objetivo)')}</b><button class="btn ghost sm" id="ed">${t('editar')}</button></div><p class="muted">${esc([rotuloAnam('objetivo', p.objetivo), p.dias_semana ? t('{n}x/semana', { n: p.dias_semana }) : null, p.tempo_treino_min ? t('{n} min', { n: p.tempo_treino_min }) : null, rotuloAnam('local_treino', p.local_treino), (p.foco || []).length ? t('foco: {x}', { x: p.foco.map(f => rotuloAnam('foco', f)).join(', ') }) : null, p.limitacoes ? t('atenção: {x}', { x: tc(p.limitacoes.replace(/^\s*aten[cç][aã]o\s*:?\s*/i, '')) }) : null].filter(Boolean).join(' · ') || t('preencha pro Igor montar seu treino'))}</p>${(() => { const m = tmb(p); return m ? `<p class="muted mt">${t('Num dia sem treino, seu corpo gasta umas <b style="color:var(--fg)">{g} calorias</b>. No dia de treino, um pouco mais. É uma estimativa e atualiza quando você registra o peso.', { g: num(m.gasto) })}</p>` : ''; })()}</div>
   <div class="card" id="perfil-respostas"><div class="row between"><b style="font-size:0.9375rem">${t('Respostas do Igor')}</b>${novas ? `<span class="pill on">${tp(novas, '{n} nova', '{n} novas')}</span>` : ''}</div>${resp.length ? resp.slice(0, 3).map(s => `<div class="mt"><p class="muted small">${t('Seu {x}', { x: esc(s.titulo ? nomeCurto(s.titulo) : t('treino')) })} · ${fmtData(s.finalizada_em)}${soDela(s.comentario) ? ': "' + esc(soDela(s.comentario)) + '"' : ''}</p><p style="margin-top:2px;white-space:pre-line">↳ "${esc(conversa(tlivre(s.resposta_igor)))}"</p>${s.resposta_aluna && editaR !== s.id && !igorDepoisDela(s) ? `<p class="small resp-aluna">${t('Você:')} "${esc(s.resposta_aluna)}"${podeResp && s.resposta_aluna_em && Date.now() - new Date(s.resposta_aluna_em) < 15 * 60000 ? ` <button class="back small" data-redit="${esc(s.id)}" style="min-height:44px;padding:0 6px">✎ ${t('editar')}</button>` : ''}</p>` : podeResp ? `<div class="resp-in"><textarea class="input" data-rin="${esc(s.id)}" maxlength="1000" rows="3" placeholder="${t('Escreve sua resposta pro Igor…')}" aria-label="${t('Responder o Igor…')}">${esc(rascR[s.id] ?? (editaR === s.id ? s.resposta_aluna : '') ?? '')}</textarea><button class="btn sm" data-rsend="${esc(s.id)}">${t('Enviar pro Igor')}</button>${pedeVideo(ultimaFala(s.resposta_igor)) && C.WHATSAPP_IGOR ? `<a class="btn ghost sm" href="https://wa.me/${esc(C.WHATSAPP_IGOR)}?text=${encodeURIComponent(t('Oi Igor! Segue o vídeo do {x} que você pediu.', { x: nomeTreino(s.titulo || '') }))}" target="_blank" rel="noopener">📎 ${t('Mandar vídeo/foto no WhatsApp')}</a>` : ''}</div>` : ''}</div>`).join('') + (podeResp ? '' : `<p class="muted small mt">${t('Quer responder? Escreve no recado do próximo treino ou')} <a href="https://wa.me/${esc(C.WHATSAPP_IGOR)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;min-height:44px;padding:0 6px;margin:-12px -2px">${t('chama no WhatsApp')}</a>.</p>`) : `<p class="muted">${t('Quando você mandar feedback no fim do treino, ele responde aqui.')}</p>`}</div>
   <div class="card"><div class="row between"><b style="font-size:0.9375rem">${t('Indique uma amiga')}</b><b style="color:var(--accent-t)">${t('+{n} pts', { n: 300 })}</b></div><p class="muted">${t('Seu código:')} <b style="color:var(--fg)">${esc(p.cod_indicacao || '')}</b>. ${t('Manda seu link pra ela: ela se cadastra com o seu código e, quando virar aluna do time, os +300 entram pra você sozinhos.')}</p>${amigaBtn(p, true)}</div>
@@ -3515,7 +3545,7 @@ async function boot() {
   sincronizarFila();
   // Igor também treina pelo app: com treino aberto no celular dele, volta pro treino (antes caía no painel e o treino parecia sumido)
   if (S.perfil.role === 'admin') { const ab = db.LS.get('sessao') || db.LS.get('sessao@' + S.perfil.id); if (!ab || (ab.dono && ab.dono !== S.perfil.id)) return go('admin'); }
-  if (S.perfil.senha_trocada === false && S.perfil.role !== 'admin') return criarSenha();
+  if (S.perfil.senha_trocada === false && S.perfil.role !== 'admin' && !emDesafio()) return criarSenha();
   S.sessao = db.LS.get('sessao');
   // Treino pausado de outra conta neste celular: guarda pra dona dele; o desta conta (se saiu com ele pausado) volta
   if (S.sessao?.dono && S.sessao.dono !== S.perfil.id) { db.LS.set('sessao@' + S.sessao.dono, S.sessao); S.sessao = null; db.LS.del('sessao'); }
@@ -3554,7 +3584,7 @@ async function boot() {
 // 1º acesso: entrou com a senha provisória do Igor (migração 036); ela cria uma só dela antes de entrar.
 function criarSenha() {
   render(`<div class="view noTabs fx" style="padding-top:28px"><div class="row between" style="align-items:flex-start"><div class="logo big" style="font-size:1.875rem">IGOR<br>SOUSA <b>TEAM</b></div>${botaoLetra(true)}</div>
-  <div><h1>${t('Bem-vinda, {nome}!', { nome: esc(primeiroNome(S.perfil.nome)) })}</h1><p class="mt" style="font-size:1rem;line-height:1.45">${t('Você entrou com a senha provisória que o Igor mandou. Agora cria uma senha só sua (pelo menos 6 letras ou números) pra ninguém entrar no seu app.')}</p></div>
+  <div><h1>${t('Bem-vinda, {nome}!', { nome: esc(primeiroNome(S.perfil.nome)) })}</h1><p class="mt" style="font-size:1rem;line-height:1.45">${S.perfil.desafio_ini ? t('Falta só criar a sua senha (pelo menos 6 letras ou números) pra entrar no app de qualquer celular.') : t('Você entrou com a senha provisória que o Igor mandou. Agora cria uma senha só sua (pelo menos 6 letras ou números) pra ninguém entrar no seu app.')}</p></div>
   <form id="fs" style="display:flex;flex-direction:column;gap:14px"><div class="field"><label class="l" for="n1">${t('Nova senha')}</label>${campoSenha('n1', t('6 ou mais'))}</div>
   <div class="field"><label class="l" for="n2">${t('Repete a senha')}</label>${campoSenha('n2', t('repete'))}</div>
   <p class="muted small">${t('Dica: algo fácil pra você lembrar e difícil pros outros adivinharem. Não use o WhatsApp.')}</p>
@@ -3567,7 +3597,7 @@ function criarSenha() {
     const a = $('#n1').value, erro = erroSenha(a, $('#n2').value);
     if (erro) { $('#e').textContent = erro; $('#e').hidden = false; return; }
     $('#e').hidden = true; $('#s').disabled = true; $('#s').textContent = t('Salvando…');
-    try { await db.trocarSenha(a); S.perfil = await db.salvarPerfil({ senha_trocada: true }); if (S.perfil?.anamnese_em) toast(t('Senha criada ✓ Guarda ela!'), false, { curto: true }); boot(); } // anamnese abrindo logo depois: o aviso não cobre o título dela
+    try { await db.trocarSenha(a); db.LS.del('desafioSemSenha'); S.perfil = await db.salvarPerfil({ senha_trocada: true }); if (S.perfil?.anamnese_em) toast(t('Senha criada ✓ Guarda ela!'), false, { curto: true }); boot(); } // anamnese abrindo logo depois: o aviso não cobre o título dela
     catch (er) { $('#e').textContent = traduzErro(er); $('#e').hidden = false; $('#s').disabled = false; }
   };
 }

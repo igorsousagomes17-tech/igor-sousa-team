@@ -5,6 +5,7 @@ import { chromium } from 'playwright';
 import fs from 'fs';
 import path from 'path';
 const APP = process.env.APP || path.resolve(path.dirname(new URL(import.meta.url).pathname), '..'); const D = process.env.OUT || '/tmp';
+if (!process.env.CFG) { console.log('pulado: precisa do arquivo CFG com a planilha do Igor'); process.exit(0); }
 const CFG = JSON.parse(fs.readFileSync(process.env.CFG, 'utf8'));
 const errs = []; const ok = (c, m) => { console.log((c ? '  ok  ' : '  FALHOU ') + m); if (!c) errs.push(m); };
 const b = await chromium.launch({ executablePath: process.env.CHROMIUM || '/opt/pw-browsers/chromium' });

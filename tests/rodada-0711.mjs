@@ -60,7 +60,7 @@ const pularMob = async p => { await p.click('#pular'); await w(p, 400); }; // mo
 
 // 5. Presencial: explica o botão apagado; sem sinal guarda a foto e manda depois
 { const { ctx, p } = await nova(); await entrar(p); await p.click('.tabs [data-go="treino"]'); await w(p); await p.click('#presencial'); await w(p, 400);
-  ok(/Primeiro tira a foto/.test(await p.innerText('#pAviso')), 'presencial: diz por que o Registrar está apagado');
+  ok(/Primeiro tira ou escolhe a foto/.test(await p.innerText('#pAviso')), 'presencial: diz por que o Registrar está apagado');
   await p.setInputFiles('#pFoto', { name: 'a.png', mimeType: 'image/png', buffer: PNG }); await w(p, 600);
   await ctx.setOffline(true); await p.click('#pOk'); await w(p, 900);
   ok(/#card/.test(p.url()) && /internet voltar/i.test(await p.innerText('.view')), 'sem sinal: registra no card com "pontos quando a internet voltar"');

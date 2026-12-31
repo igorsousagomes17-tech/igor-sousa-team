@@ -48,7 +48,7 @@ const txt = async (p, s = 'body') => (await p.innerText(s)).replace(/\s+/g, ' ')
   await p.click('[data-go="convite"][data-arg="desafio"]'); await p.waitForTimeout(600); await shot(p, 'desafio-cadastro');
   ok(!(await p.$('#cs2')), 'cadastro do desafio sem "repete a senha"');
   ok(!(await p.isVisible('#ci')), 'código de indicação escondido atrás do link');
-  await p.fill('#cn', 'Bruna Teste Silva'); await p.fill('#cw', '62999998888'); await p.fill('#ce', 'bruna@teste.com'); await p.fill('#cs', 'senha123'); await p.click('#cbt'); await p.waitForTimeout(2000);
+  await p.fill('#cn', 'Bruna Teste Silva'); await p.fill('#cw', '62999998888'); await p.fill('#ce', 'bruna@teste.com'); await p.click('#cbt'); await p.waitForTimeout(2000);
   await shot(p, 'desafio-saude'); const T = await txt(p);
   ok(/3 perguntas rápidas/.test(T) && !(await p.$('[data-dt]')), 'antes do 1º treino: 3 perguntas, treinos escondidos');
   ok(await p.$eval('#dSaudeOk', e => e.disabled), '"Pronto" só acende com as 3 respondidas');

@@ -88,7 +88,7 @@ const estreita = p => p.evaluate(() => document.documentElement.scrollWidth <= i
 
 // 8. Júlia: ranking do demo sem duas medalhas de ouro
 { const { ctx, p } = await nova(); await entrar(p);
-  const golds = (await txt(p)).split('🥇').length - 1; ok(golds <= 1, `Início: no máximo uma 🥇 no ranking (${golds})`);
+  const golds = (await p.innerText('#rankHome')).split('🥇').length - 1; ok(golds <= 1, `Início: no máximo uma 🥇 no ranking (${golds})`);
   await ctx.close(); }
 
 // 9. Márcia: letra Maior — Loja do time e treino sem rolar de lado em 288 px; tema claro com laranja mais escuro

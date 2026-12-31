@@ -19,7 +19,7 @@ for (const [nome, vw, vh] of [['cel', 375, 812], ['pc', 1440, 900]]) {
   await p.screenshot({ path: `${D}/perfil-${nome}-hist.png`, fullPage: true });
   await p.click('[data-paaba="ficha"]'); await w(900); ok(/Objetivo/.test(await p.textContent('#paConteudo')), nome + ': aba Ficha');
   await p.screenshot({ path: `${D}/perfil-${nome}-ficha.png`, fullPage: true });
-  await p.click('[data-paaba="treinos"]'); await w(900); await p.click('#pa [data-rslot] >> nth=0'); await w(1200); ok(!!(await p.$('#pdfAl')), nome + ': editar rotina pelo perfil abre o editor');
+  await p.click('[data-paaba="treinos"]'); await w(900); await p.click((await p.$('#pa [data-rslot]')) ? '#pa [data-rslot] >> nth=0' : '#pa .rot-criar'); await w(600); if (!(await p.$('#pdfAl')) && await p.$('#m button')) await p.click('#m button >> nth=0'); await w(1200); ok(!!(await p.$('#pdfAl')), nome + ': editar rotina pelo perfil abre o editor');
   await ctx.close();
 }
 console.log('erros:', JSON.stringify(erros)); await b.close(); process.exit(erros.length ? 1 : 0);

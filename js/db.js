@@ -214,6 +214,18 @@ export async function cargasRecentes(alunaId) {
   const out = {}; Object.entries(por).forEach(([n, l]) => { out[n] = { kg: l[0].kg, reps: l[0].reps, data: l[0].data, ant: l[1]?.kg ?? null }; });
   return out;
 }
+// "Seu 2026": todas as séries com peso do ano (o banco entrega de 1000 em 1000).
+export async function seriesDoAno(alunaId) {
+  const out = [];
+  for (let i = 0; i < 6; i++) {
+    const { data, error } = await sb.from('series').select('id,exercicio_nome,kg,sessao_id,sessoes!inner(aluna_id,finalizada_em)').eq('sessoes.aluna_id', alunaId)
+      .gte('sessoes.finalizada_em', '2026-01-01T03:00:00Z').lt('sessoes.finalizada_em', '2027-01-01T03:00:00Z').not('kg', 'is', null).order('id').range(i * 1000, i * 1000 + 999);
+    if (error) throw error;
+    out.push(...(data || []).map(r => ({ nome: r.exercicio_nome, kg: r.kg, sessao: r.sessao_id, data: r.sessoes.finalizada_em })));
+    if ((data || []).length < 1000) break;
+  }
+  return out;
+}
 // Séries do último treino desse exercício, uma por número de série (pra sugerir a carga certa na pirâmide).
 export async function ultimasSeries(alunaId, exercicioNome) {
   const recente = Date.now() - 4 * 3600e3;

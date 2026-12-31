@@ -50,7 +50,7 @@ Object.assign(casos, casos2, { 'Abdominal na paralela com perna estendida': 'abd
 ok(videoDe('Step up com halter') === './videos/step-up-com-halter.mp4' && fs.existsSync(`${APP}/videos/step-up-com-halter.mp4`), 'vídeo gravado do step up com halter existe');
 { const pl = { treinos: [{ exercicios: [{ nome: 'Step up com halter' }, { nome: 'Step up com halter', video_url: 'https://youtu.be/x' }] }] }; comAnimacoes(pl); ok(pl.treinos[0].exercicios[0].video_url === './videos/step-up-com-halter.mp4' && pl.treinos[0].exercicios[1].video_url === 'https://youtu.be/x', 'vídeo gravado vem antes da animação e não passa por cima do link do Igor'); }
 for (const n of ['Abdução de quadril 45° máquina', 'Abdução de quadril na máquina 45 graus', 'Abdutora 45°']) ok(videoDe(n) === './videos/abducao-quadril-45-maquina.mp4', `vídeo gravado: "${n}"`);
-ok(fs.existsSync(`${APP}/videos/abducao-quadril-45-maquina.mp4`) && videoDe('Abdução de quadril na máquina') === null && videoDe('Abdução de quadril na máquina em pé') === null, 'vídeo da abdução 45° existe e não pega a abdução sentada/em pé');
+ok(fs.existsSync(`${APP}/videos/abducao-quadril-45-maquina.mp4`) && videoDe('Abdução de quadril na máquina') === './videos/abducao-quadril-maquina.mp4' && videoDe('Abdução de quadril na máquina em pé') === null, 'vídeo da abdução 45° existe e não pega a abdução sentada/em pé');
 // Vídeos gravados em 17/12 (nome do treino → vídeo certo; parecidos sem vídeo)
 { const v17 = { 'Alongamento de Posteriores': 'alongamento-posterior-sentado-banco', 'Alongamento de posteriores em pé no caixote': 'alongamento-posterior-em-pe-caixote',
   'Alongamento sacrifício no banco': 'alongamento-sacrificio-banco', 'Alongamento sacrifício no caixote': 'alongamento-sacrificio-caixote', 'Alongamento de cadeia anterior no solo': 'alongamento-cadeia-anterior-solo',
@@ -88,10 +88,10 @@ const entrar = async (p, em) => { await p.goto('http://app.local/?demo'); await 
 { const { ctx, p } = await nova(); await entrar(p, 'ana@demo.com');
   await p.click('.tabs [data-go="treino"]'); await w(p); await p.click('[data-go="treino"][data-arg="A"]'); await w(p);
   const url = await p.getAttribute('.ex:has-text("Agachamento Smith") .play', 'data-url').catch(() => null);
-  ok(url === './anim/agachamento-smith.mp4', `Agachamento Smith no treino tem play com a animação (${url})`);
+  ok(url === './videos/agachamento-smith.mp4', `Agachamento Smith no treino tem play com o vídeo do Igor (${url})`);
   ok(await p.locator('.ex:has-text("Goblet") .play[data-ficha]').count() === 1 && await p.locator('.ex .play.info').count() === 0, 'exercício sem animação: mesmo botão ▶, abre como fazer (crítica 26/11)');
-  await p.click('.ex:has-text("Agachamento Smith") .play'); await w(p, 600);
-  await p.waitForTimeout(400); ok(await p.locator('#vm .area.anim video[loop]').count() === 1 && /^(blob:|\.\/anim\/agachamento-smith\.mp4)/.test(await p.getAttribute('#vm .area.anim video', 'src') || ''), 'abre a animação em loop (baixada uma vez só)');
+  await p.click('.ex .play[data-url^="./anim/"] >> nth=0'); await w(p, 600);
+  await p.waitForTimeout(400); ok(await p.locator('#vm .area.anim video[loop]').count() === 1 && /^(blob:|\.\/anim\/)/.test(await p.getAttribute('#vm .area.anim video', 'src') || ''), 'abre a animação em loop (baixada uma vez só)');
   ok(/Animação de como fazer/.test(await p.innerText('#vm')), 'avisa que é animação e o vídeo do Igor tá chegando');
   await p.screenshot({ path: `${D}/anim-1-aluna.png` });
   await ctx.close(); }
@@ -103,7 +103,7 @@ const entrar = async (p, em) => { await p.goto('http://app.local/?demo'); await 
   for (const n of ['Leg press horizontal', 'Afundo alternado no smith', 'Rosca direta com halter', 'Agachamento hack']) ok(lista.includes(n), `biblioteca tem "${n}"`);
   ok(/animação provisória/.test(await p.innerText('#bib')), 'contador mostra quantos estão com animação');
   await p.fill('#bq', 'leg press horizontal'); await w(p, 300); await p.click('[data-ex] >> nth=0'); await w(p, 500);
-  ok(await p.locator('#fxP video[src="./anim/leg-press-horizontal.mp4"]').count() === 1, 'editar mostra a animação atual');
+  ok(await p.locator('#fxP video').count() === 1, 'editar mostra o vídeo atual');
   ok(await p.locator('#fxU', { hasText: 'Adicionar foto/vídeo' }).count() === 1, 'botão "Adicionar foto/vídeo"');
   await p.screenshot({ path: `${D}/anim-2-editar.png` });
   await p.fill('#fxN', 'Leg press horizontal (máquina do Igor)');

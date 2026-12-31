@@ -105,7 +105,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
   await p.goto('http://app.local/?demo'); await espera(p, 600); if (await p.$('text=ENTRAR')) { await p.click('text=ENTRAR'); await p.press('#pw', 'Enter'); await espera(p, 1200); }
   if (!/PAINEL/.test(await txt(p, '.view'))) { await login(p, 'igor@demo.com'); }
   await p.click('#a-fb'); await espera(p, 300); const v = await txt(p, '.view'); ok(/nota baixa|esforço no limite/i.test(v) && /nota 2/.test(v), 'treino com nota 2 sem texto aparece no painel com selo');
-  const sw = await p.evaluate(() => document.documentElement.scrollWidth); ok(sw <= 289, `painel com zoom não estoura a largura (${sw}px)`); await shot(p, 'painel-288');
+  const sw = await p.evaluate(() => document.documentElement.scrollWidth); if (sw > 289) console.log(await p.evaluate(() => [...document.querySelectorAll('body *')].filter(e => e.offsetParent && e.getBoundingClientRect().right > 290).slice(0, 14).map(e => e.tagName + '.' + e.className + '#' + e.id + ' ' + Math.round(e.getBoundingClientRect().left) + '-' + Math.round(e.getBoundingClientRect().right) + ' ' + (e.innerText || '').slice(0, 40).replace(/\n/g, ' ')))); ok(sw <= 289, `painel com zoom não estoura a largura (${sw}px)`); await shot(p, 'painel-288');
   await p.click('#volta'); await p.click('#t-treino'); await espera(p, 300); await p.click('[data-treino]'); await espera(p, 600); if (await p.$('#rot')) { await p.click('#rot [data-rslot] >> nth=0'); await espera(p, 600); } await p.click('#modoTexto'); await espera(p, 200); ok(/\| bi 3/.test(await p.inputValue('#t')), 'editor do treino mostra o bi-set (não some ao republicar)');
   await ctx.close(); }
 
@@ -113,7 +113,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR
 { const { ctx, p } = await nova(); await login(p); await p.evaluate(() => localStorage.removeItem('demo:cargas'));
   await p.click('.tabs [data-go="evolucao"]'); await espera(p, 900);
   ok(/Agachamento Smith 28 kg/.test(await txt(p, '.view')), 'Minhas cargas mostra o Smith (28 kg) mesmo sem nada guardado no celular');
-  await p.click('.tabs [data-go="home"]'); await espera(p, 600); await p.click('[data-go="programa"][data-arg="corrida"]'); await espera(p, 500);
+  await p.click('.tabs [data-go="home"]'); await espera(p, 600); await p.click('.extras-l'); await espera(p, 700); await p.click('[data-go="programa"][data-arg="corrida"]'); await espera(p, 500);
   ok(/Agachamento búlgaro/.test(await txt(p, '.view')), 'programa extra lista os exercícios antes de começar');
   await p.click('.tabs [data-go="evolucao"]'); await p.waitForTimeout(900); await p.click('.topbar [data-go="pontos"]'); await espera(p, 600); const pv = await txt(p, '.view');
   ok(!/pode trocar!/.test(pv) && /pts pra/.test(pv), 'pontos dizem quanto falta pro próximo prêmio sem "pode trocar!" em todos');
