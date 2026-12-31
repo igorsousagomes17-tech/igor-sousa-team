@@ -5,7 +5,7 @@ const DEMO = !!(C0.DEMO || new URLSearchParams(location.search).has('demo'));
 const codIndicacao = () => { try { return localStorage.getItem('isteam:ind') || ''; } catch { return ''; } };
 const db = DEMO ? await import('./db-mock.js') : await import('./db.js');
 import { posterDe, ligarAvisoRemoto, beep, $, $$, esc, toast, fecharToast, overlay, closeOverlay, fmtMin, hoje, primeiroNome, fmtData, videoModal, restTimer, tabs, cardImagem, salvarGaleria, baixarImagem, pararDescanso, congelarTrabalho, descansoAtivo, minimizarDescanso, campoSenha, traduzErro, semCarga, marcarSemPeso, semPesoMarcado, trabalhoFim, abrirTimer, encerrarTrabalho, avisoAtual, ajustaAbas , nativoApp, compartilharNativo } from './ui.js';
-import { DESAFIO } from './desafio.js';
+import { DESAFIO, saudeTrava, saudeCuidado } from './desafio.js';
 import { t, t as T, tp, num, dec, dataLocal, idioma, setIdioma, IDIOMAS, infoIdioma, loc, tc, tlivre, ligarTradutor } from './i18n.js';
 import * as A from './acolhe.js';
 import { cargaPorNome, equivalentes, chaveEx, casaEx } from './conteudo.js';
@@ -343,8 +343,8 @@ async function protegerSemana(st, sessoes) {
 }
 // DESAFIO GRÁTIS (crítico 06/12) ------------------------------------------------
 // Quem ainda não é aluna faz 21 dias de treino (meta 12). Conta pausada pro resto do app: não vê time, ranking nem alunas.
-// Crítico 31/12: marcou "Sim" numa pergunta de saúde → o treino do desafio só abre depois que o Igor libera (desafio_ok_em, migração 054; ela não consegue mudar)
-const desafioTravado = (p = S.perfil) => !!((p?.saude || []).some(x => x && x !== 'Nenhuma') || (p?.gestacao && p.gestacao !== 'nao')) && !p.desafio_ok_em;
+// 31/12: gravidez ou dor no peito → o treino do desafio só abre depois que o Igor libera (desafio_ok_em, migração 054; ela não consegue mudar)
+const desafioTravado = (p = S.perfil) => saudeTrava(p) && !p.desafio_ok_em;
 const emDesafio = () => !!(S.perfil?.desafio_ini && !S.perfil.ativa && S.perfil.role !== 'admin');
 routes.desafio = async () => {
   if (!emDesafio()) return go('home');
@@ -380,7 +380,8 @@ routes.desafio = async () => {
     ${SQ.map(([k, q]) => `<div class="mt"><p>${q}</p><div class="row" style="gap:8px;margin-top:6px"><button class="pill big-pill" data-sq="${k}" data-v="0">${t('Não')}</button><button class="pill big-pill" data-sq="${k}" data-v="1">${t('Sim')}</button></div></div>`).join('')}
     <button class="btn mt" id="dSaudeOk" disabled style="width:100%">${t('Pronto')}</button></div>`
   : !acabou && travado ? `<div class="card" id="dTravado" style="border:1px solid var(--accent)"><b style="font-size:1rem">⚠️ ${t('Seu treino espera o ok do Igor')}</b><p class="muted">${t('Você marcou um cuidado de saúde. Por segurança, o treino abre quando o Igor liberar. Chama ele e conta o que você tem. Se for o caso, passa no médico antes.')}</p>${zapSaude ? `<a class="btn mt" style="width:100%" href="${zapSaude}" target="_blank" rel="noopener">${t('Falar com o Igor')}</a>` : ''}<button class="btn ghost sm mt" id="dVer" style="width:100%">${t('Já falei com ele. Ver se liberou')}</button></div>`
-  : !acabou && liberou ? `<div class="card" id="dLiberou"><p><b>✓ ${t('O Igor liberou o seu treino.')}</b> ${t('Se sentir dor no peito, tontura ou falta de ar, para na hora e fala com ele.')}</p></div>` : ''}
+  : !acabou && liberou ? `<div class="card" id="dLiberou"><p><b>✓ ${t('O Igor liberou o seu treino.')}</b> ${t('Se sentir dor no peito, tontura ou falta de ar, para na hora e fala com ele.')}</p></div>`
+  : !acabou && saudeCuidado(p) ? `<div class="card" id="dCuidado" style="border:1px solid var(--accent)"><b style="font-size:0.9375rem">⚠️ ${t('Você marcou um cuidado de saúde')}</b><p class="muted small">${t('Antes de treinar, fala com o Igor (e, se for o caso, com o seu médico). Ele te diz o que dá pra fazer com segurança.')}</p>${zapSaude ? `<a class="btn ghost sm mt" style="width:100%" href="${zapSaude}" target="_blank" rel="noopener">${t('Falar com o Igor')}</a>` : ''}</div>` : ''}
   ${acabou || semSaude || travado ? '' : `<div class="row" style="gap:6px"><button class="pill big-pill ${local === 'casa' ? 'on' : ''}" data-dl="casa">🏠 ${t('Em casa')}</button><button class="pill big-pill ${local === 'academia' ? 'on' : ''}" data-dl="academia">🏋️ ${t('Academia')}</button></div>
   ${treinos.length ? treinos.map(x => `<div class="card"><div class="row between"><div style="min-width:0"><b>${esc(tc(String(x.nome).replace(/^(Em casa|Academia) · /, '')))}</b><p class="muted">${tp((x.exercicios || []).length, '{n} exercício', '{n} exercícios')} · ~${t('{n} min', { n: x.duracao_min || 30 })}</p></div><button class="btn sm" style="width:auto" data-dt="${esc(x.id)}">${t('Começar')}</button></div></div>`).join('') : `<div class="card"><p class="muted">${t('Sem internet pra carregar os treinos agora. Abre de novo com sinal.')}</p></div>`}
   ${zap ? `<p class="muted small center">${t('Quer um treino feito só pra você?')} <a href="${zap}" target="_blank" rel="noopener" style="display:inline-block;padding:10px 4px">${t('Fala com o Igor')}</a></p>` : ''}`}

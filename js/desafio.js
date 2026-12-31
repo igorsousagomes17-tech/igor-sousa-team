@@ -46,3 +46,6 @@ export const DESAFIO_TREINOS = [
     ex('Elevação de Quadril', 3, '12', 60),
     ex('HIIT (opcional)', 1, 'até 10 min', 0, 'Bike, esteira ou escada: 20s forte / 40s leve') ] }
 ];
+// Igor, 31/12: no desafio grátis só gravidez/pós-parto e dor no peito (ou desmaio) travam o treino até ele liberar. Lesão e pressão alta só mostram o aviso.
+export const saudeTrava = p => (p?.saude || []).some(x => /dor no peito|desmai/i.test(x || '')) || !!(p?.gestacao && p.gestacao !== 'nao');
+export const saudeCuidado = p => saudeTrava(p) || (p?.saude || []).some(x => x && x !== 'Nenhuma');

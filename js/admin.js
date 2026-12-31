@@ -1,4 +1,5 @@
 // Painel do Igor
+import { saudeTrava, saudeCuidado } from './desafio.js';
 import { $, $$, esc, toast, overlay, closeOverlay, fmtData, campoSenha, traduzErro } from './ui.js';
 import * as N from './nutri.js'; // Nutri do Time (09/12)
 import * as G from './gestao.js'; // avisos, pagamentos, retenção, cargas, anotações, aniversários (23/12)
@@ -88,8 +89,8 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
   // Crítico 27/12: quem está no desafio grátis com 6+ treinos ou do dia 14 em diante é "lead quente" (hora de conversar)
   const diaDesafio = n => Math.max(1, Math.min(21, Math.floor((Date.now() - new Date(n.desafio_ini + 'T03:00:00Z')) / 864e5) + 1));
   const quente = n => (n.treinos || 0) >= 6 || diaDesafio(n) >= 14, leadsQuentes = desafio.filter(quente);
-  const saudeDesafio = n => (n.saude || []).some(x => x && x !== 'Nenhuma') || (n.gestacao && n.gestacao !== 'nao');
-  const travadas = desafio.filter(n => saudeDesafio(n) && !n.desafio_ok_em); // treino do desafio travado até o Igor liberar
+  const saudeDesafio = saudeCuidado;
+  const travadas = desafio.filter(n => saudeTrava(n) && !n.desafio_ok_em); // treino do desafio travado até o Igor liberar
   const marcou = n => [...(n.saude || []).filter(x => x && x !== 'Nenhuma'), n.gestacao && n.gestacao !== 'nao' ? 'Grávida ou pós-parto' : ''].filter(Boolean);
   const zapLead = n => wa(n.whatsapp, `Oi ${n.nome.split(' ')[0]}! Aqui é o Igor. Vi que você tá fazendo o desafio de 21 dias no app 🔥 `);
   // 31/12: "em risco" = mesma régua da Retenção (4 a 29 dias). Quem passou de 30 ou nunca treinou aparece à parte.
@@ -148,7 +149,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
       ${novos.map(n => `<div class="linhacard" style="flex-wrap:wrap;gap:8px"><span class="emp" style="flex:1;min-width:150px"><b>${esc(n.nome)}</b><span class="muted small" style="display:block">${esc(n.whatsapp || '')} · ${n.anamnese_em ? 'anamnese ✓' : 'ainda sem anamnese'}</span></span>
         <span class="row" style="gap:6px;width:auto">${n.anamnese_em && fichas.get(n.id) ? `<button class="btn ghost sm" style="width:auto" data-ficha="${n.id}">ficha</button>` : ''}<button class="btn ghost sm" style="width:auto" data-dispensa="${n.id}">não é aluna</button><button class="btn sm" style="width:auto" data-libera="${n.id}">Liberar</button></span></div>`).join('')}
     </section>` : ''}
-    ${desafio.length ? `<section class="bloco" id="desafioG"><details><summary><h3 style="display:inline">🔥 No desafio grátis <span class="pill">${desafio.length}</span></h3></summary>
+    ${desafio.length ? `<section class="bloco" id="desafioG"><details><summary><h3 style="display:inline">🔥 No desafio grátis <span class="pill">${desafio.length}</span>${desafio.some(saudeDesafio) ? ` <span class="pill warn">⚠️ ${desafio.filter(saudeDesafio).length} saúde</span>` : ''}</h3></summary>
       <p class="muted small">Ainda não são alunas: fazem o desafio de 21 dias pelo app. Chama no WhatsApp e, se fechar, toca em Virou aluna.</p>
       ${[...desafio].sort((a, b) => quente(b) - quente(a)).map(n => { const d = Math.min(21, Math.floor((Date.now() - new Date(n.desafio_ini + 'T03:00:00Z')) / 864e5) + 1); return `<div class="linhacard" style="flex-wrap:wrap;gap:8px"><span class="emp" style="flex:1;min-width:150px"><b>${esc(n.nome)}</b>${quente(n) ? ' <span class="pill warn">🔥 lead quente</span>' : ''}${saudeDesafio(n) ? ` <span class="pill warn" title="${esc([...(n.saude || []).filter(x => x !== 'Nenhuma'), n.gestacao === 'gravida' ? 'grávida ou pós-parto' : ''].filter(Boolean).join(' · '))}">⚠️ saúde${n.desafio_ok_em ? ' ✓' : ''}</span>` : ''}<span class="muted small" style="display:block">dia ${Math.max(1, d)} de 21 · ${pl(n.treinos || 0, 'treino', 'treinos')}${d >= 21 || (n.treinos || 0) >= 12 ? ' · <b>terminou</b>' : ''}</span></span>
         <span class="row" style="gap:6px;width:auto">${n.whatsapp ? `<a class="btn wa sm" style="width:auto" href="${zapLead(n)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}<button class="btn sm" style="width:auto" data-libera="${n.id}">Virou aluna</button></span></div>`; }).join('')}
@@ -268,7 +269,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     });
     $$('[data-saude]').forEach(b => b.onclick = () => { const n = desafio.find(x => x.id === b.dataset.saude); if (!n) return; const p1 = esc(n.nome.split(' ')[0]);
       overlay(`<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:10px"><h2>${p1} marcou um cuidado</h2><ul style="margin:0;padding-left:20px">${marcou(n).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
-        <p class="muted small">O treino do desafio tá travado pra ela até você liberar. Conversa antes. Dor no peito, desmaio, pressão alta ou gestação: só libera com o ok do médico dela.</p>
+        <p class="muted small">O treino do desafio tá travado pra ela até você liberar. Conversa antes. Dor no peito, desmaio ou gestação: só libera com o ok do médico dela.</p>
         ${n.whatsapp ? `<a class="btn wa" href="${wa(n.whatsapp, `Oi ${n.nome.split(' ')[0]}! Aqui é o Igor. Vi que você marcou um cuidado de saúde no desafio. Me conta o que é pra eu ver se dá pra liberar seu treino com segurança?`)}" target="_blank" rel="noopener">Chamar no WhatsApp</a>` : ''}<button class="btn ghost" id="sLib">Já conversei, liberar o treino</button><button class="btn ghost sm" id="c">Fechar</button></div></div>`);
       $('#c').onclick = closeOverlay;
       $('#sLib').onclick = async () => { $('#sLib').disabled = true; try { await db.admin.liberarSaudeDesafio(n.id); closeOverlay(); toast(`Treino de ${n.nome.split(' ')[0]} liberado ✓`); go('admin'); } catch (e) { toast(traduzErro(e), true); $('#sLib').disabled = false; } }; });
