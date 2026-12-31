@@ -441,12 +441,14 @@ export const admin = {
   async protegidas(semana) { const { data, error } = await sb.from('profiles').select('id').contains('semanas_protegidas', [semana]); if (error) return []; return (data || []).map(x => x.id); },
   // Desafio grátis (migração 037): quem está fazendo os 21 dias, com quantos treinos fez. Sem a coluna ainda: lista vazia.
   async noDesafio() {
-    const { data, error } = await sb.from('profiles').select('id,nome,whatsapp,desafio_ini,created_at,saude,gestacao').not('desafio_ini', 'is', null).eq('ativa', false).order('desafio_ini', { ascending: false }).limit(200);
+    const { data, error } = await sb.from('profiles').select('id,nome,whatsapp,desafio_ini,created_at,saude,gestacao,desafio_ok_em').not('desafio_ini', 'is', null).eq('ativa', false).order('desafio_ini', { ascending: false }).limit(200);
     if (error) { if (/desafio_ini/.test(error.message || '')) return []; throw error; }
     const l = data || []; if (!l.length) return l;
     const { data: ss } = await sb.from('sessoes').select('aluna_id,finalizada_em,exercicios_feitos').in('aluna_id', l.map(x => x.id)).not('finalizada_em', 'is', null);
     l.forEach(x => { x.treinos = (ss || []).filter(z => z.aluna_id === x.id && (z.exercicios_feitos ?? 0) > 0).length; }); return l;
   },
+  // Crítico 31/12: marcou cuidado de saúde no desafio → só treina depois disso (migração 054)
+  async liberarSaudeDesafio(id) { const { error } = await sb.from('profiles').update({ desafio_ok_em: new Date().toISOString() }).eq('id', id); if (error) throw error; },
   async setPlanilhaAuto(id, liga) { const { error } = await sb.from('profiles').update({ planilha_auto: !!liga, ...(liga ? { plano: 'basico' } : {}) }).eq('id', id); if (error) throw error; },
   // Só um modelo por "Planilha Nx · local": antes de marcar este, desmarca o que estava com a mesma marca
   async liberaMarcaPlanilha(mk, id) { let q = sb.from('modelos_treino').update({ planilha_dias: null }).eq('planilha_dias', mk.planilha_dias).eq('planilha_local', mk.planilha_local).eq('planilha_tipo', mk.planilha_tipo); if (id) q = q.neq('id', id); const { error } = await q; if (error) throw error; },

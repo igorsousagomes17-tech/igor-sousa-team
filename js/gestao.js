@@ -22,13 +22,13 @@ export function aniversarios(lista, hoje = new Date(), dias = 7) {
     return { ...a, em: Math.round((x - h) / 864e5), dia: isoL(x) };
   }).filter(a => a.em <= dias).sort((a, b) => a.em - b.em);
 }
-export const blocoAniversarios = l => l.length ? `<section class="bloco" id="anivers"><h3>🎂 Aniversários da semana</h3>${l.map(a => `<div class="linhacard"><span><b>${esc(a.nome)}</b><span class="muted small" style="display:block">${a.em === 0 ? 'é hoje!' : a.em === 1 ? 'amanhã' : `em ${a.em} dias`} · ${br(a.dia)}</span></span>${a.whatsapp ? `<a class="btn wa sm" style="width:auto" href="${wa(a.whatsapp, `${nome1(a.nome)}, feliz aniversário! 🎉 Muita saúde e bora pra mais um ano de treino 🚀`)}" target="_blank" rel="noopener">Dar parabéns</a>` : ''}</div>`).join('')}</section>` : '';
+export const blocoAniversarios = l => l.length ? `<section class="bloco" id="anivers"><h3>🎂 Aniversários da semana</h3>${l.map(a => `<div class="linhacard"><span class="emp"><b>${esc(a.nome)}</b><span class="muted small" style="display:block">${a.em === 0 ? 'é hoje!' : a.em === 1 ? 'amanhã' : `em ${a.em} dias`} · ${br(a.dia)}</span></span>${a.whatsapp ? `<a class="btn wa sm" style="width:auto" href="${wa(a.whatsapp, `${nome1(a.nome)}, feliz aniversário! 🎉 Muita saúde e bora pra mais um ano de treino 🚀`)}" target="_blank" rel="noopener">Dar parabéns</a>` : ''}</div>`).join('')}</section>` : '';
 
 // ---------- Retenção ----------
-export const CLASSES = [['abandono', 'Abandono', '30 dias ou mais sem treinar'], ['risco', 'Em risco', 'de 5 a 29 dias sem treinar'], ['oscilando', 'Oscilando', '3 ou 4 dias parada, ou treinando menos que o combinado'], ['recuperada', 'Recuperada', 'voltou depois de 10 dias ou mais parada'], ['engajada', 'Engajada', 'no ritmo'], ['nunca', 'Não começou', 'nenhum treino no app ainda']];
+export const CLASSES = [['abandono', 'Abandono', '30 dias ou mais sem treinar'], ['risco', 'Em risco', 'de 4 a 29 dias sem treinar'], ['oscilando', 'Oscilando', '3 dias parada, ou treinando menos que o combinado'], ['recuperada', 'Recuperada', 'voltou depois de 10 dias ou mais parada'], ['engajada', 'Engajada', 'no ritmo'], ['nunca', 'Não começou', 'nenhum treino no app ainda']];
 // semanas = 8 números, a última é a dos últimos 7 dias. meta = dias por semana da anamnese dela.
 export function classe({ dias, semanas = [], maior_pausa = 0, meta = 3 }) {
-  if (dias == null) return 'nunca'; if (dias >= 30) return 'abandono'; if (dias >= 5) return 'risco';
+  if (dias == null) return 'nunca'; if (dias >= 30) return 'abandono'; if (dias >= 4) return 'risco'; // 31/12: mesma régua do Hoje você precisa
   if (maior_pausa >= 10) return 'recuperada'; if (dias >= 3) return 'oscilando';
   const m = (semanas.at(-1) + semanas.at(-2)) / 2; return m >= Math.min(3, meta || 3) * 0.66 ? 'engajada' : 'oscilando';
 }
@@ -36,7 +36,7 @@ let filtroR = 'risco';
 export async function telaRetencao(el, { db, alunas, protegidas, abrirPerfil, avisar }) {
   let r; try { r = await db.admin.retencao(); } catch (e) { el.innerHTML = `<p class="muted">${falta(e)}</p>`; return; }
   const por = new Map(alunas.map(a => [a.id, a]));
-  const l = r.filter(x => por.has(x.id)).map(x => { const a = por.get(x.id), dias = x.ultimo ? Math.floor((Date.now() - new Date(x.ultimo)) / 864e5) : null;
+  const l = r.filter(x => por.has(x.id)).map(x => { const a = por.get(x.id), dias = !x.ultimo ? null : a.dias_sem_treinar != null && a.dias_sem_treinar < 999 ? a.dias_sem_treinar : Math.floor((Date.now() - new Date(x.ultimo)) / 864e5);
     return { ...x, a, dias, media: (x.semanas.slice(-4).reduce((s, n) => s + n, 0) / 4), cl: protegidas.has(x.id) && dias != null && dias < 30 ? 'engajada' : classe({ dias, semanas: x.semanas, maior_pausa: x.maior_pausa, meta: a.dias_semana }), prot: protegidas.has(x.id) }; });
   const n = Object.fromEntries(CLASSES.map(([k]) => [k, l.filter(x => x.cl === k).length]));
   if (!n[filtroR]) filtroR = (CLASSES.find(([k]) => n[k]) || CLASSES[0])[0];

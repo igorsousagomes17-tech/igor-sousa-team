@@ -67,8 +67,8 @@ const vaza2 = await p.evaluate(() => document.documentElement.scrollWidth > inne
 // Igor vê no painel e marca como vista
 await p.evaluate(() => { const s = JSON.parse(localStorage.getItem('demo:state')); s.logado = false; localStorage.setItem('demo:state', JSON.stringify(s)); });
 await entrar('igor@demo.com'); await w(600);
-ok(/resposta nova/i.test(await p.innerText('#t-fb').catch(() => '')), '15: painel avisa "1 resposta nova"');
-await p.click('#t-fb'); await w(600);
+ok(/[1-9]/.test(await p.innerText('#a-fb .badge').catch(() => '')), '15: painel avisa que tem resposta nova (número no Feedbacks)'); // 31/12: no celular o bloco repetido saiu
+await p.click('#a-fb'); await w(600);
 const fbt = await p.innerText('.view');
 ok(/Valeu! Fiz com a perna mais baixa/.test(fbt), '15: Feedbacks mostram a resposta dela');
 await p.click('[data-lida]'); await w(500);

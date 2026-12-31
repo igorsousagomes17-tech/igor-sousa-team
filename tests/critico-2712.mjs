@@ -54,12 +54,12 @@ const txt = async (p, s = 'body') => (await p.innerText(s)).replace(/\s+/g, ' ')
   ok(await p.$eval('#dSaudeOk', e => e.disabled), '"Pronto" só acende com as 3 respondidas');
   await p.click('[data-sq="dor"][data-v="0"]'); await p.click('[data-sq="gest"][data-v="0"]'); await p.click('[data-sq="les"][data-v="1"]'); await p.click('#dSaudeOk'); await p.waitForTimeout(800);
   await shot(p, 'desafio-depois'); const T2 = await txt(p);
-  ok(/Você marcou um cuidado de saúde/.test(T2) && !!(await p.$('[data-dt]')), 'marcou "sim": aviso pra falar com o Igor e os treinos aparecem');
+  ok(/Você marcou um cuidado de saúde/.test(T2) && !(await p.$('[data-dt]')), 'marcou "sim": fala com o Igor e o treino fica travado (31/12)');
   await ctx.close(); }
 // 4) Painel: lead quente no Hoje você precisa, saúde marcada na lista do desafio
 { const { ctx, p } = await abre({ w: 1440, h: 900, email: 'igor@demo.com' }); await shot(p, 'painel');
-  const H = await txt(p, '#hojePrecisa'); ok(/1 lead quente no desafio grátis/.test(H), 'Hoje você precisa: lead quente do desafio grátis');
-  const L = await txt(p, '#desafioG'); console.log('   ', L.slice(0, 300)); ok(/lead quente/i.test(L) && /saúde/i.test(L), 'lista do desafio marca lead quente e saúde');
+  const H = await txt(p, '#hojePrecisa'); ok(/lead quente/.test(H), 'Hoje você precisa: lead quente do desafio grátis');
+  await p.click('#desafioG summary'); const L = await txt(p, '#desafioG'); console.log('   ', L.slice(0, 300)); ok(/lead quente/i.test(L) && /saúde/i.test(L), 'lista do desafio marca lead quente e saúde');
   await ctx.close(); }
 { const { ctx, p } = await abre({ w: 1440, h: 900, email: 'igor@demo.com', data: '2027-01-12T09:00:00-03:00' });
   ok(/em risco de largar janeiro/.test(await txt(p, '#hojePrecisa')), '05–17/01: sumidas viram "em risco de largar janeiro"'); await ctx.close(); }

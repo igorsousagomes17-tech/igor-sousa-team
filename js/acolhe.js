@@ -209,12 +209,12 @@ export function cardVolta(perfil, sessoes, prox) {
 export const voltaVisto = () => LSset('volta', new Date().toDateString());
 
 // Dupla do mês (crítico 06/12, migração 037): só soma. Quando as duas chegam em 12 dias de treino no mês, cada uma ganha +40.
-export function cardDupla(d) {
+export function cardDupla(d, dia8 = false) {
   if (!d?.parceira) return '';
   const barra = n => `<div class="dupla-barra"><i style="width:${Math.round(100 * Math.min(n, d.meta) / d.meta)}%"></i></div>`;
   const ok = d.eu >= d.meta && d.ela >= d.meta;
   return `<div class="card dupla" id="duplaHome"><b style="font-size:0.9375rem">👯 ${t('Sua dupla do mês: {n}', { n: esc(d.parceira) })}</b>
-    <p class="muted small" style="margin-top:2px">${t('dias de treino neste mês')}</p><div class="dupla-linhas"><span>${t('Você')}</span>${barra(d.eu)}<b>${d.eu}/${d.meta}</b><span>${esc(String(d.parceira).split(' ')[0])}</span>${barra(d.ela)}<b>${d.ela}/${d.meta}</b></div>
+    <p class="muted small" style="margin-top:2px">${t('dias de treino neste mês')}</p><div class="dupla-linhas"><span>${t('Você')}</span>${barra(d.eu)}<b>${d.eu}/${d.meta}</b><span>${esc(String(d.parceira).split(' ')[0])}</span>${barra(d.ela)}<b>${d.ela}/${d.meta}</b></div>${dia8 ? `<p class="small" id="dupla8"><b>🏅 ${t('O dia 8 já entrou valendo 2 dias pra você.')}</b></p>` : ''}
     <p class="muted small">${ok ? t('As duas bateram! +{n} pontos pra cada uma no dia 1º 🎉', { n: d.bonus }) : t('Bora 💪 Quando as duas chegam em {m} dias de treino no mês, cada uma ganha +{n}. Não tira ponto de ninguém.', { m: d.meta, n: d.bonus })}</p>
     <button class="btn ghost sm" id="duplaRecado" style="margin-top:8px">💌 ${t('Mandar um recado pra {n}', { n: esc(String(d.parceira).split(' ')[0]) })}</button></div>`;
 }

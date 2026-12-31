@@ -63,7 +63,7 @@ for (const [nome, vw, vh] of [['cel', 375, 812], ['pc', 1440, 900]]) { const { c
   ok(/Protegeram a semana: Patrícia/.test(await p.textContent('#hojePrecisa')), nome + ': linha 🛡️ com quem protegeu');
   ok(await p.locator('#desafioG [data-libera]').count() === 2, nome + ': "No desafio grátis" com Liberar');
   await p.screenshot({ path: D + `/c06-painel-${nome}.png`, fullPage: true });
-  if (nome === 'cel') { await p.click('#desafioG [data-libera] >> nth=0'); await w(p); await p.click('[data-pl="basico"]'); await w(p, 900); ok(await p.locator('#desafioG [data-libera]').count() === 1, 'Liberar tira do desafio'); }
+  if (nome === 'cel') { await p.click('#desafioG summary'); await p.click('#desafioG [data-libera] >> nth=0'); await w(p); await p.click('[data-pl="basico"]'); await w(p, 900); ok(await p.locator('#desafioG [data-libera]').count() === 1, 'Liberar tira do desafio'); }
   await ctx.close(); }
 
 console.log('erros:', JSON.stringify(erros)); await b.close(); process.exit(erros.length ? 1 : 0);

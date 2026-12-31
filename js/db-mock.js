@@ -178,6 +178,7 @@ export const admin = {
   async aguardando() { await wait(150); return state.aguardandoDemo ?? (state.aguardandoDemo = [{ id: 'c1', nome: 'Aline Martins (convite)', whatsapp: '62982213226', created_at: iso(daysAgo(0)), anamnese_em: iso(daysAgo(0)) }, { id: 'c2', nome: 'Bruna Oliveira (convite)', whatsapp: '62993072693', created_at: iso(daysAgo(1)), anamnese_em: null }]); },
   async liberarCadastro(id) { await wait(200); state.aguardandoDemo = (state.aguardandoDemo || []).filter(x => x.id !== id); save(); },
   async protegidas() { return ['a4']; },
+  async liberarSaudeDesafio(id) { await wait(100); const x = (state.desafioDemo || []).find(y => y.id === id); if (x) x.desafio_ok_em = new Date().toISOString(); save(); },
   async noDesafio() { await wait(100); return state.desafioDemo ?? (state.desafioDemo = [{ id: 'd1', nome: 'Carla Menezes', whatsapp: '62981112222', desafio_ini: hojeISO(-14), created_at: iso(daysAgo(14)), treinos: 7, saude: ['Nenhuma'], gestacao: 'nao' }, { id: 'd2', nome: 'Júlia Prado', whatsapp: '62983334444', desafio_ini: hojeISO(-1), created_at: iso(daysAgo(1)), treinos: 1, saude: ['Lesão, cirurgia recente ou pressão alta'], gestacao: 'nao' }]); },
   async liberarDesafio(id) { await wait(150); state.desafioDemo = (state.desafioDemo || []).filter(x => x.id !== id); save(); },
   async dispensarCadastro(id) { await wait(200); state.aguardandoDemo = (state.aguardandoDemo || []).filter(x => x.id !== id); save(); },

@@ -1,4 +1,4 @@
-import { chromium } from 'playwright'; const APP='/home/claude/igor-sousa-team';
+import { chromium } from 'playwright'; const APP=process.env.APP||process.cwd();
 const b=await chromium.launch({executablePath:process.env.PW_PATH||'/opt/pw-browsers/chromium'});
 let falhas=0; const ok=(c,m)=>{ console.log((c?'ok  ':'FALHA ')+m); if(!c) falhas++; };
 const abre=async (email, renova)=>{ const ctx=await b.newContext({locale:'pt-BR',timezoneId:'America/Sao_Paulo',viewport:{width:375,height:812},serviceWorkers:'block'}); const p=await ctx.newPage();

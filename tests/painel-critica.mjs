@@ -17,8 +17,10 @@ const altura = async s => (await p.locator(s).first().boundingBox())?.height || 
 await p.goto('http://app.local/?demo'); await w(400); await p.click('text=ENTRAR'); await p.fill('#em', 'igor@demo.com'); await p.press('#pw', 'Enter'); await w(1200);
 
 // 28 e 29: pílula "pra responder" dentro do card; Sair no fim
+await p.setViewportSize({ width: 700, height: 900 }); await w(200); // 31/12: no celular esse bloco repetido saiu; confere na tela larga
 const tile = await p.locator('#t-fb').boundingBox(), pil = await p.locator('#t-fb .pill').boundingBox();
 ok(pil.x + pil.width <= tile.x + tile.width + 0.5, `pílula "pra responder" dentro do card (${Math.round(pil.x + pil.width)} ≤ ${Math.round(tile.x + tile.width)})`);
+await p.setViewportSize({ width: 360, height: 780 }); await w(200);
 const out = await p.locator('#out').boundingBox(), ult = await p.locator('section.bloco').last().boundingBox();
 ok(out.y > ult.y + ult.height - 1, 'Sair fica no fim do painel');
 await p.screenshot({ path: `${D}/pc-home.png`, fullPage: true });
@@ -35,7 +37,7 @@ await p.click('[data-fa="personalizado"]'); await w(200); l = await txt('#lista'
 await p.fill('#busca', 'zzz'); await p.click('[data-fa="todas"]'); await w(200); ok(await p.inputValue('#busca') === 'zzz' && (await p.$$('#lista .aluna:not([hidden])')).length === 0, 'trocar o filtro mantém a busca');
 ok(await altura('[data-fa]') >= 40, 'pílulas de filtro com 40px+');
 await p.click('#volta'); await w(300);
-await p.click('#ir-semplano'); await w(300); l = await txt('#lista');
+await p.click('#hp-semplano'); await w(300); l = await txt('#lista');
 ok(/Nova aluna/.test(l) && (await p.$$('#lista .aluna')).length === 1 && !!(await p.$('#lista [data-treino]')), 'aviso "sem plano" abre a lista filtrada (pronta pra montar)');
 await p.click('#volta'); await w(300);
 

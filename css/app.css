@@ -103,9 +103,11 @@ input::placeholder,textarea::placeholder{color:#8f8b84;opacity:1}
 .photo{aspect-ratio:3/4;border-radius:12px;background:linear-gradient(180deg,#2a2a2e,#151517);display:grid;place-items:center;color:var(--muted);font-size:0.8125rem;text-align:center;overflow:hidden;padding:8px;background-size:cover;background-position:center}
 .dot{width:10px;height:10px;border-radius:50%;background:#2a2a2e;display:inline-block}
 .dot.on{background:var(--accent)}
-.hero-entrada{position:relative;flex:1;display:flex;flex-direction:column;justify-content:flex-end;min-height:88vh;margin:calc(-12px - var(--sat)) -16px 0;padding:20px 20px 28px}
-.hero-entrada img{position:absolute;left:0;top:0;width:100%;height:78%;object-fit:cover;object-position:50% 15%;-webkit-mask-image:linear-gradient(180deg,#000 50%,transparent 100%);mask-image:linear-gradient(180deg,#000 50%,transparent 100%)}
-.hero-entrada .c{position:relative;display:flex;flex-direction:column;gap:14px}
+.hero-entrada{position:relative;flex:1;display:flex;flex-direction:column;min-height:92vh;margin:calc(-12px - var(--sat)) -16px 0;padding:0 20px 28px}
+/* 31/12 (crítico): a foto fica em cima, inteira, e o texto embaixo no preto. Com letra Maior a foto encolhe, o texto nunca sobe nela nem nos botões */
+.hero-entrada .foto{flex:1 1 0;min-height:200px;max-height:58vh;margin:0 -20px;position:relative;overflow:hidden}
+.hero-entrada .foto img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 12%;-webkit-mask-image:linear-gradient(180deg,#000 68%,transparent 100%);mask-image:linear-gradient(180deg,#000 68%,transparent 100%)}
+.hero-entrada .c{position:relative;display:flex;flex-direction:column;gap:12px}.hero-entrada .c>.muted{color:var(--fg);opacity:.86}
 .ov{position:fixed;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;z-index:9;padding:20px}
 .ring{width:min(70vw,260px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--accent) var(--p,100%),#2a2a2e 0);position:relative}
 .ring::after{content:"";position:absolute;inset:14px;border-radius:50%;background:#0b0b0c}
@@ -860,3 +862,17 @@ button.hj-l,.hj-t{cursor:pointer}.hj-t{flex:1;min-width:0;display:flex;flex-dire
 .mais-av>summary{list-style:none;cursor:pointer;color:var(--accent-t);font-size:.875rem;min-height:44px;display:flex;align-items:center;justify-content:center;margin:-8px 0}.mais-av[open]>summary{color:var(--muted)}
 .ver-ex{display:block;width:100%;text-align:center;color:#1a0d00;min-height:44px;margin-top:4px;font-weight:600}.extras-l{color:var(--accent-t);min-height:44px;text-align:center;width:100%}
 .pl-ver i{display:inline-block;font-style:normal;transition:transform .2s}.placar[open] .pl-ver i{transform:rotate(180deg)}
+
+/* 31/12 · Vídeos com miniatura */
+.vmini{position:relative;width:64px;height:64px;border-radius:12px;overflow:hidden;background:#1c1c1f;flex-shrink:0;display:grid;place-items:center}
+.vmini img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.vmini .play{position:relative;width:26px;height:26px}.vmini img~.play{position:absolute;right:4px;bottom:4px}.vmini .play svg{width:10px;height:10px;margin-left:1px}
+.vtit{margin:18px 0 2px}.vtit:first-child{margin-top:6px}
+/* 31/12 · painel mais curto no celular */
+.linhacard>span.emp{display:block}
+@media(max-width:600px){
+#painelIni .atalhos{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 2px;padding:12px 4px}#painelIni .atalho{font-size:.75rem;gap:6px;overflow-wrap:anywhere}#painelIni .atalho .ico{width:46px;height:46px}
+#painelIni .hoje-precisa .linhacard{padding:6px 10px 6px 12px;min-height:56px}#painelIni .linhacard .desc{display:none}
+#painelIni .grid2.tres{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#painelIni .tres .tile{padding:12px 8px;min-height:0;gap:8px;font-size:.8125rem;overflow-wrap:anywhere}#painelIni .tres .tile .ico{width:42px;height:42px}#painelIni .tres .pill{font-size:.6875rem;padding:4px 6px}
+#painelIni .tile.cheio{flex-direction:row;align-items:center;min-height:56px;padding:10px 12px;gap:8px;font-size:.875rem}#painelIni .tile.cheio svg{width:22px;height:22px;flex-shrink:0}
+#painelIni #ir-semplano,#painelIni #t-fb{display:none}#painelIni #anivers .linhacard,#painelIni #novos .linhacard,#painelIni #desafioG .linhacard{padding:8px 12px}}
+#desafioG summary{min-height:44px;padding:10px 0;cursor:pointer}
