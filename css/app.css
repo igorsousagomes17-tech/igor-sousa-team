@@ -877,9 +877,12 @@ button.hj-l,.hj-t{cursor:pointer}.hj-t{flex:1;min-width:0;display:flex;flex-dire
 #painelIni #ir-semplano,#painelIni #t-fb{display:none}#painelIni #anivers .linhacard,#painelIni #novos .linhacard,#painelIni #desafioG .linhacard{padding:8px 12px}}
 #desafioG summary{min-height:44px;padding:10px 0;cursor:pointer}
 
-/* 31/12 · treino: um botão de ajuda só e − / + na carga */
-.rapidos.dois{display:flex;flex-wrap:wrap}.rapidos.dois .btn.sm,html[lang] .rapidos.dois:not(.r4) .btn.sm,html[lang="pt-BR"]:not(.letra-g):not(.letra-gg) .rapidos.dois:not(.r4) .btn.sm{flex:1 1 104px;white-space:normal;line-height:1.1}html[lang] .rapidos.dois:not(.r4) .btn.sm.aj{flex:1.5 1 150px}
-.ajuda-box{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,96px),1fr));gap:6px;margin-top:6px}.ajuda-box[hidden]{display:none}.ajuda-box .btn.sm{min-width:0;min-height:48px;padding:6px 4px;font-size:.8125rem;line-height:1.1;letter-spacing:0;gap:4px;white-space:normal}html.letra-gg .ajuda-box{grid-template-columns:1fr}
-.passo-kg{display:flex;gap:8px;padding:0 0 8px 52px}.passo-kg[hidden]{display:none}.passo-kg .btn.sm{flex:0 1 112px;min-height:44px;padding:4px 6px;font-size:.9375rem;letter-spacing:0;font-variant-numeric:tabular-nums}html.letra-gg .passo-kg{padding-left:31px}html.letra-gg .passo-kg .btn.sm{flex:1 1 0}
-.vtit .pill{margin-left:6px;vertical-align:middle}
+/* 31/12 · treino: Execução, Senti dor e Ocupado sempre à vista, e − / + na carga */
+html[lang] .rapidos.tresb{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,92px),1fr));gap:6px}html[lang] .rapidos.tresb:not(.r4) .btn.sm{min-width:0;min-height:46px;padding:6px 3px;font-size:.8125rem;line-height:1.1;letter-spacing:0;gap:4px;white-space:normal}html.letra-gg .rapidos.tresb{grid-template-columns:repeat(auto-fit,minmax(min(100%,116px),1fr))}
+.passo-kg{display:flex;gap:8px;padding:0 0 8px 52px}.passo-kg .btn.sm{flex:0 1 112px;min-height:44px;padding:4px 6px;font-size:.9375rem;letter-spacing:0;font-variant-numeric:tabular-nums}html.letra-gg .passo-kg{padding-left:31px}html.letra-gg .passo-kg .btn.sm{flex:1 1 0}
+.vtit{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;line-height:1.25}.vtit .pill{flex-shrink:0}
 #painelIni .tres .tile b{hyphens:auto}
+
+/* 31/12 · painel no celular: o que precisa de ação primeiro, o resto recolhido */
+.gr>summary{min-height:44px;display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}.gr>summary::-webkit-details-marker{display:none}.gr>summary h3{margin:0;flex:1}.gr>summary::after{content:"▾";color:var(--muted)}.gr[open]>summary::after{content:"▴"}
+@media(max-width:600px){.view:has(#painelIni)>.topbar{order:-3}#painelIni #hojePrecisa{order:-2}}

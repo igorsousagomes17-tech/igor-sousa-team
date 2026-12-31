@@ -165,15 +165,14 @@ export async function adminView(S, { render, go, anamneseForm, db: _db, avisosIg
     </details></section>` : ''}
     <button class="bigcard" id="ir-pres">${svg('cal')}<span><b>Presencial</b><span class="muted small" style="display:block;margin-top:4px">Aulas do dia, encaixes e fechamento</span></span>${svg('seta')}</button>
     <section class="bloco"><h3>Suas alunas</h3>
-      <div class="grid2"><button class="tile cheio" id="nova">${svg('add')}<b>Cadastrar aluna</b></button><button class="tile cheio" id="lote">${svg('lote')}<b>Cadastro em lote</b></button></div>
-      <button class="btn ghost mt" id="linkCad" style="width:100%">🔗 Link pra aluna se cadastrar</button>
+      <div class="grid2"><button class="tile cheio" id="nova">${svg('add')}<b>Cadastrar aluna</b></button><button class="tile cheio" id="linkCad"><span aria-hidden="true" style="font-size:1.25rem">🔗</span><b>Link de cadastro</b></button></div>
       <button class="bigcard" id="ir-alunas">${svg('alunas')}<span><b>Alunas</b><span class="row wrap" style="gap:6px;margin-top:6px"><span class="pill good" data-fa-card="ativas">Ativas: ${ativas.length}</span><span class="pill warn" data-fa-card="inativas">Inativas: ${alunas.length - ativas.length}</span></span></span>${svg('seta')}</button>
       <button class="linhacard" id="ir-ret"><span>${svg('alunas')}<b>Retenção</b></span><span class="muted"><span class="desc">quem tá firme e quem tá sumindo</span> ${svg('seta')}</span></button>
       <button class="linhacard" id="ir-pag"><span>${svg('anam')}<b>Pagamentos</b></span><span class="muted"><span class="desc">em dia, vencendo, atrasada</span> ${svg('seta')}</span></button>
       <button class="linhacard" id="ir-atencao"><span>${svg('alerta')}<b>Precisam de atenção</b></span><span class="muted">${atencao.length ? pl(atencao.length, 'aluna', 'alunas') : 'ninguém 🔥'} ${svg('seta')}</span></button>
       <div class="linhacard est"><span><b>Treinaram hoje</b></span><span class="muted">${treinaramHoje} de ${ativas.length} · ${Math.round(treinaramHoje / Math.max(1, ativas.length) * 100)}%</span></div>
     </section>
-    <section class="bloco"><h3>Treinos e avaliação</h3>
+    <details class="bloco gr" id="grTreinos" ${matchMedia('(min-width:601px)').matches || db.LS.get('grTreinos') ? 'open' : ''}><summary><h3>Treinos, avaliação e bibliotecas</h3></summary>
       <div class="grid2 tres">
         <button class="tile" id="t-modelos"><span class="ico">${svg('libT')}</span><b>Biblioteca de treinos</b></button>
         <button class="tile" id="t-exercicios"><span class="ico">${svg('libE')}</span><b>Biblioteca de exercícios</b></button>
@@ -184,7 +183,8 @@ export async function adminView(S, { render, go, anamneseForm, db: _db, avisosIg
         <button class="tile" id="t-fb"><span class="ico">${svg('fb')}</span><b>Feedbacks dos treinos</b>${semResposta.filter(escrever).length ? `<span class="pill warn quebra" style="align-self:flex-start;max-width:100%">${semResposta.filter(escrever).length} pra responder</span>` : ''}${semResposta.filter(soAplauso).length ? `<span class="pill quebra" style="align-self:flex-start;max-width:100%">${semResposta.filter(soAplauso).length} só 👏</span>` : ''}${delasNovas.length ? `<span class="pill on quebra" style="align-self:flex-start;max-width:100%">${pl(delasNovas.length, 'resposta nova', 'respostas novas')}</span>` : ''}</button>
       </div>
       ${semTreino.length ? `<button class="linhacard mt" id="ir-semplano"><span>${svg('alerta')}<b>${pl(semTreino.length, 'aluna ainda sem plano', 'alunas ainda sem plano')} de treino</b></span><span class="muted">montar ${svg('seta')}</span></button>` : ''}
-    </section>
+      <button class="btn ghost sm mt" id="lote" style="width:100%">Cadastrar várias alunas de uma vez</button>
+    </details>
     <button class="btn ghost sm" id="minhaSenha" style="margin:8px 0 0">Trocar minha senha</button>
     <button class="btn ghost sm" id="out" style="margin:8px 0 24px">Sair do painel</button></div>`;
   }
@@ -280,6 +280,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db, avisosIg
       $('#avIgorOk').onclick = async () => { if (e === 'negado') { db.LS.set('avIgorNegado', 1); el.hidden = true; return; } $('#avIgorOk').disabled = true;
         const r = await avisosIgor.ligar().catch(() => 'falhou'); if (r !== 'ligado') { toast(r === 'negado' ? 'Você não deixou. Dá pra liberar nos ajustes do celular, em Notificações.' : 'Não consegui ligar agora. Confere a internet e tenta de novo.', true); if ($('#avIgorOk')) $('#avIgorOk').disabled = false; return; }
         el.hidden = true; try { await db.admin.avisoTeste(); toast('Avisos ligados ✓ Mandei um de teste pra você.'); } catch { toast('Avisos ligados ✓'); } }; });
+    if ($('#grTreinos')) $('#grTreinos').ontoggle = e => db.LS.set('grTreinos', e.target.open ? 1 : 0);
     $$('[data-saude]').forEach(b => b.onclick = () => { const n = desafio.find(x => x.id === b.dataset.saude); if (!n) return; const p1 = esc(n.nome.split(' ')[0]);
       overlay(`<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:10px"><h2>${p1} marcou um cuidado</h2><ul style="margin:0;padding-left:20px">${marcou(n).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
         <p class="muted small">O treino do desafio tá travado pra ela até você liberar. Conversa antes. Dor no peito, desmaio, pressão alta ou gestação: só libera com o ok do médico dela.</p>

@@ -112,7 +112,7 @@ const fechar = async p => { if (await p.locator('#rest-skip').count()) { await p
   const fora = await p.$$eval('#rest-layer button', bs => bs.filter(x => x.offsetParent && (x.getBoundingClientRect().left < -1 || x.getBoundingClientRect().right > innerWidth + 1)).map(x => x.textContent));
   ok(!fora.length, `descanso: nenhum botão sai da tela (${fora})`); await p.screenshot({ path: path.join(D, '3110-descanso-300.png') });
   await p.click('#rest-skip'); await w(p);
-  const rap = await p.$$eval('.rapidos .btn,.ajuda-box .btn', bs => bs.filter(x => x.scrollWidth > x.clientWidth + 2).map(x => x.textContent)); ok(!rap.length, `atalhos não estouram (${rap})`);
+  const rap = await p.$$eval('.rapidos .btn', bs => bs.filter(x => x.scrollWidth > x.clientWidth + 2).map(x => x.textContent)); ok(!rap.length, `atalhos não estouram (${rap})`);
   await p.click('#fim'); await w(p); if (await p.locator('#enc').count()) { await p.click('#enc'); await w(p, 600); }
   const larg = await p.$eval('#esf button', e => e.getBoundingClientRect().width); ok(larg >= 36, `esforço: botões largos em 300 px (${Math.round(larg)} px)`);
   await p.screenshot({ path: path.join(D, '3110-feedback-300.png') }); await ctx.close(); }

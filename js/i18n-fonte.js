@@ -1792,6 +1792,7 @@ export default {
   "Tirar {n} kg": ["Take off {n} kg", "Quitar {n} kg", "减 {n} 公斤", "{n} kg घटाएं", "Enlever {n} kg"],
   "Pôr mais {n} kg": ["Add {n} kg", "Añadir {n} kg", "加 {n} 公斤", "{n} kg बढ़ाएं", "Ajouter {n} kg"],
   "Toca no exercício pra ver como faz.": ["Tap the exercise to see how it's done.", "Toca el ejercicio para ver cómo se hace.", "点按动作查看做法。", "एक्सरसाइज़ पर टैप करें और तरीका देखें।", "Touche l'exercice pour voir comment faire."],
+  "Tirar dúvida": ["Ask a question", "Resolver duda", "提问", "सवाल पूछें", "Poser une question"],
   "Do meu treino": ["From my workout", "De mi entreno", "我的训练", "मेरे वर्कआउट से", "De ma séance"],
   "Braço": ["Arms", "Brazos", "手臂", "बाँहें", "Bras"],
   "Em casa": ["At home", "En casa", "在家", "घर पर", "À la maison"],

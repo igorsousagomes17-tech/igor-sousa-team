@@ -34,8 +34,8 @@ const fechar = async p => { if (await p.locator('#rest-skip').count()) { await p
   ok(!equivalentes('Cadeira Flexora com Tronco Inclinado').some(x => /cadeira flexora/i.test(x)), 'flexora ocupada não oferece a própria cadeira flexora');
   ok(!equivalentes('Elevação Pélvica na Máquina').some(x => /m[aá]quina|abdu/i.test(x)), 'elevação na máquina: nem a mesma máquina nem abdução');
   const { ctx, p } = await nova(); await entrar(p); await treino(p, 'A'); await passo(p, 'Leg');
-  ok(/ocupado/i.test(await p.innerText('.rapidos [data-ajuda]')), 'o botão de ajuda diz "ocupado"'); if (!(await p.isVisible('.ajuda-box [data-ocup]'))) await p.click('[data-ajuda]'); ok(await p.isVisible('.ajuda-box [data-ocup]'), 'um toque mostra "Ocupado?"');
-  const est = await p.$$eval('.rapidos .btn,.ajuda-box .btn', bs => bs.filter(x => x.scrollWidth > x.clientWidth + 2).map(x => x.textContent)); ok(!est.length, `atalhos cabem em ${W} px (${est})`);
+  ok(await p.isVisible('.rapidos [data-ocup]'), '"Ocupado?" na linha de Execução e Senti dor');
+  const est = await p.$$eval('.rapidos .btn', bs => bs.filter(x => x.scrollWidth > x.clientWidth + 2).map(x => x.textContent)); ok(!est.length, `atalhos cabem em ${W} px (${est})`);
   await p.screenshot({ path: path.join(D, '0512-ocupado.png') });
   await ctx.close(); }
 

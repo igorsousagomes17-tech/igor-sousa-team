@@ -22,7 +22,10 @@ export function aniversarios(lista, hoje = new Date(), dias = 7) {
     return { ...a, em: Math.round((x - h) / 864e5), dia: isoL(x) };
   }).filter(a => a.em <= dias).sort((a, b) => a.em - b.em);
 }
-export const blocoAniversarios = l => l.length ? `<section class="bloco" id="anivers"><h3>🎂 Aniversários da semana</h3>${l.map(a => `<div class="linhacard"><span class="emp"><b>${esc(a.nome)}</b><span class="muted small" style="display:block">${a.em === 0 ? 'é hoje!' : a.em === 1 ? 'amanhã' : `em ${a.em} dias`} · ${br(a.dia)}</span></span>${a.whatsapp ? `<a class="btn wa sm" style="width:auto" href="${wa(a.whatsapp, `${nome1(a.nome)}, feliz aniversário! 🎉 Muita saúde e bora pra mais um ano de treino 🚀`)}" target="_blank" rel="noopener">Dar parabéns</a>` : ''}</div>`).join('')}</section>` : '';
+// 31/12: quem faz hoje fica à vista; o resto da semana recolhido
+const anivLinhas = l => l.map(a => `<div class="linhacard"><span class="emp"><b>${esc(a.nome)}</b><span class="muted small" style="display:block">${a.em === 0 ? 'é hoje!' : a.em === 1 ? 'amanhã' : `em ${a.em} dias`} · ${br(a.dia)}</span></span>${a.whatsapp ? `<a class="btn wa sm" style="width:auto" href="${wa(a.whatsapp, `${nome1(a.nome)}, feliz aniversário! 🎉 Muita saúde e bora pra mais um ano de treino 🚀`)}" target="_blank" rel="noopener">Dar parabéns</a>` : ''}</div>`).join('');
+export const blocoAniversarios = l => { if (!l.length) return ''; const hoje = l.filter(a => a.em === 0), outros = l.filter(a => a.em !== 0);
+  return `<section class="bloco" id="anivers">${hoje.length ? `<h3>🎂 Aniversário hoje</h3>${anivLinhas(hoje)}` : ''}${outros.length ? `<details class="gr"><summary><h3>🎂 Aniversários da semana <span class="pill">${outros.length}</span></h3></summary>${anivLinhas(outros)}</details>` : ''}</section>`; };
 
 // ---------- Retenção ----------
 export const CLASSES = [['abandono', 'Abandono', '30 dias ou mais sem treinar'], ['risco', 'Em risco', 'de 4 a 29 dias sem treinar'], ['oscilando', 'Oscilando', '3 dias parada, ou treinando menos que o combinado'], ['recuperada', 'Recuperada', 'voltou depois de 10 dias ou mais parada'], ['engajada', 'Engajada', 'no ritmo'], ['nunca', 'Não começou', 'nenhum treino no app ainda']];
