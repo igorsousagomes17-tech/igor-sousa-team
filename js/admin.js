@@ -76,7 +76,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
   const errosL = await db.admin.erros?.(72).catch(() => []) || [];
   const errosG = Object.values(errosL.reduce((m, e) => { const k = e.msg + '|' + (e.onde || ''); (m[k] = m[k] || { ...e, n: 0, quem: new Set() }).n++; if (e.profiles?.nome) m[k].quem.add(e.profiles.nome.split(' ')[0]); return m; }, {})).sort((a, b) => b.n - a.n);
   const fichas = new Map(anam.filter(temFicha).map(x => [x.id, x])); // sem resposta nenhuma = sem ficha (não mostra os valores padrão do banco)
-  const ativas = alunas.filter(a => a.ativa);
+  let ativas = alunas.filter(a => a.ativa); // let: inativar/reativar no painel recalcula (30/12)
   const dia = d => { d = new Date(d); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; }; // dia no fuso do celular
   const treinaramHoje = ativas.filter(a => a.ultimo_treino && dia(a.ultimo_treino) === dia(Date.now())).length;
   // Semana protegida (migração 038): quem protegeu a semana (viagem, doença) não aparece como sumida; vira uma linha 🛡️
@@ -158,7 +158,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     <section class="bloco"><h3>Suas alunas</h3>
       <div class="grid2"><button class="tile cheio" id="nova">${svg('add')}<b>Cadastrar aluna</b></button><button class="tile cheio" id="lote">${svg('lote')}<b>Cadastro em lote</b></button></div>
       <button class="btn ghost mt" id="linkCad" style="width:100%">🔗 Link pra aluna se cadastrar</button>
-      <button class="bigcard" id="ir-alunas">${svg('alunas')}<span><b>Alunas</b><span class="row wrap" style="gap:6px;margin-top:6px"><span class="pill good">Ativas: ${ativas.length}</span><span class="pill warn">Inativas: ${alunas.length - ativas.length}</span></span></span>${svg('seta')}</button>
+      <button class="bigcard" id="ir-alunas">${svg('alunas')}<span><b>Alunas</b><span class="row wrap" style="gap:6px;margin-top:6px"><span class="pill good" data-fa-card="ativas">Ativas: ${ativas.length}</span><span class="pill warn" data-fa-card="inativas">Inativas: ${alunas.length - ativas.length}</span></span></span>${svg('seta')}</button>
       <button class="linhacard" id="ir-ret"><span>${svg('alunas')}<b>Retenção</b></span><span class="muted">quem tá firme e quem tá sumindo ${svg('seta')}</span></button>
       <button class="linhacard" id="ir-pag"><span>${svg('anam')}<b>Pagamentos</b></span><span class="muted">em dia, vencendo, atrasada ${svg('seta')}</span></button>
       <button class="linhacard" id="ir-atencao"><span>${svg('alerta')}<b>Precisam de atenção</b></span><span class="muted">${atencao.length ? pl(atencao.length, 'aluna', 'alunas') : 'ninguém 🔥'} ${svg('seta')}</span></button>
@@ -275,7 +275,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     on('#a-duv', () => abrir('duvidas')); on('#a-upd', () => abrir('atualizacoes'));
     $$('[data-vtab]').forEach(b => b.onclick = () => { vtab = b.dataset.vtab; desenhar(); });
     $$('[data-visto]').forEach(b => b.onclick = async () => { try { await db.admin.marcarVisto(b.dataset.visto, b.dataset.v === '1'); const v = venc.find(x => x.id === b.dataset.visto); if (v) v.visto_em = b.dataset.v === '1' ? new Date().toISOString() : null; recalcUpd(); desenhar(); } catch (e) { toast(e.message, true); } });
-    on('#ir-alunas', () => { filtroA = 'ativas'; abrir('alunas'); }); on('#ir-atencao', () => abrir('atencao'));
+    on('#ir-alunas', ev => { filtroA = ev?.target?.closest?.('[data-fa-card]')?.dataset.faCard || 'ativas'; abrir('alunas'); }); // 30/12: tocar em Inativas abre direto as inativas on('#ir-atencao', () => abrir('atencao'));
     on('#t-treino', () => { filtroA = 'ativas'; abrir('alunas', 'treino'); }); on('#t-ficha', () => { filtroA = 'ativas'; abrir('alunas', 'ficha'); }); on('#t-postural', () => { filtroA = 'ativas'; abrir('alunas', 'postural'); });
     on('#linkCad', linkCadastro); on('#nova', () => formAluna(null, go)); on('#lote', () => formLote(go)); on('#recado', recado); on('#natalAdm', natalPainel);
     const bu = $('#busca'); if (bu) bu.oninput = () => { const q = bu.value.toLowerCase().trim(); $$('#lista .aluna').forEach(r => r.hidden = !r.dataset.nome.includes(q)); };
@@ -375,12 +375,10 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     const ficha = `<div class="pa-grade">${item('Objetivo', OBJ_TXT[p.objetivo] || p.objetivo)}${item('Nível', NIVEL_TXT[p.experiencia] || p.experiencia)}${item('Idade', idade && idade + ' anos')}${item('Peso', p.peso_kg && p.peso_kg + ' kg')}${item('Altura', p.altura_m && String(p.altura_m).replace('.', ',') + ' m')}${item('Dias por semana', p.dias_semana)}${item('Onde treina', p.local_treino)}${item('Tempo de treino', p.tempo_treino_min && p.tempo_treino_min + ' min')}</div>
       ${p.limitacoes ? `<div class="pa-item"><span class="muted small">Limitações / dores</span><b>${esc(p.limitacoes)}</b></div>` : ''}
       ${alertaSaude(fi) ? '<p class="pill warn" style="align-self:flex-start">⚠ pede liberação médica antes de HIIT/carga alta</p>' : ''}
-      <button class="btn ghost sm" id="paAnam">${fi ? 'Ver anamnese completa' : 'Anamnese: ' + statusAnamnese(fi, a.id)}</button>
-      <button class="btn ${a.ativa ? 'ghost' : ''} sm" id="inativar" style="min-height:44px;margin-top:6px">${a.ativa ? 'Inativar aluna' : 'Reativar aluna'}</button>
-      <p class="muted small">${a.ativa ? 'Inativa: some das suas listas e o app dela mostra "acesso pausado". Treinos, pontos e histórico ficam guardados.' : 'Ela tá inativa: o app mostra "acesso pausado". Reativando, volta tudo como estava.'}</p>`;
+      <button class="btn ghost sm" id="paAnam">${fi ? 'Ver anamnese completa' : 'Anamnese: ' + statusAnamnese(fi, a.id)}</button>`;
     const aval = `<p class="muted">Fotos e avaliação postural dela.</p><button class="btn ghost sm" id="paPost">Avaliação postural</button>`;
     overlay(`<div class="modal pa-modal" id="pa"><div class="box pa-box">
-      <div class="row between"><button class="btn ghost sm" id="paF" style="width:auto">‹ Voltar</button><span class="row" style="gap:6px;width:auto"><button class="btn ghost sm" id="paPts" style="width:auto">＋ Pontos</button><button class="btn ghost sm" id="paAc" style="width:auto">Acesso ao app</button></span></div>
+      <div class="row between"><button class="btn ghost sm" id="paF" style="width:auto">‹ Voltar</button><span class="row" style="gap:6px;width:auto"><button class="btn ghost sm" id="paPts" style="width:auto">＋ Pontos</button><button class="btn ghost sm" id="paAc" style="width:auto">Opções</button></span></div>
       <div class="pa-cab"><span class="pa-av">${esc((a.nome || '?').trim()[0] || '?')}</span><div style="min-width:0"><h2>${esc(a.nome)}</h2>
         <p class="muted small">${[idade && idade + ' anos', p.plano === 'personalizado' ? 'Personalizado' : 'Essencial', desde && 'aluna desde ' + desde].filter(Boolean).join(' · ')}</p>
         ${sub ? `<p class="muted small">${esc(sub)}</p>` : ''}
@@ -392,10 +390,6 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
       <div id="paConteudo" class="pa-conteudo">${aba === 'historico' ? hist : aba === 'ficha' ? ficha : aba === 'avaliacao' ? aval : '<p class="muted">Carregando…</p>'}</div>
     </div></div>`);
     $('#paF').onclick = closeOverlay;
-    // 30/12 (Igor, "igual o Mfit"): Inativar/Reativar na aba Ficha do perfil; pede 2º toque
-    $('#pa').addEventListener('click', async ev => { const b = ev.target.closest('#inativar'); if (!b) return; const nm = a.nome.split(' ')[0];
-      if (!b.dataset.ok) { b.dataset.ok = '1'; b.textContent = a.ativa ? `Toca de novo pra inativar ${nm}` : `Toca de novo pra reativar ${nm}`; b.classList.remove('ghost'); setTimeout(() => { if (b.isConnected) { delete b.dataset.ok; b.textContent = a.ativa ? 'Inativar aluna' : 'Reativar aluna'; if (a.ativa) b.classList.add('ghost'); } }, 4000); return; }
-      b.disabled = true; try { await db.admin.setAtiva(a.id, !a.ativa); a.ativa = !a.ativa; closeOverlay(); toast(a.ativa ? `${nm} reativada ✓` : `${nm} inativada ✓`); desenhar(); } catch (e) { b.disabled = false; toast(e.message, true); } });
 
     $('#paPts').onclick = () => darPontos(a);
     $('#paAc').onclick = () => { closeOverlay(); acesso(a).catch(e => toast('Não abriu o acesso: ' + (e?.message || e), true)); };
@@ -422,14 +416,18 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
 
   async function acesso(a) {
     const { data } = await db.sb.from('profiles').select('*').eq('id', a.id).single(); // '*': planilha_auto (031) sem quebrar se a coluna ainda não existir
+    { const al = alunas.find(x => x.id === a.id); if (al && data) data.ativa = al.ativa; } // mesmo estado da lista (acabou de inativar/reativar)
     const { data: u } = await db.sb.rpc('email_de', { uid: a.id }).then(r => r, () => ({ data: null })); // o rpc do Supabase não tem .catch: travava o "Acesso ao app"
     overlay(`<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:12px"><h2>${esc(data.nome)}</h2>
       <button class="btn wa sm" id="envAc">Enviar acesso no WhatsApp</button>
       <div class="card" id="vol"><b>🏋️ Volume por semana</b><p class="muted small">Carregando…</p></div>
       <button class="btn ghost sm" id="zera">Zerar senha (gera uma senha provisória nova)</button>
       ${'planilha_auto' in data ? `<button class="btn ghost sm" id="pauto">${data.planilha_auto ? '📋 Planilha automática (R$ 29,90): ligada · desligar' : '📋 Ligar planilha automática (R$ 29,90)'}</button>` : ''}
-      <button class="btn ghost sm" id="pausa">${data.ativa ? 'Pausar acesso' : 'Reativar acesso'}</button>
-      <button class="btn ghost sm" id="c">Fechar</button></div></div>`);
+      <button class="btn ghost sm" id="c">Fechar</button>
+      <div style="border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:6px">
+        <button class="btn sm" id="pausa" style="min-height:48px${data.ativa ? ';background:#c62828;color:#fff' : ''}">${data.ativa ? 'Inativar aluna' : 'Reativar aluna'}</button>
+        <p class="muted small">${data.ativa ? 'Ela vai pra Inativas e o app dela mostra "acesso pausado". Treinos, pontos e histórico ficam guardados.' : 'Ela tá inativa. Reativando, volta pra Ativas e o app libera tudo como estava.'}</p>
+      </div></div></div>`);
     // Plano de planilha: ela recebe sozinha o modelo marcado na Biblioteca (pelos dias e local da anamnese) e, quando vence, o modelo do mês
     if ($('#pauto')) $('#pauto').onclick = async () => { const b = $('#pauto'), estava = !!data.planilha_auto; b.disabled = true; try { await db.admin.setPlanilhaAuto(a.id, !estava); closeOverlay(); toast(estava ? 'Planilha automática desligada: o treino dela volta a ser montado por você' : 'Planilha automática ligada ✓ Ela recebe a planilha quando abrir o app (se já mandou a anamnese e não tem treino valendo)'); } catch (e) { b.disabled = false; toast(traduzErro(e), true); } };
     // Gera a senha provisória (migração 036) e mostra o botão de mandar no WhatsApp (abrir o WhatsApp depois de esperar o servidor é bloqueado no celular)
@@ -450,7 +448,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     db.admin.volumeSemanal(a.id).then(v => { const el = $('#vol'); if (!el) return; const mx = Math.max(1, ...v.map(x => x.kg)), ult = v[v.length - 1].kg, ant = v[v.length - 2].kg;
       el.innerHTML = `<b>🏋️ Volume por semana</b><p class="muted small">Peso × repetições de todas as séries com carga (últimas 6 semanas)</p>` + v.map(x => `<div class="row" style="gap:8px;align-items:center;margin-top:4px"><span class="small muted" style="width:44px">${x.semana.slice(8, 10)}/${x.semana.slice(5, 7)}</span><span style="flex:1;height:10px;border-radius:5px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:${Math.round(x.kg / mx * 100)}%;background:var(--accent)"></i></span><span class="small" style="width:76px;text-align:right">${x.kg.toLocaleString('pt-BR')} kg</span></div>`).join('') + (ant ? `<p class="small mt">${ult >= ant ? '↑' : '↓'} ${Math.abs(Math.round((ult - ant) / ant * 100))}% em relação à semana passada</p>` : ''); })
       .catch(() => { const el = $('#vol'); if (el) el.innerHTML = '<b>🏋️ Volume por semana</b><p class="muted small">Não deu pra carregar agora.</p>'; });
-    $('#c').onclick = closeOverlay; $('#pausa').onclick = async () => { await db.admin.setAtiva(a.id, !data.ativa); closeOverlay(); toast(data.ativa ? 'Acesso pausado' : 'Acesso liberado'); go('admin'); };
+    $('#c').onclick = closeOverlay; $('#pausa').onclick = async () => { const b = $('#pausa'); if (!b.dataset.ok) { b.dataset.ok = '1'; b.textContent = data.ativa ? `Toca de novo pra inativar ${pn}` : `Toca de novo pra reativar ${pn}`; return; } b.disabled = true; try { await db.admin.setAtiva(a.id, !data.ativa); closeOverlay(); toast(data.ativa ? `${pn} inativada ✓` : `${pn} reativada ✓`); const al = alunas.find(x => x.id === a.id); if (al) al.ativa = !data.ativa; a.ativa = !data.ativa; ativas = alunas.filter(x => x.ativa); filtroA = data.ativa ? 'inativas' : 'ativas'; desenhar(); } catch (e) { b.disabled = false; toast(e.message, true); } };
   }
 
   // Responder (ou editar a resposta) vendo o que ela escreveu
