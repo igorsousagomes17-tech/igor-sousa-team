@@ -2641,4 +2641,12 @@ export default {
   "{n}º no ranking": ["#{n} in the ranking", "{n}º en el ranking", "排名第 {n}", "रैंकिंग में {n}वाँ", "{n}e au classement"],
   "É pra sua segurança. Só o Igor vê.": ["It's for your safety. Only Igor sees it.", "Es por tu seguridad. Solo Igor lo ve.", "这是为了你的安全。只有 Igor 能看到。", "यह आपकी सुरक्षा के लिए है। सिर्फ़ Igor देखते हैं।", "C'est pour ta sécurité. Seul Igor le voit."],
   "Desafio do mês: meio caminho": ["Monthly challenge: halfway", "Reto del mes: mitad del camino", "月度挑战：完成一半", "महीने का चैलेंज: आधा रास्ता", "Défi du mois : mi-parcours"],
+  "Bora continuar no time?": ["Keep going with the team?", "¿Seguimos en el equipo?", "继续留在团队吗？", "टीम में आगे बढ़ें?", "On continue dans l'équipe ?"],
+  "Seu acesso vai até {data} (faltam {n} dias).": ["Your access lasts until {data} ({n} days left).", "Tu acceso dura hasta el {data} (quedan {n} días).", "你的权限到 {data}（还剩 {n} 天）。", "आपका एक्सेस {data} तक है ({n} दिन बाकी)।", "Ton accès dure jusqu'au {data} (encore {n} jours)."],
+  "Seu acesso termina amanhã.": ["Your access ends tomorrow.", "Tu acceso termina mañana.", "你的权限明天到期。", "आपका एक्सेस कल खत्म होगा।", "Ton accès se termine demain."],
+  "Seu acesso termina hoje.": ["Your access ends today.", "Tu acceso termina hoy.", "你的权限今天到期。", "आपका एक्सेस आज खत्म होगा।", "Ton accès se termine aujourd'hui."],
+  "Seu plano terminou em {data}.": ["Your plan ended on {data}.", "Tu plan terminó el {data}.", "你的计划已于 {data} 结束。", "आपका प्लान {data} को खत्म हुआ।", "Ton plan s'est terminé le {data}."],
+  "Renova o trimestral ou chama o Igor no WhatsApp.": ["Renew the 3-month plan or message Igor on WhatsApp.", "Renueva el trimestral o escríbele a Igor por WhatsApp.", "续订三个月方案，或在 WhatsApp 联系 Igor。", "3 महीने का प्लान रिन्यू करें या WhatsApp पर Igor से बात करें।", "Renouvelle le trimestriel ou écris à Igor sur WhatsApp."],
+  "Renovar o trimestral por R$ 239,90": ["Renew 3 months for R$ 239.90", "Renovar el trimestral por R$ 239,90", "以 R$ 239.90 续订三个月", "R$ 239,90 में 3 महीने रिन्यू करें", "Renouveler 3 mois pour R$ 239,90"],
+  "Oi Igor! Meu plano tá acabando e quero conversar sobre a renovação.": ["Hi Igor! My plan is ending and I'd like to talk about renewing.", "¡Hola Igor! Mi plan está terminando y quiero hablar de la renovación.", "嗨 Igor！我的计划快到期了，想聊聊续订。", "हाय Igor! मेरा प्लान खत्म हो रहा है, रिन्यू के बारे में बात करनी है।", "Salut Igor ! Mon plan se termine et j'aimerais parler du renouvellement."],
 }

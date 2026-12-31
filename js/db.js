@@ -104,6 +104,7 @@ export async function natalPainel() { try { const { data, error } = await sb.rpc
 // Recado pra dupla / amiga do time (migração 045)
 export async function timeAmigas() { const { data, error } = await sb.rpc('fn_time_amigas'); if (error) throw error; return data || []; }
 export async function recadoEnviar(para, texto) { const { data, error } = await sb.rpc('fn_recado_enviar', { p_para: para, p_texto: texto }); if (error) throw error; if (data?.erro) throw new Error(data.erro); return data; }
+export async function minhaRenovacao() { try { const { data, error } = await sb.rpc('fn_minha_renovacao'); return error ? null : (data?.[0] || null); } catch { return null; } } // 31/12: fim do acesso de quem veio da Black (migração 053)
 export async function recadosMeus() { try { const { data, error } = await sb.rpc('fn_recados_meus'); return error ? [] : (data || []); } catch { return []; } }
 export async function recadoLido(id) { try { await sb.rpc('fn_recado_lido', { p_id: id }); } catch { /* sem sinal */ } }
 export async function minhaDupla() { try { const { data, error } = await sb.rpc('fn_minha_dupla'); return error ? null : data; } catch { return null; } }

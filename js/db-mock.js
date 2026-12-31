@@ -59,6 +59,7 @@ export async function cardioPuxados() { return puxadosMock.slice(); }
 export async function natalPainel() { await wait(); return []; }
 export async function timeAmigas() { await wait(); semRede(); return [{ id: 'm1', nome: 'Marcela D.', dupla: true }, { id: 'm2', nome: 'Júlia S.', dupla: false }]; }
 export async function recadoEnviar(para, texto) { await wait(); semRede(); window.__recados = [...(window.__recados || []), { para, texto }]; return { ok: true, missao: true }; }
+export async function minhaRenovacao() { const v = LS.get('renovaDemo', null); return v ? { plano: 'black', vence: v } : null; }
 export async function recadosMeus() { return LS.get('recadosDemo', []); } // cada recado do demo pode ter de_id (como o banco depois da 049)
 export async function recadoLido(id) { LS.set('recadosDemo', LS.get('recadosDemo', []).filter(r => r.id !== id)); }
 export async function minhaDupla() { await wait(); return { parceira: 'Marcela D.', eu: 5, ela: 7, meta: 12, bonus: 40 }; }

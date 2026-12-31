@@ -70,6 +70,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
   novos = await db.admin.aguardando?.().catch(() => []) || [];
   desafio = await db.admin.noDesafio?.().catch(() => []) || [];
   { const ids = new Set(desafio.map(d => d.id)); alunas = alunas.filter(a => !ids.has(a.id)); } // quem está no desafio não é aluna (não entra na lista nem nas contas)
+  const assin = await db.admin.assinaturas?.().catch(() => []) || []; // 31/12: pagamentos vencendo/atrasados no Hoje você precisa
   const nasc = await db.admin.nascimentos?.().catch(() => []) || []; let avisoIni = null; // avisoIni: alunas já escolhidas na Retenção
   const corridas = await db.corridaPedidos?.pendentes().catch(() => []) || []; // planilhas de corrida esperando o Igor (migração 033)
   // Erros que aconteceram no celular das alunas nos últimos 3 dias (migração 035), agrupados pela mensagem
@@ -131,6 +132,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
         pendentes.length && [`${pl(pendentes.length, 'treino vencendo', 'treinos vencendo')} (até 3 dias)`, 'Renovar', 'hp-venc'],
         semResposta.filter(escrever).length + delasNovas.length && [`${pl(semResposta.filter(escrever).length + delasNovas.length, 'feedback pra responder', 'feedbacks pra responder')}`, 'Responder', 'hp-fb'],
         atencao.length && [janRisco ? `${pl(atencao.length, 'aluna em risco de largar janeiro', 'alunas em risco de largar janeiro')} (4+ dias sem treinar)` : `${pl(atencao.length, 'aluna sumida', 'alunas sumidas')} (4+ dias sem treinar)`, janRisco ? 'Chamar' : 'Ver', 'hp-sumidas'],
+        (() => { const ids = new Set(ativas.map(a => a.id)), n = assin.filter(x => ids.has(x.aluna_id) && ['vencendo', 'atrasada'].includes(G.situacao(x))).length; return n && [`${pl(n, 'pagamento vencendo ou atrasado', 'pagamentos vencendo ou atrasados')} (7 dias)`, 'Ver', 'hp-pag']; })(),
         leadsQuentes.length && [`🔥 ${pl(leadsQuentes.length, 'lead quente', 'leads quentes')} no desafio grátis (6+ treinos ou dia 14+)`, 'Chamar', 'hp-leads']
       ].filter(Boolean);
       return `<section class="bloco hoje-precisa" id="hojePrecisa"><h3>Hoje você precisa</h3>${itens.length ? itens.map(([txt, bt, id]) => `<div class="linhacard"><span><b>${txt}</b></span><button class="btn sm" style="width:auto" id="${id}">${bt}</button></div>`).join('') : '<p class="muted">Nada pendente agora ✓</p>'}
@@ -268,7 +270,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
     on('#volta', () => { if (recarregar) { recarregar = false; secao = 'inicio'; modo = null; go('admin'); } else abrir('inicio'); }); // mandou treino pra várias: recarrega os vencimentos
     $$('[data-fa]').forEach(b => b.onclick = () => { filtroA = b.dataset.fa; const q = $('#busca')?.value || ''; desenhar(); const bu = $('#busca'); if (bu && q) { bu.value = q; bu.oninput(); } });
     on('#ir-semplano', () => { filtroA = 'semplano'; abrir('alunas', 'treino'); });
-    on('#hp-semplano', () => { filtroA = 'semplano'; abrir('alunas', 'treino'); }); on('#hp-venc', () => abrir('atualizacoes')); on('#hp-fb', () => abrir('feedbacks')); on('#hp-sumidas', () => abrir('atencao')); on('#hp-leads', () => $('#desafioG')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+    on('#hp-semplano', () => { filtroA = 'semplano'; abrir('alunas', 'treino'); }); on('#hp-venc', () => abrir('atualizacoes')); on('#hp-fb', () => abrir('feedbacks')); on('#hp-pag', () => abrir('pagamentos')); on('#hp-sumidas', () => abrir('atencao')); on('#hp-leads', () => $('#desafioG')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
     on('#out', async () => { await db.logout(); S.perfil = null; secao = 'inicio'; go('entrada'); });
     on('#minhaSenha', trocarMinhaSenha);
     on('#a-fb', () => abrir('feedbacks')); on('#t-fb', () => abrir('feedbacks'));
