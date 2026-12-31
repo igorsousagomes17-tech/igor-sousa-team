@@ -157,6 +157,7 @@ export const admin = {
   async avisoCriar(row) { await admin.avisos(); const r = { ...row, id: 'av' + Date.now() }; state.avisos.unshift(r); save(); return r; },
   async avisoApagar(id) { state.avisos = state.avisos.filter(x => x.id !== id); save(); },
   async avisosEnviar() { await wait(300); const r = {}; state.avisos.filter(a => a.proximo_em && a.proximo_em <= iso(new Date()) && !a.dias).forEach(a => { r[a.id] = a.alcance = (a.para || [1, 1, 1, 1, 1]).length; a.ultimo_em = a.proximo_em; a.proximo_em = null; }); save(); return { resultado: r }; },
+  async avisoTeste() { await wait(100); },
   async avisosAlcance() { return ['a0', 'a1', 'a2', 'a3', 'a5']; },
   async erros() { try { return JSON.parse(localStorage.getItem('demo:erros') || '[]'); } catch { return []; } },
   async presenciais() { return state.sessoes.filter(s => s.titulo === 'Treino com o Igor' && s.finalizada_em).map(s => ({ ...s, profiles: { nome: state.perfil.nome } })); },

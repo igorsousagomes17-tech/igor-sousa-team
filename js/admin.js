@@ -61,7 +61,7 @@ const ic = {
 const svg = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic[k]}</svg>`;
 let secao = 'inicio', modo = null, vtab = 'pend', filtroA = 'ativas'; // seção aberta do painel; modo = o que acontece ao tocar numa aluna da lista; filtroA = pílula da lista de alunas
 
-export async function adminView(S, { render, go, anamneseForm, db: _db }) {
+export async function adminView(S, { render, go, anamneseForm, db: _db, avisosIgor = null }) {
   db = _db;
   let alunas = [], fb = [], venc = [], vencOk = true;
   let anam = [], pres = [];
@@ -143,6 +143,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
       ].filter(Boolean);
       return `<section class="bloco hoje-precisa" id="hojePrecisa"><h3>Hoje você precisa</h3>${travadas.map(n => `<div class="linhacard"><span class="emp"><b>⚠️ ${esc(n.nome)}</b><span class="muted small" style="display:block">desafio grátis: marcou cuidado de saúde, treino travado</span></span><button class="btn sm" style="width:auto" data-saude="${n.id}">Ver</button></div>`).join('')}${itens.length || travadas.length || leadsQuentes.length ? itens.map(([txt, bt, id]) => `<div class="linhacard"><span><b>${txt}</b></span><button class="btn sm" style="width:auto" id="${id}">${bt}</button></div>`).join('') + leadsQuentes.slice(0, 3).map(n => `<div class="linhacard lead-hoje"><span class="emp"><b>🔥 ${esc(n.nome)}</b><span class="muted small" style="display:block">lead quente · ${pl(n.treinos || 0, 'treino', 'treinos')}, dia ${diaDesafio(n)} de 21 no desafio</span></span>${n.whatsapp ? `<a class="btn wa sm" style="width:auto" href="${zapLead(n)}" target="_blank" rel="noopener">Chamar</a>` : ''}</div>`).join('') : '<p class="muted">Nada pendente agora ✓</p>'}
         ${comEscudo.length ? `<p class="muted small" style="margin-top:4px">🛡️ Protegeram a semana: ${esc(comEscudo.map(a => a.nome.split(' ')[0]).join(', '))}</p>` : ''}</section>`; })()}
+    <div id="avIgor" hidden></div>
     ${G.blocoAniversarios(G.aniversarios(nasc.filter(x => ativas.some(a => a.id === x.id))))}
     ${novos.length ? `<section class="bloco" id="novos"><h3>Cadastros novos pelo convite <span class="pill warn">${novos.length}</span></h3>
       <p class="muted small">Se cadastraram sozinhas pelo link. Só entram no time quando você liberar.</p>
@@ -267,6 +268,11 @@ export async function adminView(S, { render, go, anamneseForm, db: _db }) {
       $('#c').onclick = closeOverlay;
       $$('[data-pl]').forEach(x => x.onclick = async () => { $$('[data-pl]').forEach(y => y.disabled = true); try { const pl = x.dataset.pl; if (n.desafio_ini && db.admin.liberarDesafio) await db.admin.liberarDesafio(n.id); else await db.admin.liberarCadastro(n.id, pl === 'planilha' ? 'basico' : pl, pl === 'planilha', !!n.desafio_ini); closeOverlay(); toast(pl === 'planilha' ? `${n.nome.split(' ')[0]} liberada ✓ A planilha dela sai sozinha pelos dias da anamnese.` : `${n.nome.split(' ')[0]} liberada ✓ Agora monta o treino dela.`); go('admin'); } catch (e) { toast(traduzErro(e), true); $$('[data-pl]').forEach(y => y.disabled = false); } });
     });
+    if ($('#avIgor') && avisosIgor) avisosIgor.estado().then(e => { const el = $('#avIgor'); if (!el || !['pedir', 'negado'].includes(e) || (e === 'negado' && db.LS.get('avIgorNegado'))) return;
+      el.hidden = false; el.innerHTML = `<div class="linhacard" style="border:1px solid var(--accent)"><span class="emp"><b>🔔 ${e === 'pedir' ? 'Liga os avisos neste celular' : 'Avisos bloqueados neste celular'}</b><span class="muted small" style="display:block">${e === 'pedir' ? 'Te aviso quando alguém travar no desafio por saúde ou pedir planilha de corrida.' : 'Libera nos ajustes do celular, em Apps, Igor Sousa Team, Notificações.'}</span></span><button class="btn sm" style="width:auto" id="avIgorOk">${e === 'pedir' ? 'Ligar' : 'Entendi'}</button></div>`;
+      $('#avIgorOk').onclick = async () => { if (e === 'negado') { db.LS.set('avIgorNegado', 1); el.hidden = true; return; } $('#avIgorOk').disabled = true;
+        const r = await avisosIgor.ligar().catch(() => 'falhou'); if (r !== 'ligado') { toast(r === 'negado' ? 'Você não deixou. Dá pra liberar nos ajustes do celular, em Notificações.' : 'Não consegui ligar agora. Confere a internet e tenta de novo.', true); if ($('#avIgorOk')) $('#avIgorOk').disabled = false; return; }
+        el.hidden = true; try { await db.admin.avisoTeste(); toast('Avisos ligados ✓ Mandei um de teste pra você.'); } catch { toast('Avisos ligados ✓'); } }; });
     $$('[data-saude]').forEach(b => b.onclick = () => { const n = desafio.find(x => x.id === b.dataset.saude); if (!n) return; const p1 = esc(n.nome.split(' ')[0]);
       overlay(`<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:10px"><h2>${p1} marcou um cuidado</h2><ul style="margin:0;padding-left:20px">${marcou(n).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
         <p class="muted small">O treino do desafio tá travado pra ela até você liberar. Conversa antes. Dor no peito, desmaio ou gestação: só libera com o ok do médico dela.</p>

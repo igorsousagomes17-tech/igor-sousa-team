@@ -1966,7 +1966,7 @@ async function perguntaTreinoAberto() {
 // Inscreve o celular pros avisos com o app fechado (só se ela já liberou notificação). 1x por dia, em silêncio.
 // App das lojas: avisos de verdade pela Apple e pelo Google (planilha liberada, recado do Igor, treino aberto). Migração 034.
 const PN = () => NATIVO && window.Capacitor?.Plugins?.PushNotifications;
-let pnLigado = false;
+let pnLigado = false, pnChegou = null;
 async function ligarAvisosNativos(pedir = false) {
   const P = PN(); if (!P || DEMO || !S.perfil || !db.push?.inscreverNativo) return;
   try {
@@ -1975,7 +1975,7 @@ async function ligarAvisosNativos(pedir = false) {
     if (p.receive !== 'granted') return;
     if (!pnLigado) {
       pnLigado = true;
-      P.addListener('registration', x => db.push.inscreverNativo(x.value, window.Capacitor.getPlatform()).catch(() => {}));
+      P.addListener('registration', x => db.push.inscreverNativo(x.value, window.Capacitor.getPlatform()).then(() => pnChegou?.(true)).catch(() => pnChegou?.(false)));
       P.addListener('pushNotificationActionPerformed', a => { const u = a?.notification?.data?.url || ''; const h = u.split('#')[1]; if (h && routes[h]) go(h); });
     }
     await P.register();
@@ -1991,6 +1991,15 @@ async function ativarPush() {
     await db.push.inscrever(sub.toJSON()); db.LS.set('pushEm', hoje);
   } catch { /* função ainda não publicada ou sem sinal: tenta de novo amanhã/no próximo treino */ }
 }
+// Avisos no celular do Igor (31/12): ele caía direto no painel e o celular dele nunca era cadastrado (nem o pedido de corrida chegava)
+const avisosIgor = {
+  async estado() { if (DEMO) return db.LS.get('demoAvIgor') ? 'ligado' : 'pedir';
+    try { const P = PN(); if (P) { const r = (await P.checkPermissions()).receive; return r === 'granted' ? 'ligado' : r === 'denied' ? 'negado' : 'pedir'; }
+      if (!matchMedia('(pointer: coarse)').matches || !('PushManager' in window) || !('Notification' in window)) return 'sem'; return Notification.permission === 'granted' ? 'ligado' : Notification.permission === 'denied' ? 'negado' : 'pedir'; } catch { return 'sem'; } },
+  async ligar() { if (DEMO) { db.LS.set('demoAvIgor', 1); return 'ligado'; }
+    const P = PN(); if (P) { const p = await P.requestPermissions(); if (p.receive !== 'granted') return 'negado'; const veio = new Promise(ok => { pnChegou = ok; setTimeout(() => ok(false), 12000); }); await ligarAvisosNativos(); return (await veio) ? 'ligado' : 'falhou'; }
+    if (await Notification.requestPermission() !== 'granted') return 'negado'; db.LS.del('pushEm'); await ativarPush(); return db.LS.get('pushEm') ? 'ligado' : 'falhou'; }
+};
 // Conteúdo do Igor em outra língua: o que o glossário não dá conta, a IA traduz e a tela se atualiza sozinha
 if (!DEMO && db.traduzir) ligarTradutor((id, textos) => db.traduzir(id, textos));
 let redesenho = null;
@@ -3543,7 +3552,7 @@ function anamneseForm(p, done, titulo = 'Me conta de você') {
   tela();
 }
 
-routes.admin = async () => (await import('./admin.js')).adminView(S, { render, go, anamneseForm, db });
+routes.admin = async () => (await import('./admin.js')).adminView(S, { render, go, anamneseForm, db, avisosIgor });
 
 // BOOT ------------------------------------------------------------------------
 // Tamanho da letra escolhido no Perfil (Dona Márcia, 07/11): Normal / Grande (115%) / Maior (130%), guardado no celular
@@ -3568,6 +3577,7 @@ async function boot() {
   if (!S.perfil.ativa && S.perfil.role !== 'admin') { A.limparLembrete(); render(`<div class="view noTabs"><h2>${t('Acesso pausado')}</h2><p class="muted">${NATIVO ? t('Seu acesso tá pausado. Fala comigo que eu te ajudo.') : t('Sua assinatura tá pausada. Renovou? É só me chamar que libero na hora.')}</p><a class="btn" href="https://wa.me/${esc(C.WHATSAPP_IGOR)}">${t('Falar com o Igor')}</a><button class="btn ghost" id="o">${t('Sair')}</button></div>`); $('#o').onclick = async () => { await db.logout(); go('entrada'); }; return; }
   sincronizarFila();
   // Igor também treina pelo app: com treino aberto no celular dele, volta pro treino (antes caía no painel e o treino parecia sumido)
+  if (S.perfil.role === 'admin') setTimeout(() => { ativarPush(); ligarAvisosNativos(); }, 2500); // só se ele já deixou; o botão de ligar fica no painel
   if (S.perfil.role === 'admin') { const ab = db.LS.get('sessao') || db.LS.get('sessao@' + S.perfil.id); if (!ab || (ab.dono && ab.dono !== S.perfil.id)) return go('admin'); }
   if (S.perfil.senha_trocada === false && S.perfil.role !== 'admin' && !emDesafio()) return criarSenha();
   S.sessao = db.LS.get('sessao');

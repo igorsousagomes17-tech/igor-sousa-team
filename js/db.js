@@ -411,6 +411,8 @@ export const admin = {
   async avisoCriar(row) { const { data, error } = await sb.from('avisos').insert(row).select().single(); if (error) throw error; return data; },
   async avisoApagar(id) { const { error } = await sb.from('avisos').delete().eq('id', id); if (error) throw error; },
   async avisosEnviar() { const { data, error } = await sb.functions.invoke('avisos', { body: { acao: 'enviar' } }); if (error) throw error; return data; },
+  // Aviso de teste pro celular do próprio Igor (migração 055)
+  async avisoTeste() { const { error } = await sb.rpc('fn_aviso_teste'); if (error) throw error; await this.avisosEnviar(); },
   async avisosAlcance() { const { data, error } = await sb.functions.invoke('avisos', { body: { acao: 'alcance' } }); if (error) throw error; return data.ids; },
   async erros(horas = 72) { const { data, error } = await sb.from('erros_app').select('criado_em,msg,onde,tela,versao,aparelho,profiles(nome)').gt('criado_em', new Date(Date.now() - horas * 3600000).toISOString()).order('criado_em', { ascending: false }).limit(300); if (error) throw error; return data || []; },
   // Avaliação postural (só o Igor vê): fotos da evolução dela + achados marcados por ele

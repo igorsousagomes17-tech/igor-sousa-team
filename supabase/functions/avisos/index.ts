@@ -40,6 +40,9 @@ Deno.serve(async (req) => {
   }
   const { data: at } = await db.from('profiles').select('id').eq('role', 'aluna').eq('ativa', true).limit(2000);
   const ativas = new Set((at || []).map(p => p.id as string));
+  // 31/12: aviso com destinatário certo também pode ser pro Igor (treino do desafio travado). "Todas" continua só as alunas ativas.
+  const { data: adm } = await db.from('profiles').select('id').eq('role', 'admin').limit(20);
+  const podem = new Set([...ativas, ...(adm || []).map(p => p.id as string)]);
   const [{ data: subs }, { data: toks }] = await Promise.all([
     db.from('push_inscricoes').select('endpoint,p256dh,auth,aluna_id').limit(5000), db.from('push_nativo').select('token,plataforma,aluna_id').limit(5000)]);
   if (body.acao === 'alcance') return json({ ids: [...new Set([...(subs || []), ...(toks || [])].map(x => x.aluna_id))].filter(i => ativas.has(i)) });
@@ -90,7 +93,7 @@ Deno.serve(async (req) => {
   };
   // Manda pra um conjunto de alunas (null = todas as ativas), 10 celulares por vez. Devolve quantas ALUNAS receberam.
   const manda = async (para: string[] | null, msg: Record<string, string>) => {
-    const quem = para ? new Set(para.filter(i => ativas.has(i))) : ativas, chegou = new Set<string>();
+    const quem = para ? new Set(para.filter(i => podem.has(i))) : ativas, chegou = new Set<string>();
     const fila = [...(subs || []).filter(s => quem.has(s.aluna_id)).map(s => async () => { if (await web(s, msg)) chegou.add(s.aluna_id); }),
       ...(toks || []).filter(t => quem.has(t.aluna_id)).map(t => async () => { if (await nativo(t, msg)) chegou.add(t.aluna_id); })];
     for (let i = 0; i < fila.length; i += 10) await Promise.all(fila.slice(i, i + 10).map(f => f()));
