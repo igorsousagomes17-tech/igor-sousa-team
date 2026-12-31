@@ -22,7 +22,7 @@ for (const w of [320, 375]) { const { ctx, p } = await abre({ w, entra: false })
   await p.fill('#cn', 'Maria Teste'); await p.fill('#cw', '62999998888'); await p.fill('#ce', 'maria@teste.com'); await p.click('#cbt'); await p.waitForTimeout(2200);
   ok(/#desafio/.test(p.url()) && !(await p.$('#dSenha')), `${w}: entrou direto, sem pedir senha antes de treinar`);
   const st = await p.evaluate(() => JSON.parse(localStorage.getItem('demo:state'))); ok(st.perfil.senha_trocada === false && st.convite.senha.length === 24, `${w}: senha sorteada forte e marcada como provisória`);
-  for (const q of ['dor', 'gest', 'les']) await p.click(`[data-sq="${q}"][data-v="0"]`); await p.click('#dSaudeOk'); await p.waitForTimeout(700);
+  for (const q of ['dor', 'gest', 'pres', 'les']) await p.click(`[data-sq="${q}"][data-v="0"]`); await p.click('#dSaudeOk'); await p.waitForTimeout(700);
   await p.evaluate(s => { const x = JSON.parse(localStorage.getItem('demo:state')); x.sessoes = [s]; localStorage.setItem('demo:state', JSON.stringify(x)); }, S('x', '2026-12-31T12:50:00Z')); await p.reload(); await p.waitForTimeout(2200);
   ok(await p.isVisible('#dSenha'), `${w}: depois do 1º treino pede a senha`); await p.fill('#ds1', 'abc'); await p.click('#dsOk'); ok(await p.isVisible('#dse'), `${w}: senha curta avisa`);
   await p.fill('#ds1', 'minha123'); await p.click('#dsOk'); await p.waitForTimeout(1500); ok(!(await p.$('#dSenha')) && await p.evaluate(() => JSON.parse(localStorage.getItem('demo:state')).perfil.senha_trocada === true), `${w}: salvou a senha e o card saiu`); await ctx.close(); }

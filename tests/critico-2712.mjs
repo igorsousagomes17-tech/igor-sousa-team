@@ -50,9 +50,9 @@ const txt = async (p, s = 'body') => (await p.innerText(s)).replace(/\s+/g, ' ')
   ok(!(await p.isVisible('#ci')), 'código de indicação escondido atrás do link');
   await p.fill('#cn', 'Bruna Teste Silva'); await p.fill('#cw', '62999998888'); await p.fill('#ce', 'bruna@teste.com'); await p.click('#cbt'); await p.waitForTimeout(2000);
   await shot(p, 'desafio-saude'); const T = await txt(p);
-  ok(/3 perguntas rápidas/.test(T) && !(await p.$('[data-dt]')), 'antes do 1º treino: 3 perguntas, treinos escondidos');
+  ok(/perguntas rápidas/.test(T) && !(await p.$('[data-dt]')), 'antes do 1º treino: 3 perguntas, treinos escondidos');
   ok(await p.$eval('#dSaudeOk', e => e.disabled), '"Pronto" só acende com as 3 respondidas');
-  await p.click('[data-sq="dor"][data-v="0"]'); await p.click('[data-sq="gest"][data-v="0"]'); await p.click('[data-sq="les"][data-v="1"]'); await p.click('#dSaudeOk'); await p.waitForTimeout(800);
+  await p.click('[data-sq="dor"][data-v="0"]'); await p.click('[data-sq="gest"][data-v="0"]'); await p.click('[data-sq="pres"][data-v="0"]'); await p.click('[data-sq="les"][data-v="1"]'); await p.click('#dSaudeOk'); await p.waitForTimeout(800);
   await shot(p, 'desafio-depois'); const T2 = await txt(p);
   ok(/Você marcou um cuidado de saúde/.test(T2) && !!(await p.$('[data-dt]')), 'marcou lesão: aviso pra falar com o Igor e os treinos aparecem');
   await ctx.close(); }

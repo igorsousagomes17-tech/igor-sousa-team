@@ -30,7 +30,7 @@ await p.click('.rest.tm'); await w(700); await p.click('#rest-skip'); await w(50
 // bi-set A1/A2: opções escondidas no "⋯"
 const det = await p.$('details.mais.opc');
 ok(!!det && !(await det.evaluate(d => d.open)), '"⋯ Mais opções" existe e começa fechado');
-ok(await p.isVisible('[data-ocup]'), 'Aparelho ocupado à vista (05/12: escondido no ⋯ ela não achava)');
+ok(/ocupado/i.test(await p.innerText('[data-ajuda]')), 'o botão de ajuda diz "ocupado" sem precisar abrir (05/12: escondido no ⋯ ela não achava)'); if (!(await p.isVisible('[data-ocup]'))) await p.click('[data-ajuda]'); ok(await p.isVisible('[data-ocup]'), 'um toque mostra Ocupado, Dúvida e Dor');
 ok(await p.isVisible('[data-vid]') && await p.isVisible('[data-dor]'), 'Execução e Senti dor continuam à vista');
 await p.click('details.mais.opc > summary'); await w(300); ok(await p.isVisible('[data-mais]'), 'abrindo o "⋯": + série');
 ok(/Bi-set: (faz )?uma série/.test(await txt('.view')), 'explicação do bi-set aparece na 1ª vez');

@@ -142,7 +142,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db, avisosIg
         leadsQuentes.length > 3 && [`🔥 mais ${pl(leadsQuentes.length - 3, 'lead quente', 'leads quentes')} no desafio grátis`, 'Ver', 'hp-leads']
       ].filter(Boolean);
       return `<section class="bloco hoje-precisa" id="hojePrecisa"><h3>Hoje você precisa</h3>${travadas.map(n => `<div class="linhacard"><span class="emp"><b>⚠️ ${esc(n.nome)}</b><span class="muted small" style="display:block">desafio grátis: marcou cuidado de saúde, treino travado</span></span><button class="btn sm" style="width:auto" data-saude="${n.id}">Ver</button></div>`).join('')}${itens.length || travadas.length || leadsQuentes.length ? itens.map(([txt, bt, id]) => `<div class="linhacard"><span><b>${txt}</b></span><button class="btn sm" style="width:auto" id="${id}">${bt}</button></div>`).join('') + leadsQuentes.slice(0, 3).map(n => `<div class="linhacard lead-hoje"><span class="emp"><b>🔥 ${esc(n.nome)}</b><span class="muted small" style="display:block">lead quente · ${pl(n.treinos || 0, 'treino', 'treinos')}, dia ${diaDesafio(n)} de 21 no desafio</span></span>${n.whatsapp ? `<a class="btn wa sm" style="width:auto" href="${zapLead(n)}" target="_blank" rel="noopener">Chamar</a>` : ''}</div>`).join('') : '<p class="muted">Nada pendente agora ✓</p>'}
-        ${comEscudo.length ? `<p class="muted small" style="margin-top:4px">🛡️ Protegeram a semana: ${esc(comEscudo.map(a => a.nome.split(' ')[0]).join(', '))}</p>` : ''}</section>`; })()}
+        ${comEscudo.length ? `<p class="muted small" style="margin-top:4px">🛡️ Protegeram a semana (não contam como risco): ${esc(comEscudo.map(a => a.nome.split(' ')[0]).join(', '))}</p>` : ''}</section>`; })()}
     <div id="avIgor" hidden></div>
     ${G.blocoAniversarios(G.aniversarios(nasc.filter(x => ativas.some(a => a.id === x.id))))}
     ${novos.length ? `<section class="bloco" id="novos"><h3>Cadastros novos pelo convite <span class="pill warn">${novos.length}</span></h3>
@@ -206,8 +206,15 @@ export async function adminView(S, { render, go, anamneseForm, db: _db, avisosIg
     <div id="lista" class="lista">${lista.map(linhaAluna).join('') || `<p class="muted mt">${alunas.length ? 'Nenhuma aluna nesse filtro.' : 'Nenhuma aluna ainda.'}</p>`}</div>`;
   }
   function telaAtencao() {
-    return `${topo('Precisam de atenção')}<p class="muted">Ativas há 4 dias ou mais sem treinar. Toca em WhatsApp e a conversa abre com a mensagem pronta. Você revisa e envia.</p>
-    <div class="card">${atencao.length ? atencao.map(a => `<div class="r"><div><b>${esc(a.nome)}</b><span>${a.dias_sem_treinar === 999 ? 'nunca treinou no app' : pl(a.dias_sem_treinar, 'dia', 'dias') + ' sem treinar'} · ${a.treinos_mes} no mês</span></div><span class="pill ${a.dias_sem_treinar >= 7 ? 'warn' : ''}">${a.dias_sem_treinar >= 7 ? '7+ dias' : '4-6 dias'}</span><a class="btn wa sm" style="padding:7px 10px;font-size:13px" href="${wa(a.whatsapp, msgInativa(a.nome, a.dias_sem_treinar === 999 ? 'uns' : a.dias_sem_treinar))}" target="_blank" rel="noopener">WhatsApp</a></div>`).join('') : '<p class="muted">Todo mundo em dia 🔥</p>'}</div>`;
+    const nunca = a => a.dias_sem_treinar === 999, zap = (a, msg) => a.whatsapp ? `<a class="btn wa sm" style="width:auto;flex-shrink:0" href="${wa(a.whatsapp, msg)}" target="_blank" rel="noopener">WhatsApp</a>` : '';
+    const grupo = (tit, exp, l, linha) => l.length ? `<section class="bloco"><h3>${tit} <span class="pill">${l.length}</span></h3><p class="muted small">${exp}</p>${l.map(a => `<div class="linhacard"><span class="emp"><b>${esc(a.nome)}</b>${linha(a)}`).join('</div>')}</div></section>` : '';
+    const sub = x => `<span class="muted small" style="display:block">${x}</span></span>`;
+    return `${topo('Precisam de atenção')}<p class="muted">Toca em WhatsApp e a conversa abre com a mensagem pronta. Você revisa e envia.</p>
+    ${grupo('Em risco', 'De 4 a 29 dias sem treinar.', atencao.filter(a => a.dias_sem_treinar < 30), a => sub(pl(a.dias_sem_treinar, 'dia', 'dias') + ' sem treinar') + zap(a, msgInativa(a.nome, a.dias_sem_treinar)))}
+    ${grupo('Sumidas', '30 dias ou mais sem treinar.', atencao.filter(a => a.dias_sem_treinar >= 30 && !nunca(a)), a => sub(pl(a.dias_sem_treinar, 'dia', 'dias') + ' sem treinar') + zap(a, msgInativa(a.nome, a.dias_sem_treinar)))}
+    ${grupo('Ainda não começaram', 'Nunca treinaram pelo app. A mensagem é de boas-vindas, não de cobrança.', atencao.filter(nunca), a => sub(semPlano(a) ? 'sem plano de treino' : 'já tem treino, falta começar') + (semPlano(a) ? `<button class="btn sm" style="width:auto" data-treino="${a.id}" data-n="${esc(a.nome)}">Montar</button>` : zap(a, `Oi, ${a.nome.split(' ')[0]}! Seu treino já tá no app te esperando. Conseguiu entrar? Se travou em alguma coisa me fala que eu te ajudo a começar 💪`)))}
+    ${grupo('🛡️ Protegeram a semana', 'Avisaram no app que não iam treinar nesta semana. Não contam como risco e a sequência delas não zera.', comEscudo, a => sub(a.dias_sem_treinar === 0 ? 'treinou hoje' : nunca(a) ? 'ainda não treinou' : pl(a.dias_sem_treinar, 'dia', 'dias') + ' sem treinar'))}
+    ${atencao.length || comEscudo.length ? '' : '<p class="muted">Todo mundo em dia 🔥</p>'}`;
   }
   function telaFeedbacks() {
     const esc1 = semResposta.filter(escrever), aplau = semResposta.filter(soAplauso);
@@ -275,7 +282,7 @@ export async function adminView(S, { render, go, anamneseForm, db: _db, avisosIg
         el.hidden = true; try { await db.admin.avisoTeste(); toast('Avisos ligados ✓ Mandei um de teste pra você.'); } catch { toast('Avisos ligados ✓'); } }; });
     $$('[data-saude]').forEach(b => b.onclick = () => { const n = desafio.find(x => x.id === b.dataset.saude); if (!n) return; const p1 = esc(n.nome.split(' ')[0]);
       overlay(`<div class="modal" id="m"><div class="box" style="padding:16px;display:flex;flex-direction:column;gap:10px"><h2>${p1} marcou um cuidado</h2><ul style="margin:0;padding-left:20px">${marcou(n).map(x => `<li>${esc(x)}</li>`).join('')}</ul>
-        <p class="muted small">O treino do desafio tá travado pra ela até você liberar. Conversa antes. Dor no peito, desmaio ou gestação: só libera com o ok do médico dela.</p>
+        <p class="muted small">O treino do desafio tá travado pra ela até você liberar. Conversa antes. Dor no peito, desmaio, pressão alta ou gestação: só libera com o ok do médico dela.</p>
         ${n.whatsapp ? `<a class="btn wa" href="${wa(n.whatsapp, `Oi ${n.nome.split(' ')[0]}! Aqui é o Igor. Vi que você marcou um cuidado de saúde no desafio. Me conta o que é pra eu ver se dá pra liberar seu treino com segurança?`)}" target="_blank" rel="noopener">Chamar no WhatsApp</a>` : ''}<button class="btn ghost" id="sLib">Já conversei, liberar o treino</button><button class="btn ghost sm" id="c">Fechar</button></div></div>`);
       $('#c').onclick = closeOverlay;
       $('#sLib').onclick = async () => { $('#sLib').disabled = true; try { await db.admin.liberarSaudeDesafio(n.id); closeOverlay(); toast(`Treino de ${n.nome.split(' ')[0]} liberado ✓`); go('admin'); } catch (e) { toast(traduzErro(e), true); $('#sLib').disabled = false; } }; });
@@ -295,7 +302,8 @@ export async function adminView(S, { render, go, anamneseForm, db: _db, avisosIg
     on('#a-duv', () => abrir('duvidas')); on('#a-upd', () => abrir('atualizacoes'));
     $$('[data-vtab]').forEach(b => b.onclick = () => { vtab = b.dataset.vtab; desenhar(); });
     $$('[data-visto]').forEach(b => b.onclick = async () => { try { await db.admin.marcarVisto(b.dataset.visto, b.dataset.v === '1'); const v = venc.find(x => x.id === b.dataset.visto); if (v) v.visto_em = b.dataset.v === '1' ? new Date().toISOString() : null; recalcUpd(); desenhar(); } catch (e) { toast(e.message, true); } });
-    on('#ir-alunas', ev => { filtroA = ev?.target?.closest?.('[data-fa-card]')?.dataset.faCard || 'ativas'; abrir('alunas'); }); // 30/12: tocar em Inativas abre direto as inativas on('#ir-atencao', () => abrir('atencao'));
+    on('#ir-alunas', ev => { filtroA = ev?.target?.closest?.('[data-fa-card]')?.dataset.faCard || 'ativas'; abrir('alunas'); }); // 30/12: tocar em Inativas abre direto as inativas
+    on('#ir-atencao', () => abrir('atencao')); // 31/12: estava dentro do comentário e o botão não abria nada
     on('#t-treino', () => { filtroA = 'ativas'; abrir('alunas', 'treino'); }); on('#t-ficha', () => { filtroA = 'ativas'; abrir('alunas', 'ficha'); }); on('#t-postural', () => { filtroA = 'ativas'; abrir('alunas', 'postural'); });
     on('#linkCad', linkCadastro); on('#nova', () => formAluna(null, go)); on('#lote', () => formLote(go)); on('#recado', recado); on('#natalAdm', natalPainel);
     const bu = $('#busca'); if (bu) bu.oninput = () => { const q = bu.value.toLowerCase().trim(); $$('#lista .aluna').forEach(r => r.hidden = !r.dataset.nome.includes(q)); };

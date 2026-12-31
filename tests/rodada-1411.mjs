@@ -110,7 +110,7 @@ const estado = (p, fn) => p.evaluate(f => { const s = JSON.parse(localStorage.ge
 { const { ctx, p } = await nova(); const pedidos = []; p.on('request', r => pedidos.push(new URL(r.url()).pathname)); await entrar(p);
   ok(!pedidos.some(x => /\/js\/i18n\/\w+\.js/.test(x)), 'português: nenhum arquivo de tradução baixado');
   await estado(p, "s.perfil.local_treino = 'casa'"); await p.reload(); await w(p, 1200);
-  await p.click('.tabs [data-go="videos"]'); await w(p, 900); ok(/antes de treinar/.test(await p.innerText('.view')), 'Vídeos de quem treina em casa: "antes de treinar"');
+  await p.click('.tabs [data-go="videos"]'); await w(p, 900); await p.click('[data-gq=""]'); await w(p, 200); ok(/antes de treinar/.test(await p.innerText('.view')), 'Vídeos de quem treina em casa: "antes de treinar"');
   const q = await p.$('#q, input[type="search"]'); if (q) { await q.fill('casa'); await w(p, 600); const prim = await p.locator('.ex .t b, .ex b').first().innerText().catch(() => ''); ok(!/m[aá]quina|banco|polia|smith/i.test(prim), `busca "casa": 1º resultado sem aparelho (${prim})`); }
   await p.click('.tabs [data-go="home"]'); await w(p, 700); if (await p.$('#agua')) ok(/hoje/i.test(await p.innerText('#agua')), 'água: dia de hoje escrito'); await ctx.close(); }
 { const { ctx, p } = await nova({ locale: 'en-US' }); const pedidos = []; p.on('request', r => pedidos.push(new URL(r.url()).pathname)); await p.goto('http://app.local/?demo'); await w(p, 900);

@@ -28,7 +28,7 @@ const entrar = async (p, email = 'ana@demo.com') => { await p.goto('http://app.l
   await p.screenshot({ path: D + '/c06-desafio.png', fullPage: true });
   await p.evaluate(() => { location.hash = '#comunidade'; }); await w(p, 800);
   ok(!(await p.locator('#rankHome').count()) && /Desafio 21 dias/.test(await p.textContent('body')), 'conta do desafio não vê o time');
-  if (await p.$('#dSaude')) { for (const q of ['dor', 'gest', 'les']) await p.click(`[data-sq="${q}"][data-v="0"]`); await p.click('#dSaudeOk'); await w(p, 800); }
+  if (await p.$('#dSaude')) { for (const q of ['dor', 'gest', 'pres', 'les']) await p.click(`[data-sq="${q}"][data-v="0"]`); await p.click('#dSaudeOk'); await w(p, 800); }
   await p.click('[data-dl="casa"]'); await w(p); ok(await p.locator('[data-dt]').count() === 3, '3 treinos em casa');
   await p.click('[data-dt] >> nth=0'); await w(p, 900); if (await p.locator('#m [data-o]').count()) { await p.locator('#m [data-o]').last().click(); await w(p, 500); }
   ok(await p.locator('[data-passo]').count() > 0, 'treino do desafio abre na tela de execução');
@@ -60,7 +60,7 @@ const entrar = async (p, email = 'ana@demo.com') => { await p.goto('http://app.l
 // 4) Painel: "Hoje você precisa", desafio grátis, 🛡️ e sem buracos no computador
 for (const [nome, vw, vh] of [['cel', 375, 812], ['pc', 1440, 900]]) { const { ctx, p } = await nova(vw, vh); await entrar(p, 'igor@demo.com'); await w(p, 600);
   ok(await p.locator('#hojePrecisa').count() === 1, nome + ': "Hoje você precisa" no topo');
-  ok(/Protegeram a semana: Patrícia/.test(await p.textContent('#hojePrecisa')), nome + ': linha 🛡️ com quem protegeu');
+  ok(/Protegeram a semana.*: Patrícia/.test(await p.textContent('#hojePrecisa')), nome + ': linha 🛡️ com quem protegeu');
   ok(await p.locator('#desafioG [data-libera]').count() === 2, nome + ': "No desafio grátis" com Liberar');
   await p.screenshot({ path: D + `/c06-painel-${nome}.png`, fullPage: true });
   if (nome === 'cel') { await p.click('#desafioG summary'); await p.click('#desafioG [data-libera] >> nth=0'); await w(p); await p.click('[data-pl="basico"]'); await w(p, 900); ok(await p.locator('#desafioG [data-libera]').count() === 1, 'Liberar tira do desafio'); }
