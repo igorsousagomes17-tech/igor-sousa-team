@@ -66,7 +66,7 @@ export async function planoAtual(alunaId) {
   const hoje = hojeLocal();
   const { data, error } = await sb.from('planos')
     .select('id,mes,slot,titulo,obs,inicio,fim,treinos(id,letra,nome,duracao_min,ordem,exercicios(id,ordem,nome,series,reps,descanso_s,video_url,dica,alternativa,biset_com))')
-    .eq('aluna_id', alunaId).lte('mes', hoje).order('mes', { ascending: false }).limit(24);
+    .eq('aluna_id', alunaId).or(`inicio.lte.${hoje},and(inicio.is.null,mes.lte.${hoje})`).order('mes', { ascending: false }).limit(24);
   if (error || !data?.length) return planoGuardado();
   const comecou = x => !x.inicio || x.inicio <= hoje;
   const ordem = (a, b) => ((b.inicio || b.mes) > (a.inicio || a.mes) ? 1 : (b.inicio || b.mes) < (a.inicio || a.mes) ? -1 : 0);
